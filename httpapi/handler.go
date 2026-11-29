@@ -8,6 +8,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/netip"
 
 	"strconv"
 	"strings"
@@ -27,6 +28,9 @@ type Handler struct {
 	OnDiagnostic reviews.DiagnosticHook
 	// AllowCommunityRead applies the host's account-based quota to community reads.
 	AllowCommunityRead func(reviews.Principal) bool
+	ReadingAccess      *reviews.ReadingAccessService
+	// ReadingNetworkAddress is supplied only by a trusted deployment ingress.
+	ReadingNetworkAddress func(*http.Request) netip.Addr
 }
 
 type responseTracker struct {
@@ -35,6 +39,13 @@ type responseTracker struct {
 	clientCtx context.Context
 	start     time.Time
 	hook      reviews.DiagnosticHook
+}
+
+func (t *responseTracker) Write(p []byte) (int, error) {
+	if t.req.Method == http.MethodHead {
+		return len(p), nil
+	}
+	return t.ResponseWriter.Write(p)
 }
 
 func (t *responseTracker) Unwrap() http.ResponseWriter {
@@ -54,6 +65,7 @@ func (t *responseTracker) operationName() string {
 func (h Handler) Routes() http.Handler {
 	m := http.NewServeMux()
 	h.managementRoutes(m)
+	h.readingRoutes(m)
 	m.HandleFunc("GET /api/v1/reviews/summaries", h.summaries)
 	m.HandleFunc("GET /api/v1/reviews/me/overview", h.overview)
 	m.HandleFunc("GET /api/v1/reviews", h.list)
@@ -226,7 +238,13 @@ func (h Handler) principal(w http.ResponseWriter, r *http.Request, required bool
 
 func (h Handler) communityReader(w http.ResponseWriter, r *http.Request) (reviews.Principal, bool) {
 	p, ok := h.principal(w, r, true)
-	if !ok || h.AllowCommunityRead == nil || h.AllowCommunityRead(p) {
+	if !ok {
+		return p, false
+	}
+	if h.ReadingAccess != nil {
+		return p, h.checkReadingAccess(w, r, p)
+	}
+	if h.AllowCommunityRead == nil || h.AllowCommunityRead(p) {
 		return p, ok
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -312,6 +330,9 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, e := h.Service.GetWithOptions(r.Context(), p, r.PathValue("id"), reviews.ViewOptions{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers})
+	if e == nil && r.Context().Value(readingCoverageKey{}) == true {
+		h.ReadingAccess.ObserveDetail(r.Context(), p, v)
+	}
 	respond(w, v, e)
 }
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {

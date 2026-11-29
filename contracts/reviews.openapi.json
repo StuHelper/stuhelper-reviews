@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "StuHelper Reviews",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "servers": [
     {
@@ -45,11 +45,21 @@
             }
           },
           "403": {
-            "description": "Not permitted",
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomationRequestRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReadingSuspended"
+                    }
+                  ]
                 }
               }
             }
@@ -85,20 +95,34 @@
             }
           },
           "429": {
-            "description": "社区评价读取达到账号限额。稍后重试。",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            },
+            "description": "账号读额度用尽。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
                 }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
           }
@@ -355,6 +379,194 @@
           }
         ],
         "description": " 课程创建按 catalog 解析后的规范课程 ID 计算幂等请求，新旧课程 ID 携带相同键及相同内容只产生一次评价。历史输入与选课归属证据保留，列表及统计按公开课程映射聚合。"
+      },
+      "head": {
+        "operationId": "headListReviews",
+        "description": "和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "term_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "root_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "newest",
+                "oldest",
+                "upvotes",
+                "recommended"
+              ],
+              "default": "id"
+            },
+            "description": "Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending."
+          },
+          {
+            "name": "teacher_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Course reviews attributed to this teacher at publication."
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "筛选管理员认定的精选优质内容（true）或普通内容（false）。"
+          },
+          {
+            "name": "has_teacher_reply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "筛选是否存在当前公开有效认证教师回复的根讨论（true/false），实时核验必需实名与教师授权。"
+          },
+          {
+            "name": "rating_group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "low",
+                "mid",
+                "high"
+              ]
+            },
+            "description": "按课程评价推荐度维度档位筛选：low 为 1-2 分，mid 为 3 分，high 为 4-5 分。"
+          },
+          {
+            "name": "include_reply_preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "为当前可读根评价批量返回 reply_count 与最多三条 reply_preview。默认 false，保留旧客户端的封闭 View 结构。"
+          },
+          {
+            "name": "include_teacher_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "为 true 时在 attributed_teacher_ids 返回课程评价保存的任课教师统计归属。"
+          },
+          {
+            "name": "include_parent_summary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "传入 true 时返回回复的父楼层可见状态和讨论内作者标识。"
+          },
+          {
+            "name": "include_appends",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "传入 true 时返回当前请求人可见的追评。"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Revision or idempotency conflict"
+          },
+          "503": {
+            "description": "Required dependency unavailable"
+          },
+          "429": {
+            "description": "账号读额度用尽。",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/reviews/{id}": {
@@ -392,11 +604,21 @@
             }
           },
           "403": {
-            "description": "Not permitted",
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomationRequestRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReadingSuspended"
+                    }
+                  ]
                 }
               }
             }
@@ -432,20 +654,34 @@
             }
           },
           "429": {
-            "description": "社区评价读取达到账号限额。稍后重试。",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            },
+            "description": "账号读额度用尽。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
                 }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
           }
@@ -496,6 +732,91 @@
           }
         ],
         "description": "Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection."
+      },
+      "head": {
+        "operationId": "headGetReview",
+        "description": "和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include_teacher_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "为 true 时在 attributed_teacher_ids 返回课程评价保存的任课教师统计归属。"
+          },
+          {
+            "name": "include_parent_summary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "传入 true 时返回回复的父楼层可见状态和讨论内作者标识。"
+          },
+          {
+            "name": "include_appends",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "传入 true 时返回当前请求人可见的追评。"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Revision or idempotency conflict"
+          },
+          "503": {
+            "description": "Required dependency unavailable"
+          },
+          "429": {
+            "description": "账号读额度用尽。",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/reviews/{id}/actions": {
@@ -758,11 +1079,21 @@
             }
           },
           "403": {
-            "description": "Not permitted",
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomationRequestRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReadingSuspended"
+                    }
+                  ]
                 }
               }
             }
@@ -798,20 +1129,34 @@
             }
           },
           "429": {
-            "description": "社区评价读取达到账号限额。稍后重试。",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            },
+            "description": "账号读额度用尽。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
                 }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
           }
@@ -869,6 +1214,98 @@
           }
         ],
         "description": "Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection."
+      },
+      "head": {
+        "operationId": "headStatistics",
+        "description": "和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Revision or idempotency conflict"
+          },
+          "503": {
+            "description": "Required dependency unavailable"
+          },
+          "429": {
+            "description": "账号读额度用尽。",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/reviews/me/entries": {
@@ -3064,11 +3501,21 @@
             }
           },
           "403": {
-            "description": "Not permitted",
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomationRequestRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReadingSuspended"
+                    }
+                  ]
                 }
               }
             }
@@ -3104,20 +3551,34 @@
             }
           },
           "429": {
-            "description": "社区评价读取达到账号限额。稍后重试。",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            },
+            "description": "账号读额度用尽。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
                 }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
           }
@@ -3162,6 +3623,85 @@
           }
         ],
         "description": "Current-school, current-visible course review summaries. Teachers use their persisted review attribution and equal weights across canonical courses. Mentor comments are excluded. Optional charts use the same visible samples, grouped by term. Missing or unmarked targets return 404; another school returns 403. Recomputed on every request; no cross-request cache."
+      },
+      "head": {
+        "operationId": "headGetReviewSummaries",
+        "description": "和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "course",
+                "teacher"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12899,
+              "description": "Comma-separated target IDs, 1–100, duplicate IDs coalesce."
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_charts",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Revision or idempotency conflict"
+          },
+          "503": {
+            "description": "Required dependency unavailable"
+          },
+          "429": {
+            "description": "账号读额度用尽。",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/reviews/me/overview": {
@@ -3257,6 +3797,476 @@
           }
         ],
         "description": "Authenticated owner only. review_count counts current published root course/mentor entries, excluding replies; draft_count matches the owned draft box including unexpired withdrawals. pending_courses requires the existing authorized enrollment source and never treats a missing source as zero. Up to 20 pending course/term pairs are returned, with the complete bounded count."
+      }
+    },
+    "/api/v1/reviews/me/reading-restriction": {
+      "get": {
+        "operationId": "getOwnReadingRestriction",
+        "description": "读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。",
+        "tags": [
+          "reviews"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or CSRF check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/me/reading-cases/{id}/appeals": {
+      "post": {
+        "operationId": "submitReadingAppeal",
+        "description": "提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。",
+        "tags": [
+          "reviews"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingAppealRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingAppealReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or CSRF check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No visible case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: state, revision or idempotency key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/admin/reading-cases": {
+      "get": {
+        "operationId": "listReadingCases",
+        "description": "平台级案件读取权限。默认返回待复核和已申诉。",
+        "tags": [
+          "reviews"
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingCasePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or CSRF check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/admin/reading-cases/{id}": {
+      "get": {
+        "operationId": "getReadingCase",
+        "description": "平台级案件读取权限。返回脱敏证据和案件审计。",
+        "tags": [
+          "reviews"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or CSRF check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No visible case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/admin/reading-cases/{id}/decisions": {
+      "post": {
+        "operationId": "decideReadingCase",
+        "description": "需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。",
+        "tags": [
+          "reviews"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission or CSRF check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No visible case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: state, revision or idempotency key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -4912,6 +5922,359 @@
           "id",
           "enrolled"
         ]
+      },
+      "ReadingState": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "temporary",
+              "permanent"
+            ]
+          },
+          "case_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "临时禁读的 UTC 结束时间。其他状态省略此字段。"
+          },
+          "appeal_path": {
+            "type": "string",
+            "description": "同源申诉 API 路径。已到期且仍可申诉的最近临时处置可在 clear 状态下返回此字段及 case_id。"
+          }
+        }
+      },
+      "ReadingSuspended": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "state",
+              "case_id",
+              "appeal_path",
+              "until"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "reading_suspended"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "temporary"
+                ]
+              },
+              "case_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time",
+                "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+              },
+              "appeal_path": {
+                "type": "string",
+                "description": "同源本人案件申诉 API 路径。临时处置到期后仍可用。"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "state",
+              "case_id",
+              "appeal_path"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "reading_suspended"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "permanent"
+                ]
+              },
+              "case_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "appeal_path": {
+                "type": "string",
+                "description": "同源本人案件申诉 API 路径。临时处置到期后仍可用。"
+              }
+            }
+          }
+        ]
+      },
+      "AutomationRequestRejected": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "automation_request_rejected"
+            ]
+          }
+        }
+      },
+      "ReadingAppeal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "submitted_at",
+          "message"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务端收录此申诉的时间，使用 RFC 3339 UTC 格式。"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "ReadingAppealRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "ReadingAppealReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "appeal_id",
+          "submitted_at"
+        ],
+        "properties": {
+          "appeal_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务端首次收录此申诉的时间，使用 RFC 3339 UTC 格式。幂等重试返回原时间。"
+          }
+        }
+      },
+      "ReadingDecisionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "expected_revision",
+          "reason"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "lift",
+              "uphold",
+              "permanent"
+            ]
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      },
+      "ReadingEvidenceSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "window",
+          "signal",
+          "coverage"
+        ],
+        "properties": {
+          "window": {
+            "type": "string",
+            "format": "date-time",
+            "description": "此强命中所属五分钟窗口的起始时间，使用 RFC 3339 UTC 格式。"
+          },
+          "signal": {
+            "type": "string",
+            "enum": [
+              "unusual_detail_coverage"
+            ]
+          },
+          "coverage": {
+            "type": "integer",
+            "minimum": 60
+          }
+        }
+      },
+      "ReadingCaseAudit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "at"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "inspect",
+              "list",
+              "appeal",
+              "lift",
+              "uphold",
+              "permanent"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务端记录此审计操作的时间，使用 RFC 3339 UTC 格式。"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "ReadingCase": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "stage",
+          "restriction",
+          "created_at",
+          "updated_at",
+          "allowed_actions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "awaiting_review",
+              "appealed",
+              "resolved"
+            ]
+          },
+          "restriction": {
+            "$ref": "#/components/schemas/ReadingState"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务端建立此复核案件的时间，使用 RFC 3339 UTC 格式。"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "此案件最近一次状态或修订变更的时间，使用 RFC 3339 UTC 格式。"
+          },
+          "allowed_actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "lift",
+                "uphold",
+                "permanent"
+              ]
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingEvidenceSummary"
+            }
+          },
+          "appeal": {
+            "$ref": "#/components/schemas/ReadingAppeal"
+          },
+          "audit": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingCaseAudit"
+            }
+          }
+        }
+      },
+      "ReadingCasePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingCase"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
       }
     }
   }
