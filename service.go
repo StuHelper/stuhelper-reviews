@@ -24,16 +24,17 @@ func DefaultConfig() Config {
 }
 
 type Service struct {
-	OnDiagnostic DiagnosticHook
-	Favorites    FavoriteReferences
-	Disclosures  DisclosureProvider
-	Repo         Repository
-	Catalog      Catalog
-	Access       Access
-	Moderation   Moderation
-	Profiles     Profiles
-	Config       Config
-	Clock        func() time.Time
+	OnDiagnostic  DiagnosticHook
+	Favorites     FavoriteReferences
+	Disclosures   DisclosureProvider
+	CourseReading CourseReadingPolicy
+	Repo          Repository
+	Catalog       Catalog
+	Access        Access
+	Moderation    Moderation
+	Profiles      Profiles
+	Config        Config
+	Clock         func() time.Time
 }
 
 func New(repo Repository, catalog Catalog, access Access, moderation Moderation, profiles Profiles, c Config) (*Service, error) {
@@ -332,7 +333,10 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 			return err
 		}
 		out, replayed, err = replayPreviousCreation(t, previous, now)
-		return err
+		if err != nil || replayed || draftID == "" || in.Kind != "course" || s.CourseReading == nil {
+			return err
+		}
+		return checkPublicationDraft(t, p, draftID, draftRevision, in)
 	})
 	if err != nil || replayed {
 		return out, err
@@ -353,6 +357,9 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 		}
 	}
 	if _, err = s.validateDisclosures(ctx, p, target.SchoolID, course, in.TermID, in); err != nil {
+		return out, err
+	}
+	if err = s.checkCourseReading(ctx, p, in.Kind); err != nil {
 		return out, err
 	}
 	entry := Entry{EnrollmentStatus: target.enrollmentStatus, ActivityTargetID: target.ID, ChangeOrigin: "author", ID: rk, RootID: rk, Owner: p.Subject, SchoolID: target.SchoolID, Input: in, TeacherIDs: ids, Evidence: evidence, Revision: 1, CreatedAt: now, UpdatedAt: now, RuleVersion: g.RuleVersion}
@@ -395,21 +402,8 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 			return nil
 		}
 		if draftID != "" {
-			draft, e := t.Draft(draftID)
-			if e != nil {
+			if e = checkPublicationDraft(t, p, draftID, draftRevision, in); e != nil {
 				return e
-			}
-			if draft.Owner != p.Subject {
-				return ErrNotFound
-			}
-			if draft.Revision != draftRevision {
-				return revisionConflictErr(draft.Revision)
-			}
-			if draft.Input.Kind != in.Kind {
-				return inputFieldErr("attribution_immutable", "kind")
-			}
-			if draft.Input.TargetID != in.TargetID {
-				return inputFieldErr("attribution_immutable", "target_id")
 			}
 			if e = t.DeleteDraft(draftID); e != nil {
 				return e
@@ -771,6 +765,9 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 					return out, err
 				}
 				repubGrant = grant
+			}
+			if err := s.checkCourseReading(ctx, p, preEntry.Input.Kind); err != nil {
+				return out, err
 			}
 			cand := preEntry
 			nextIn := *in.Input

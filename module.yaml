@@ -19,6 +19,8 @@ optional:
     api: 1
   - id: identity
     api: 1
+  - id: legal
+    api: 1
 capabilities:
   - reviews.account-query
   - reviews.anonymous-author-read
@@ -43,6 +45,8 @@ specifications:
   - docs/spec/ui-data.md
 # 规格场景对应的 Go 测试。scripts/check-module.mjs 核对每个函数引用。
 scenario_tests:
+  REVIEWFAQ-01:
+    - course_reading_test.go#TestCourseReadingGatesAllPublicationPaths
   REVIEWUX-03:
     - reviewux_test.go#TestReviewGradeAndTeacherSelectionHTTPValidation
     - reviewux_test.go#TestReviewDraftWithdrawalAndHistoryRetainGradeAndSelection
