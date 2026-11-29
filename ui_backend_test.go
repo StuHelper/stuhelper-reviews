@@ -8,6 +8,7 @@ import (
 	"github.com/StuHelper/stuhelper-reviews/postgres"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -94,7 +95,7 @@ func TestUISummariesVisibleSamplesTermsTeacherWeightsAndAliases(t *testing.T) {
 		t.Fatal("chart sample mismatch", item)
 	}
 	brief, err := f.service.ReadSummaries(ctx, student, "teacher", []string{"teacher-a"}, false)
-	if err != nil || len(brief.Items) != 1 || brief.Items[0].ReviewCount != item.ReviewCount || brief.Items[0].Dimensions != item.Dimensions || brief.Items[0].Recommendation != item.Recommendation || len(brief.Items[0].Distribution) != 0 {
+	if err != nil || len(brief.Items) != 1 || brief.Items[0].ReviewCount != item.ReviewCount || !reflect.DeepEqual(brief.Items[0].Dimensions, item.Dimensions) || brief.Items[0].Recommendation != item.Recommendation || len(brief.Items[0].Distribution) != 0 {
 		t.Fatal("brief summary differs from chart summary", brief, err)
 	}
 	if _, err := f.service.Action(ctx, student, low.ID, "withdraw-low", r.Action{Action: "withdraw", Revision: low.Revision}); err != nil {

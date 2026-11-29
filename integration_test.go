@@ -193,7 +193,7 @@ func TestTeacherCourseStatisticsPaginationPreservesOverallWeights(t *testing.T) 
 		t.Fatal("incorrect first statistics page", err)
 	}
 	second, err := f.service.ReadStatsPage(ctx, student, "teacher", "teacher-a", nil, nil, first.Next, 1)
-	if err != nil || len(second.Courses) != 1 || second.Courses[0].CourseID != "b-course" || second.Courses[0].Dimensions[0].Level != 5 || second.Dimensions != first.Dimensions {
+	if err != nil || len(second.Courses) != 1 || second.Courses[0].CourseID != "b-course" || second.Courses[0].Dimensions[0].Level != 5 || !reflect.DeepEqual(second.Dimensions, first.Dimensions) {
 		t.Fatal("pagination changed equal-course aggregate", err)
 	}
 }

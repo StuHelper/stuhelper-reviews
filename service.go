@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -988,7 +987,7 @@ func (s *Service) statsPage(ctx context.Context, kind, target string, from, unti
 					item.Dimensions[i].Courses = 1
 				}
 				if row.Counts[i] >= s.Config.MinSamples && row.Counts[i] > 0 {
-					item.Dimensions[i].Level = int(math.Floor(row.Sums[i]/float64(row.Counts[i]) + 0.5))
+					item.Dimensions[i].setMean(row.Sums[i] / float64(row.Counts[i]))
 				}
 			}
 			out.Courses = append(out.Courses, item)
@@ -1009,7 +1008,7 @@ func (s *Service) statsPage(ctx context.Context, kind, target string, from, unti
 		out.Dimensions[i].Samples = samples[i]
 		out.Dimensions[i].Courses = courses[i]
 		if samples[i] >= s.Config.MinSamples && courses[i] > 0 {
-			out.Dimensions[i].Level = int(math.Floor(sums[i]/float64(courses[i]) + 0.5))
+			out.Dimensions[i].setMean(sums[i] / float64(courses[i]))
 		}
 	}
 	return out, nil

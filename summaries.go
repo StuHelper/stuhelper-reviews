@@ -416,7 +416,7 @@ func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bo
 			means[dimension] /= float64(band.Courses)
 		}
 		if band.Samples >= s.Config.Recommendations.MinimumSamples {
-			band.Level = int(math.Floor(means[dimension] + 0.5))
+			band.setMean(means[dimension])
 			if charts {
 				maxCount := slices.Max(histogram[dimension][:])
 				if maxCount > 0 {
