@@ -9,6 +9,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	reviews "github.com/StuHelper/stuhelper-reviews"
@@ -20,13 +21,19 @@ import (
 var Schema string
 
 type Repository struct {
+	revision     atomic.Uint64
 	DB           *sql.DB
 	OnDiagnostic reviews.DiagnosticHook
 }
+
+// DirectoryRevision changes before a committed local mutation returns.
+func (r *Repository) DirectoryRevision() uint64 { return r.revision.Load() }
+
 type transaction struct {
-	tx   *sql.Tx
-	ctx  context.Context
-	repo *Repository
+	metricsChanged bool
+	tx             *sql.Tx
+	ctx            context.Context
+	repo           *Repository
 }
 
 func safe(e error) error {
@@ -84,11 +91,16 @@ func (r *Repository) Transaction(ctx context.Context, run func(reviews.Transacti
 		return r.safeOp("begin_tx", start, e)
 	}
 	defer tx.Rollback()
-	if e = run(&transaction{tx, ctx, r}); e != nil {
+	work := &transaction{tx: tx, ctx: ctx, repo: r}
+	if e = run(work); e != nil {
 		return e
 	}
 	commitStart := time.Now()
-	return r.safeOp("commit_tx", commitStart, tx.Commit())
+	err := r.safeOp("commit_tx", commitStart, tx.Commit())
+	if work.metricsChanged && err == nil {
+		r.revision.Add(1)
+	}
+	return err
 }
 func (t *transaction) Lock(key string) error {
 	start := time.Now()
@@ -180,6 +192,7 @@ func (t *transaction) SaveEntryBatch(entries []reviews.Entry) error {
 	return t.applyActivityChanges(changes)
 }
 func (t *transaction) saveEntryRows(e reviews.Entry) error {
+	t.metricsChanged = true
 	if err := t.closedEntry(&e); err != nil {
 		return err
 	}
@@ -192,6 +205,7 @@ func (t *transaction) saveEntryRows(e reviews.Entry) error {
 	return t.saveDiscovery(e)
 }
 func (t *transaction) DeleteEntry(e reviews.Entry) error {
+	t.metricsChanged = true
 	current, err := t.Entry(e.ID)
 	if err != nil {
 		return err

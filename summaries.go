@@ -184,6 +184,12 @@ func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, i
 	return out, nil
 }
 
+// CheckDirectoryAccess applies the current read rule before returning cached aggregate counts.
+func (s *Service) CheckDirectoryAccess(ctx context.Context, p Principal, school string) error {
+	_, err := s.contentScope(ctx, p, school)
+	return err
+}
+
 // DirectoryMetrics reads all nonzero review aggregates for one currently
 // authorized school in one query, bounded at 100000 course/target groups. This
 // supports sorting an entire catalog without an N+1 read for each visible row.
@@ -262,6 +268,38 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 
 func (s *Service) requestedAliases(ctx context.Context, port SummaryCatalog, school, kind string, targets []string) (map[string]string, error) {
 	out := map[string]string{}
+	if batch, ok := s.Catalog.(interface {
+		SummaryTargetAliases(context.Context, string, string, []string) (map[string][]string, error)
+	}); ok && len(targets) > 1 {
+		callCtx, cancel := s.externalCtx(ctx)
+		defer cancel()
+		groups, err := batch.SummaryTargetAliases(callCtx, school, kind, targets)
+		if err != nil {
+			return nil, wrapExternalErr(ctx, err)
+		}
+		if len(groups) != len(targets) {
+			return nil, ErrUnavailable
+		}
+		for _, canonical := range targets {
+			ids := groups[canonical]
+			if len(ids) < 1 || len(ids) > 1000 || !slices.Contains(ids, canonical) {
+				return nil, ErrUnavailable
+			}
+			for _, id := range ids {
+				if !validID(id) {
+					return nil, ErrUnavailable
+				}
+				if id == canonical {
+					continue
+				}
+				if prev := out[id]; prev != "" && prev != canonical {
+					return nil, ErrUnavailable
+				}
+				out[id] = canonical
+			}
+		}
+		return out, nil
+	}
 	if _, ok := s.Catalog.(ReferenceCatalog); ok {
 		for _, canonical := range targets {
 			ids, err := s.equivalentIDs(ctx, kind, canonical)

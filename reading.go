@@ -130,7 +130,7 @@ func project(t Transaction, p Principal, entry Entry) (Entry, error) {
 }
 func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own bool, school string, options ViewOptions) ([]View, error) {
 	out := make([]View, 0, len(entries))
-	profiles := map[string]Profile{}
+	profileIndices := map[string][]int{}
 	owners := make([]string, 0, len(entries))
 	parentIDs := make([]string, 0)
 	for _, entry := range entries {
@@ -159,14 +159,22 @@ func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own 
 	}); e != nil {
 		return nil, e
 	}
+	var disclosureEntries []Entry
 	for _, entry := range entries {
-		if own {
-			if p.Subject == "" || entry.Owner != p.Subject {
-				return nil, ErrForbidden
-			}
-		} else if !validID(school) || entry.SchoolID != school {
+		if own && (p.Subject == "" || entry.Owner != p.Subject) || !own && (!validID(school) || entry.SchoolID != school) {
 			return nil, ErrForbidden
 		}
+		if !closed[entry.Owner] {
+			disclosureEntries = append(disclosureEntries, entry)
+		}
+	}
+	for _, parent := range parents {
+		if !parent.Closed && parent.Entry.TeacherReply && visible(parent.Entry, s.now()) {
+			disclosureEntries = append(disclosureEntries, parent.Entry)
+		}
+	}
+	s.prefetchDisclosureFacts(ctx, disclosureEntries)
+	for _, entry := range entries {
 		var labels []DisclosureOption
 		public := true
 		if !closed[entry.Owner] {
@@ -229,31 +237,15 @@ func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own 
 		}
 		v.Author = Author{Anonymous: !identity.Signed && !slices.ContainsFunc(labels, func(option DisclosureOption) bool { return option.Key == "real_name" }), Handle: identity.Handle, Disclosures: labels}
 		if identity.Signed && !slices.ContainsFunc(labels, func(option DisclosureOption) bool { return option.Key == "real_name" }) {
-			profile, ok := profiles[entry.Owner]
-			if !ok && s.Profiles != nil {
-				var err error
-				profile, err = s.lookupProfile(ctx, entry.Owner)
-				if ctx.Err() != nil {
-					return nil, ctx.Err()
-				}
-				if err != nil && !own {
-					return nil, err
-				}
-				if err == nil {
-					profiles[entry.Owner] = profile
-					ok = true
-				}
-			}
-			if ok {
-				v.Author.Profile = &profile
-			} else if !own {
-				return nil, ErrUnavailable
-			}
+			profileIndices[entry.Owner] = append(profileIndices[entry.Owner], len(out))
 		}
 		v.Upvotes = entry.Projection.Upvotes
 		v.Downvotes = entry.Projection.Downvotes
 		v.MyVote = entry.Projection.MyVote
 		out = append(out, v)
+	}
+	if err := s.attachAuthorProfiles(ctx, out, profileIndices, own); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -458,6 +450,7 @@ func (s *Service) filterByTeacherReply(ctx context.Context, entries []Entry, wan
 	if err != nil {
 		return nil, err
 	}
+	s.prefetchDisclosureFacts(ctx, candidates)
 	disclosedRoots := map[string]bool{}
 	for _, cand := range candidates {
 		if disclosedRoots[cand.RootID] {
