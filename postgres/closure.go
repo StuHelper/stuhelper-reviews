@@ -19,6 +19,7 @@ func (t *transaction) ClosedOwners(owners []string) (map[string]bool, error) {
 	return out, safe(rows.Err())
 }
 func (t *transaction) CloseOwner(owner, id string) error {
+	t.metricsChanged = true
 	if e := t.Lock("closure-owner:" + owner); e != nil {
 		return e
 	}

@@ -132,3 +132,61 @@ func TestTeacherReplyRequiresRealNameAcrossTermsAndAllowsIndependentTagsElsewher
 		t.Fatal(err)
 	}
 }
+
+type groupedReviewAuthors struct {
+	profiles
+	*disclosureFixture
+	profileCalls, disclosureCalls, singles int
+}
+
+func (g *groupedReviewAuthors) Lookup(ctx context.Context, subject string) (r.Profile, error) {
+	g.singles++
+	return g.profiles.Lookup(ctx, subject)
+}
+func (g *groupedReviewAuthors) Facts(ctx context.Context, p r.Principal, school, course, term string) (r.DisclosureFacts, error) {
+	g.singles++
+	return g.disclosureFixture.Facts(ctx, p, school, course, term)
+}
+func (g *groupedReviewAuthors) LookupBatch(ctx context.Context, owners []string) (map[string]r.Profile, error) {
+	g.profileCalls++
+	out := map[string]r.Profile{}
+	for _, owner := range owners {
+		out[owner], _ = g.profiles.Lookup(ctx, owner)
+	}
+	return out, nil
+}
+func (g *groupedReviewAuthors) FactsBatch(ctx context.Context, keys []r.DisclosureQuery) (map[r.DisclosureQuery]r.DisclosureFacts, error) {
+	g.disclosureCalls++
+	out := map[r.DisclosureQuery]r.DisclosureFacts{}
+	for _, key := range keys {
+		out[key] = g.facts
+	}
+	return out, nil
+}
+func TestReviewPageBatchesAttributionAndDisclosureForCurrentAuthors(t *testing.T) {
+	f := fixture(t)
+	provider := &groupedReviewAuthors{disclosureFixture: factsFor(f, false)}
+	f.service.Disclosures = provider
+	f.service.Profiles = provider
+	for _, owner := range []string{"student", "other"} {
+		in := input("course", "autumn", 4)
+		in.Signed = true
+		in.Disclosures = []string{"department"}
+		if _, e := f.service.Create(t.Context(), r.Principal{Subject: owner}, "batch-"+owner, in); e != nil {
+			t.Fatal(e)
+		}
+	}
+	provider.singles = 0
+	page, e := f.service.List(t.Context(), student, r.Filter{SchoolID: "school", Limit: 10})
+	if e != nil || len(page.Items) != 2 {
+		t.Fatal("review page", e)
+	}
+	if provider.profileCalls != 1 || provider.disclosureCalls != 1 || provider.singles != 0 {
+		t.Fatalf("profiles=%d disclosures=%d singles=%d", provider.profileCalls, provider.disclosureCalls, provider.singles)
+	}
+	for _, item := range page.Items {
+		if item.Author.Profile == nil || len(item.Author.Disclosures) != 1 {
+			t.Fatal("attribution or consent lost")
+		}
+	}
+}

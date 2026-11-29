@@ -571,3 +571,43 @@ func TestOwnOverviewKeepsCountsOnAliasFailure(t *testing.T) {
 	}
 
 }
+
+type measuredAliasCatalog struct {
+	boundedSummaryCatalog
+	batches, singles int
+}
+
+func (p *measuredAliasCatalog) EquivalentIDs(ctx context.Context, kind, id string) ([]string, error) {
+	p.singles++
+	return p.boundedSummaryCatalog.EquivalentIDs(ctx, kind, id)
+}
+func (p *measuredAliasCatalog) SummaryTargetAliases(ctx context.Context, school, kind string, ids []string) (map[string][]string, error) {
+	p.batches++
+	out := map[string][]string{}
+	for _, id := range ids {
+		out[id], _ = p.boundedSummaryCatalog.EquivalentIDs(ctx, kind, id)
+	}
+	return out, nil
+}
+func TestSummaryAliasesUseOneLookupForSeveralTargets(t *testing.T) {
+	f, port := uiReviewFixture(t)
+	src := &measuredAliasCatalog{boundedSummaryCatalog: boundedSummaryCatalog{port}}
+	f.service.Catalog = src
+	_, err := f.service.ReadSummaries(t.Context(), student, "course", []string{"one", "two"}, false)
+	if err != nil || src.batches != 1 || src.singles != 0 {
+		t.Fatalf("batch=%d singles=%d err=%v", src.batches, src.singles, err)
+	}
+}
+
+func TestCommittedReviewChangesDirectoryRevision(t *testing.T) {
+	f, _ := uiReviewFixture(t)
+	revision, ok := f.service.Repo.(interface{ DirectoryRevision() uint64 })
+	if !ok {
+		t.Fatal("no committed rating revision")
+	}
+	before := revision.DirectoryRevision()
+	create(t, f, "audit", input("course", "autumn", 4))
+	if revision.DirectoryRevision() == before {
+		t.Fatal("publication kept old revision")
+	}
+}
