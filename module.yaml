@@ -27,6 +27,7 @@ capabilities:
   - reviews.read
   - reviews.write
   - reviews.moderate
+  - reviews.reading-cases
 # identity 在宿主的能力检查中约束评价的读、写及管理入口。
 capability_requires:
   reviews.read:
@@ -38,6 +39,9 @@ capability_requires:
   reviews.moderate:
     - id: identity
       api: 1
+  reviews.reading-cases:
+    - id: identity
+      api: 1
 specifications:
   - docs/spec/account-query.md
   - docs/spec/activity.md
@@ -45,6 +49,18 @@ specifications:
   - docs/spec/ui-data.md
 # 规格场景对应的 Go 测试。scripts/check-module.mjs 核对每个函数引用。
 scenario_tests:
+  REVREAD-01:
+    - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
+  REVREAD-02:
+    - reading_access_test.go#TestReadingQuotaSharedAcrossInstances
+  REVREAD-03:
+    - reading_access_test.go#TestReadingCaseConcurrentThirdHitAndAppeals
+  REVREAD-04:
+    - contract_test.go#TestOpenAPISchemasHTTPContractAndDecisionParity
+  REVREAD-05:
+    - reading_access_test.go#TestReadingExpiryAndRetention
+  REVREAD-07:
+    - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
   REVIEWFAQ-01:
     - course_reading_test.go#TestCourseReadingGatesAllPublicationPaths
   REVIEWFAQ-04:

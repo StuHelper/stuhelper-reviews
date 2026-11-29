@@ -29,3 +29,21 @@ func (r *Repository) CheckRuntime(ctx context.Context) error {
 	}
 	return nil
 }
+
+// CheckReadingRuntime verifies the host can admit reads and perform bounded
+// retention without giving the runtime identity direct deletion of case audit.
+func (r *Repository) CheckReadingRuntime(ctx context.Context) error {
+	var ready bool
+	err := r.DB.QueryRowContext(ctx, `SELECT
+ has_function_privilege('reviews.take_reading_quota(text,integer)','EXECUTE')
+ AND has_function_privilege('reviews.prune_reading_access(integer)','EXECUTE')
+ AND has_table_privilege('reviews.reading_cases','SELECT')
+ AND has_table_privilege('reviews.reading_case_audit','INSERT')
+ AND NOT has_table_privilege('reviews.reading_cases','DELETE,TRUNCATE')
+ AND NOT has_table_privilege('reviews.reading_case_audit','DELETE,TRUNCATE')
+ AND NOT has_any_column_privilege('reviews.reading_case_audit','UPDATE')`).Scan(&ready)
+	if err != nil || !ready {
+		return reviews.ErrUnavailable
+	}
+	return nil
+}

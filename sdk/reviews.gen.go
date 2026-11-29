@@ -92,6 +92,21 @@ func (e AppendState) Valid() bool {
 	}
 }
 
+// Defines values for AutomationRequestRejectedCode.
+const (
+	AutomationRequestRejectedCodeAutomationRequestRejected AutomationRequestRejectedCode = "automation_request_rejected"
+)
+
+// Valid indicates whether the value is a known member of the AutomationRequestRejectedCode enum.
+func (e AutomationRequestRejectedCode) Valid() bool {
+	switch e {
+	case AutomationRequestRejectedCodeAutomationRequestRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComposerIdentity.
 const (
 	Anonymous ComposerIdentity = "anonymous"
@@ -389,6 +404,198 @@ func (e PendingCoursesState) Valid() bool {
 	}
 }
 
+// Defines values for ReadingCaseAllowedActions.
+const (
+	ReadingCaseAllowedActionsLift      ReadingCaseAllowedActions = "lift"
+	ReadingCaseAllowedActionsPermanent ReadingCaseAllowedActions = "permanent"
+	ReadingCaseAllowedActionsUphold    ReadingCaseAllowedActions = "uphold"
+)
+
+// Valid indicates whether the value is a known member of the ReadingCaseAllowedActions enum.
+func (e ReadingCaseAllowedActions) Valid() bool {
+	switch e {
+	case ReadingCaseAllowedActionsLift:
+		return true
+	case ReadingCaseAllowedActionsPermanent:
+		return true
+	case ReadingCaseAllowedActionsUphold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingCaseStage.
+const (
+	ReadingCaseStageAppealed       ReadingCaseStage = "appealed"
+	ReadingCaseStageAwaitingReview ReadingCaseStage = "awaiting_review"
+	ReadingCaseStageResolved       ReadingCaseStage = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the ReadingCaseStage enum.
+func (e ReadingCaseStage) Valid() bool {
+	switch e {
+	case ReadingCaseStageAppealed:
+		return true
+	case ReadingCaseStageAwaitingReview:
+		return true
+	case ReadingCaseStageResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingCaseAuditAction.
+const (
+	ReadingCaseAuditActionAppeal    ReadingCaseAuditAction = "appeal"
+	ReadingCaseAuditActionAutomatic ReadingCaseAuditAction = "automatic"
+	ReadingCaseAuditActionInspect   ReadingCaseAuditAction = "inspect"
+	ReadingCaseAuditActionLift      ReadingCaseAuditAction = "lift"
+	ReadingCaseAuditActionList      ReadingCaseAuditAction = "list"
+	ReadingCaseAuditActionPermanent ReadingCaseAuditAction = "permanent"
+	ReadingCaseAuditActionUphold    ReadingCaseAuditAction = "uphold"
+)
+
+// Valid indicates whether the value is a known member of the ReadingCaseAuditAction enum.
+func (e ReadingCaseAuditAction) Valid() bool {
+	switch e {
+	case ReadingCaseAuditActionAppeal:
+		return true
+	case ReadingCaseAuditActionAutomatic:
+		return true
+	case ReadingCaseAuditActionInspect:
+		return true
+	case ReadingCaseAuditActionLift:
+		return true
+	case ReadingCaseAuditActionList:
+		return true
+	case ReadingCaseAuditActionPermanent:
+		return true
+	case ReadingCaseAuditActionUphold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingDecisionRequestAction.
+const (
+	ReadingDecisionRequestActionLift      ReadingDecisionRequestAction = "lift"
+	ReadingDecisionRequestActionPermanent ReadingDecisionRequestAction = "permanent"
+	ReadingDecisionRequestActionUphold    ReadingDecisionRequestAction = "uphold"
+)
+
+// Valid indicates whether the value is a known member of the ReadingDecisionRequestAction enum.
+func (e ReadingDecisionRequestAction) Valid() bool {
+	switch e {
+	case ReadingDecisionRequestActionLift:
+		return true
+	case ReadingDecisionRequestActionPermanent:
+		return true
+	case ReadingDecisionRequestActionUphold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingEvidenceSummarySignal.
+const (
+	UnusualDetailCoverage ReadingEvidenceSummarySignal = "unusual_detail_coverage"
+)
+
+// Valid indicates whether the value is a known member of the ReadingEvidenceSummarySignal enum.
+func (e ReadingEvidenceSummarySignal) Valid() bool {
+	switch e {
+	case UnusualDetailCoverage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingStateState.
+const (
+	ReadingStateStateClear     ReadingStateState = "clear"
+	ReadingStateStatePermanent ReadingStateState = "permanent"
+	ReadingStateStateTemporary ReadingStateState = "temporary"
+)
+
+// Valid indicates whether the value is a known member of the ReadingStateState enum.
+func (e ReadingStateState) Valid() bool {
+	switch e {
+	case ReadingStateStateClear:
+		return true
+	case ReadingStateStatePermanent:
+		return true
+	case ReadingStateStateTemporary:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingSuspended0Code.
+const (
+	ReadingSuspended0CodeReadingSuspended ReadingSuspended0Code = "reading_suspended"
+)
+
+// Valid indicates whether the value is a known member of the ReadingSuspended0Code enum.
+func (e ReadingSuspended0Code) Valid() bool {
+	switch e {
+	case ReadingSuspended0CodeReadingSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingSuspended0State.
+const (
+	ReadingSuspended0StateTemporary ReadingSuspended0State = "temporary"
+)
+
+// Valid indicates whether the value is a known member of the ReadingSuspended0State enum.
+func (e ReadingSuspended0State) Valid() bool {
+	switch e {
+	case ReadingSuspended0StateTemporary:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingSuspended1Code.
+const (
+	ReadingSuspended1CodeReadingSuspended ReadingSuspended1Code = "reading_suspended"
+)
+
+// Valid indicates whether the value is a known member of the ReadingSuspended1Code enum.
+func (e ReadingSuspended1Code) Valid() bool {
+	switch e {
+	case ReadingSuspended1CodeReadingSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingSuspended1State.
+const (
+	ReadingSuspended1StatePermanent ReadingSuspended1State = "permanent"
+)
+
+// Valid indicates whether the value is a known member of the ReadingSuspended1State enum.
+func (e ReadingSuspended1State) Valid() bool {
+	switch e {
+	case ReadingSuspended1StatePermanent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Recommendation.
 const (
 	RecommendationAverage             Recommendation = "average"
@@ -563,6 +770,69 @@ func (e ListReviewsParamsRatingGroup) Valid() bool {
 	}
 }
 
+// Defines values for ListReviews429JSONResponseBodyCode.
+const (
+	ListReviews429JSONResponseBodyCodeRateLimited ListReviews429JSONResponseBodyCode = "rate_limited"
+)
+
+// Valid indicates whether the value is a known member of the ListReviews429JSONResponseBodyCode enum.
+func (e ListReviews429JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case ListReviews429JSONResponseBodyCodeRateLimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HeadListReviewsParamsSort.
+const (
+	HeadListReviewsParamsSortId          HeadListReviewsParamsSort = "id"
+	HeadListReviewsParamsSortNewest      HeadListReviewsParamsSort = "newest"
+	HeadListReviewsParamsSortOldest      HeadListReviewsParamsSort = "oldest"
+	HeadListReviewsParamsSortRecommended HeadListReviewsParamsSort = "recommended"
+	HeadListReviewsParamsSortUpvotes     HeadListReviewsParamsSort = "upvotes"
+)
+
+// Valid indicates whether the value is a known member of the HeadListReviewsParamsSort enum.
+func (e HeadListReviewsParamsSort) Valid() bool {
+	switch e {
+	case HeadListReviewsParamsSortId:
+		return true
+	case HeadListReviewsParamsSortNewest:
+		return true
+	case HeadListReviewsParamsSortOldest:
+		return true
+	case HeadListReviewsParamsSortRecommended:
+		return true
+	case HeadListReviewsParamsSortUpvotes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HeadListReviewsParamsRatingGroup.
+const (
+	HeadListReviewsParamsRatingGroupHigh HeadListReviewsParamsRatingGroup = "high"
+	HeadListReviewsParamsRatingGroupLow  HeadListReviewsParamsRatingGroup = "low"
+	HeadListReviewsParamsRatingGroupMid  HeadListReviewsParamsRatingGroup = "mid"
+)
+
+// Valid indicates whether the value is a known member of the HeadListReviewsParamsRatingGroup enum.
+func (e HeadListReviewsParamsRatingGroup) Valid() bool {
+	switch e {
+	case HeadListReviewsParamsRatingGroupHigh:
+		return true
+	case HeadListReviewsParamsRatingGroupLow:
+		return true
+	case HeadListReviewsParamsRatingGroupMid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAdminEntriesParamsSort.
 const (
 	ListAdminEntriesParamsSortId     ListAdminEntriesParamsSort = "id"
@@ -578,6 +848,24 @@ func (e ListAdminEntriesParamsSort) Valid() bool {
 	case ListAdminEntriesParamsSortNewest:
 		return true
 	case ListAdminEntriesParamsSortOldest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListReadingCasesParamsStage.
+const (
+	ListReadingCasesParamsStageOpen     ListReadingCasesParamsStage = "open"
+	ListReadingCasesParamsStageResolved ListReadingCasesParamsStage = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the ListReadingCasesParamsStage enum.
+func (e ListReadingCasesParamsStage) Valid() bool {
+	switch e {
+	case ListReadingCasesParamsStageOpen:
+		return true
+	case ListReadingCasesParamsStageResolved:
 		return true
 	default:
 		return false
@@ -632,6 +920,21 @@ func (e MyReviewsParamsRatingGroup) Valid() bool {
 	}
 }
 
+// Defines values for Statistics429JSONResponseBodyCode.
+const (
+	Statistics429JSONResponseBodyCodeRateLimited Statistics429JSONResponseBodyCode = "rate_limited"
+)
+
+// Valid indicates whether the value is a known member of the Statistics429JSONResponseBodyCode enum.
+func (e Statistics429JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case Statistics429JSONResponseBodyCodeRateLimited:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetReviewSummariesParamsKind.
 const (
 	GetReviewSummariesParamsKindCourse  GetReviewSummariesParamsKind = "course"
@@ -644,6 +947,54 @@ func (e GetReviewSummariesParamsKind) Valid() bool {
 	case GetReviewSummariesParamsKindCourse:
 		return true
 	case GetReviewSummariesParamsKindTeacher:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetReviewSummaries429JSONResponseBodyCode.
+const (
+	GetReviewSummaries429JSONResponseBodyCodeRateLimited GetReviewSummaries429JSONResponseBodyCode = "rate_limited"
+)
+
+// Valid indicates whether the value is a known member of the GetReviewSummaries429JSONResponseBodyCode enum.
+func (e GetReviewSummaries429JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case GetReviewSummaries429JSONResponseBodyCodeRateLimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HeadGetReviewSummariesParamsKind.
+const (
+	HeadGetReviewSummariesParamsKindCourse  HeadGetReviewSummariesParamsKind = "course"
+	HeadGetReviewSummariesParamsKindTeacher HeadGetReviewSummariesParamsKind = "teacher"
+)
+
+// Valid indicates whether the value is a known member of the HeadGetReviewSummariesParamsKind enum.
+func (e HeadGetReviewSummariesParamsKind) Valid() bool {
+	switch e {
+	case HeadGetReviewSummariesParamsKindCourse:
+		return true
+	case HeadGetReviewSummariesParamsKindTeacher:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetReview429JSONResponseBodyCode.
+const (
+	GetReview429JSONResponseBodyCodeRateLimited GetReview429JSONResponseBodyCode = "rate_limited"
+)
+
+// Valid indicates whether the value is a known member of the GetReview429JSONResponseBodyCode enum.
+func (e GetReview429JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case GetReview429JSONResponseBodyCodeRateLimited:
 		return true
 	default:
 		return false
@@ -758,6 +1109,14 @@ type Author struct {
 	Handle      string              `json:"handle"`
 	Profile     *Profile            `json:"profile,omitempty"`
 }
+
+// AutomationRequestRejected defines model for AutomationRequestRejected.
+type AutomationRequestRejected struct {
+	Code AutomationRequestRejectedCode `json:"code"`
+}
+
+// AutomationRequestRejectedCode defines model for AutomationRequestRejected.Code.
+type AutomationRequestRejectedCode string
 
 // Band defines model for Band.
 type Band struct {
@@ -1049,6 +1408,145 @@ type RatingDistribution struct {
 // RatingTexts 按八种支持语言（zh-CN、en-US、ja-JP、ko-KR、fr-FR、es-ES、ru-RU、ar-EG，其中 ar-EG 为 RTL 文案）组织的五维评分提示文案字典。rating_texts[locale][dim][score] 中 dim 固定为 0=推荐度、1=内容质量、2=课程难度、3=工作量、4=考核给分；score 固定为 0=暂无足够数据/未选择，1..5=第一级至第五级展示与无障碍 aria-valuetext 文案（难度与工作量使用程度描述而非质量好坏）。
 type RatingTexts map[string][][]string
 
+// ReadingAppeal defines model for ReadingAppeal.
+type ReadingAppeal struct {
+	Id      string `json:"id"`
+	Message string `json:"message"`
+
+	// SubmittedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	SubmittedAt time.Time `json:"submitted_at"`
+}
+
+// ReadingAppealReceipt defines model for ReadingAppealReceipt.
+type ReadingAppealReceipt struct {
+	AppealId string `json:"appeal_id"`
+
+	// SubmittedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	SubmittedAt time.Time `json:"submitted_at"`
+}
+
+// ReadingAppealRequest defines model for ReadingAppealRequest.
+type ReadingAppealRequest struct {
+	Message string `json:"message"`
+}
+
+// ReadingCase defines model for ReadingCase.
+type ReadingCase struct {
+	AllowedActions []ReadingCaseAllowedActions `json:"allowed_actions"`
+	Appeal         *ReadingAppeal              `json:"appeal,omitempty"`
+	Audit          *[]ReadingCaseAudit         `json:"audit,omitempty"`
+
+	// CreatedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	CreatedAt   time.Time                 `json:"created_at"`
+	Evidence    *[]ReadingEvidenceSummary `json:"evidence,omitempty"`
+	Id          string                    `json:"id"`
+	Restriction ReadingState              `json:"restriction"`
+	Revision    int                       `json:"revision"`
+	Stage       ReadingCaseStage          `json:"stage"`
+
+	// UpdatedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ReadingCaseAllowedActions defines model for ReadingCase.AllowedActions.
+type ReadingCaseAllowedActions string
+
+// ReadingCaseStage defines model for ReadingCase.Stage.
+type ReadingCaseStage string
+
+// ReadingCaseAudit defines model for ReadingCaseAudit.
+type ReadingCaseAudit struct {
+	Action ReadingCaseAuditAction `json:"action"`
+	Actor  *string                `json:"actor,omitempty"`
+
+	// At 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	At     time.Time `json:"at"`
+	Reason *string   `json:"reason,omitempty"`
+}
+
+// ReadingCaseAuditAction defines model for ReadingCaseAudit.Action.
+type ReadingCaseAuditAction string
+
+// ReadingCasePage defines model for ReadingCasePage.
+type ReadingCasePage struct {
+	Items      []ReadingCase `json:"items"`
+	NextCursor *string       `json:"next_cursor,omitempty"`
+}
+
+// ReadingDecisionRequest defines model for ReadingDecisionRequest.
+type ReadingDecisionRequest struct {
+	Action           ReadingDecisionRequestAction `json:"action"`
+	ExpectedRevision int                          `json:"expected_revision"`
+	Reason           string                       `json:"reason"`
+}
+
+// ReadingDecisionRequestAction defines model for ReadingDecisionRequest.Action.
+type ReadingDecisionRequestAction string
+
+// ReadingEvidenceSummary defines model for ReadingEvidenceSummary.
+type ReadingEvidenceSummary struct {
+	Coverage int                          `json:"coverage"`
+	Signal   ReadingEvidenceSummarySignal `json:"signal"`
+
+	// Window 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	Window time.Time `json:"window"`
+}
+
+// ReadingEvidenceSummarySignal defines model for ReadingEvidenceSummary.Signal.
+type ReadingEvidenceSummarySignal string
+
+// ReadingState defines model for ReadingState.
+type ReadingState struct {
+	// AppealPath 同源申诉 API 路径。已到期且仍可申诉的最近临时处置可在 clear 状态下返回此字段及 case_id。
+	AppealPath *string           `json:"appeal_path,omitempty"`
+	CaseId     *string           `json:"case_id,omitempty"`
+	State      ReadingStateState `json:"state"`
+
+	// Until 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	Until *time.Time `json:"until,omitempty"`
+}
+
+// ReadingStateState defines model for ReadingState.State.
+type ReadingStateState string
+
+// ReadingSuspended defines model for ReadingSuspended.
+type ReadingSuspended struct {
+	union json.RawMessage
+}
+
+// ReadingSuspended0 defines model for ReadingSuspended.0.
+type ReadingSuspended0 struct {
+	// AppealPath 同源本人案件申诉 API 路径。临时处置到期后仍可用。
+	AppealPath string                 `json:"appeal_path"`
+	CaseId     string                 `json:"case_id"`
+	Code       ReadingSuspended0Code  `json:"code"`
+	State      ReadingSuspended0State `json:"state"`
+
+	// Until 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	Until time.Time `json:"until"`
+}
+
+// ReadingSuspended0Code defines model for ReadingSuspended.0.Code.
+type ReadingSuspended0Code string
+
+// ReadingSuspended0State defines model for ReadingSuspended.0.State.
+type ReadingSuspended0State string
+
+// ReadingSuspended1 defines model for ReadingSuspended.1.
+type ReadingSuspended1 struct {
+	// AppealPath 同源本人案件申诉 API 路径。临时处置到期后仍可用。
+	AppealPath string                 `json:"appeal_path"`
+	CaseId     string                 `json:"case_id"`
+	Code       ReadingSuspended1Code  `json:"code"`
+	State      ReadingSuspended1State `json:"state"`
+}
+
+// ReadingSuspended1Code defines model for ReadingSuspended.1.Code.
+type ReadingSuspended1Code string
+
+// ReadingSuspended1State defines model for ReadingSuspended.1.State.
+type ReadingSuspended1State string
+
 // Recommendation Accepted: four bands from the mean recommendation dimension. Fewer than the configured minimum samples is unrated. No exact mean is exposed.
 type Recommendation string
 
@@ -1256,6 +1754,57 @@ type ListReviewsParamsSort string
 // ListReviewsParamsRatingGroup defines parameters for ListReviews.
 type ListReviewsParamsRatingGroup string
 
+// ListReviews403JSONResponseBody defines parameters for ListReviews.
+type ListReviews403JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ListReviews429JSONResponseBodyCode defines parameters for ListReviews.
+type ListReviews429JSONResponseBodyCode string
+
+// HeadListReviewsParams defines parameters for HeadListReviews.
+type HeadListReviewsParams struct {
+	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
+	TargetId *string `form:"target_id,omitempty" json:"target_id,omitempty"`
+	TermId   *string `form:"term_id,omitempty" json:"term_id,omitempty"`
+	RootId   *string `form:"root_id,omitempty" json:"root_id,omitempty"`
+	After    *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Sort Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending.
+	Sort *HeadListReviewsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// TeacherId Course reviews attributed to this teacher at publication.
+	TeacherId *string `form:"teacher_id,omitempty" json:"teacher_id,omitempty"`
+
+	// Featured 筛选管理员认定的精选优质内容（true）或普通内容（false）。
+	Featured *bool `form:"featured,omitempty" json:"featured,omitempty"`
+
+	// HasTeacherReply 筛选是否存在当前公开有效认证教师回复的根讨论（true/false），实时核验必需实名与教师授权。
+	HasTeacherReply *bool `form:"has_teacher_reply,omitempty" json:"has_teacher_reply,omitempty"`
+
+	// RatingGroup 按课程评价推荐度维度档位筛选：low 为 1-2 分，mid 为 3 分，high 为 4-5 分。
+	RatingGroup *HeadListReviewsParamsRatingGroup `form:"rating_group,omitempty" json:"rating_group,omitempty"`
+
+	// IncludeReplyPreview 为当前可读根评价批量返回 reply_count 与最多三条 reply_preview。默认 false，保留旧客户端的封闭 View 结构。
+	IncludeReplyPreview *bool `form:"include_reply_preview,omitempty" json:"include_reply_preview,omitempty"`
+
+	// IncludeTeacherIds 为 true 时在 attributed_teacher_ids 返回课程评价保存的任课教师统计归属。
+	IncludeTeacherIds *bool `form:"include_teacher_ids,omitempty" json:"include_teacher_ids,omitempty"`
+
+	// IncludeParentSummary 传入 true 时返回回复的父楼层可见状态和讨论内作者标识。
+	IncludeParentSummary *bool `form:"include_parent_summary,omitempty" json:"include_parent_summary,omitempty"`
+
+	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
+	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+}
+
+// HeadListReviewsParamsSort defines parameters for HeadListReviews.
+type HeadListReviewsParamsSort string
+
+// HeadListReviewsParamsRatingGroup defines parameters for HeadListReviews.
+type HeadListReviewsParamsRatingGroup string
+
 // CreateReviewParams defines parameters for CreateReview.
 type CreateReviewParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
@@ -1328,6 +1877,22 @@ type AdminPresentationParams struct {
 type SavePresentationParams struct {
 	SchoolId       *string `form:"school_id,omitempty" json:"school_id,omitempty"`
 	IdempotencyKey string  `json:"Idempotency-Key"`
+}
+
+// ListReadingCasesParams defines parameters for ListReadingCases.
+type ListReadingCasesParams struct {
+	After *string                      `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int                         `form:"limit,omitempty" json:"limit,omitempty"`
+	Stage *ListReadingCasesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+}
+
+// ListReadingCasesParamsStage defines parameters for ListReadingCases.
+type ListReadingCasesParamsStage string
+
+// DecideReadingCaseParams defines parameters for DecideReadingCase.
+type DecideReadingCaseParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+	XCSRFToken     string `json:"X-CSRF-Token"`
 }
 
 // GetComposerParams defines parameters for GetComposer.
@@ -1433,6 +1998,12 @@ type GetOwnReviewOverviewParams struct {
 	IncludeOwnContext *bool `form:"include_own_context,omitempty" json:"include_own_context,omitempty"`
 }
 
+// SubmitReadingAppealParams defines parameters for SubmitReadingAppeal.
+type SubmitReadingAppealParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+	XCSRFToken     string `json:"X-CSRF-Token"`
+}
+
 // MyReviewsReferencesParams defines parameters for MyReviewsReferences.
 type MyReviewsReferencesParams struct {
 	// Ids Comma-separated IDs referenced by own records, at most 100. Any unowned ID rejects the whole batch.
@@ -1460,6 +2031,24 @@ type StatisticsParams struct {
 	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// Statistics403JSONResponseBody defines parameters for Statistics.
+type Statistics403JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// Statistics429JSONResponseBodyCode defines parameters for Statistics.
+type Statistics429JSONResponseBodyCode string
+
+// HeadStatisticsParams defines parameters for HeadStatistics.
+type HeadStatisticsParams struct {
+	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
+	TargetId *string `form:"target_id,omitempty" json:"target_id,omitempty"`
+	From     *string `form:"from,omitempty" json:"from,omitempty"`
+	Until    *string `form:"until,omitempty" json:"until,omitempty"`
+	After    *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetReviewSummariesParams defines parameters for GetReviewSummaries.
 type GetReviewSummariesParams struct {
 	Kind          GetReviewSummariesParamsKind `form:"kind" json:"kind"`
@@ -1470,8 +2059,46 @@ type GetReviewSummariesParams struct {
 // GetReviewSummariesParamsKind defines parameters for GetReviewSummaries.
 type GetReviewSummariesParamsKind string
 
+// GetReviewSummaries403JSONResponseBody defines parameters for GetReviewSummaries.
+type GetReviewSummaries403JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// GetReviewSummaries429JSONResponseBodyCode defines parameters for GetReviewSummaries.
+type GetReviewSummaries429JSONResponseBodyCode string
+
+// HeadGetReviewSummariesParams defines parameters for HeadGetReviewSummaries.
+type HeadGetReviewSummariesParams struct {
+	Kind          HeadGetReviewSummariesParamsKind `form:"kind" json:"kind"`
+	Ids           string                           `form:"ids" json:"ids"`
+	IncludeCharts *bool                            `form:"include_charts,omitempty" json:"include_charts,omitempty"`
+}
+
+// HeadGetReviewSummariesParamsKind defines parameters for HeadGetReviewSummaries.
+type HeadGetReviewSummariesParamsKind string
+
 // GetReviewParams defines parameters for GetReview.
 type GetReviewParams struct {
+	// IncludeTeacherIds 为 true 时在 attributed_teacher_ids 返回课程评价保存的任课教师统计归属。
+	IncludeTeacherIds *bool `form:"include_teacher_ids,omitempty" json:"include_teacher_ids,omitempty"`
+
+	// IncludeParentSummary 传入 true 时返回回复的父楼层可见状态和讨论内作者标识。
+	IncludeParentSummary *bool `form:"include_parent_summary,omitempty" json:"include_parent_summary,omitempty"`
+
+	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
+	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+}
+
+// GetReview403JSONResponseBody defines parameters for GetReview.
+type GetReview403JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// GetReview429JSONResponseBodyCode defines parameters for GetReview.
+type GetReview429JSONResponseBodyCode string
+
+// HeadGetReviewParams defines parameters for HeadGetReview.
+type HeadGetReviewParams struct {
 	// IncludeTeacherIds 为 true 时在 attributed_teacher_ids 返回课程评价保存的任课教师统计归属。
 	IncludeTeacherIds *bool `form:"include_teacher_ids,omitempty" json:"include_teacher_ids,omitempty"`
 
@@ -1504,6 +2131,9 @@ type PreviewAttributionJSONRequestBody = AttributionInput
 // SavePresentationJSONRequestBody defines body for SavePresentation for application/json ContentType.
 type SavePresentationJSONRequestBody = Presentation
 
+// DecideReadingCaseJSONRequestBody defines body for DecideReadingCase for application/json ContentType.
+type DecideReadingCaseJSONRequestBody = ReadingDecisionRequest
+
 // SaveDraftJSONRequestBody defines body for SaveDraft for application/json ContentType.
 type SaveDraftJSONRequestBody = DraftWrite
 
@@ -1512,6 +2142,9 @@ type DeleteDraftJSONRequestBody DeleteDraftJSONBody
 
 // PublishDraftJSONRequestBody defines body for PublishDraft for application/json ContentType.
 type PublishDraftJSONRequestBody = PublishDraft
+
+// SubmitReadingAppealJSONRequestBody defines body for SubmitReadingAppeal for application/json ContentType.
+type SubmitReadingAppealJSONRequestBody = ReadingAppealRequest
 
 // ReviewActionJSONRequestBody defines body for ReviewAction for application/json ContentType.
 type ReviewActionJSONRequestBody = Action
@@ -1633,6 +2266,420 @@ func (t *Grade) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsReadingSuspended0 returns the union data inside the ReadingSuspended as a ReadingSuspended0
+func (t ReadingSuspended) AsReadingSuspended0() (ReadingSuspended0, error) {
+	var body ReadingSuspended0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended0 overwrites any union data inside the ReadingSuspended as the provided ReadingSuspended0
+func (t *ReadingSuspended) FromReadingSuspended0(v ReadingSuspended0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended0 performs a merge with any union data inside the ReadingSuspended, using the provided ReadingSuspended0
+func (t *ReadingSuspended) MergeReadingSuspended0(v ReadingSuspended0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReadingSuspended1 returns the union data inside the ReadingSuspended as a ReadingSuspended1
+func (t ReadingSuspended) AsReadingSuspended1() (ReadingSuspended1, error) {
+	var body ReadingSuspended1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended1 overwrites any union data inside the ReadingSuspended as the provided ReadingSuspended1
+func (t *ReadingSuspended) FromReadingSuspended1(v ReadingSuspended1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended1 performs a merge with any union data inside the ReadingSuspended, using the provided ReadingSuspended1
+func (t *ReadingSuspended) MergeReadingSuspended1(v ReadingSuspended1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ReadingSuspended) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ReadingSuspended) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsError returns the union data inside the ListReviews403JSONResponseBody as a Error
+func (t ListReviews403JSONResponseBody) AsError() (Error, error) {
+	var body Error
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromError overwrites any union data inside the ListReviews403JSONResponseBody as the provided Error
+func (t *ListReviews403JSONResponseBody) FromError(v Error) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeError performs a merge with any union data inside the ListReviews403JSONResponseBody, using the provided Error
+func (t *ListReviews403JSONResponseBody) MergeError(v Error) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAutomationRequestRejected returns the union data inside the ListReviews403JSONResponseBody as a AutomationRequestRejected
+func (t ListReviews403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
+	var body AutomationRequestRejected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAutomationRequestRejected overwrites any union data inside the ListReviews403JSONResponseBody as the provided AutomationRequestRejected
+func (t *ListReviews403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAutomationRequestRejected performs a merge with any union data inside the ListReviews403JSONResponseBody, using the provided AutomationRequestRejected
+func (t *ListReviews403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReadingSuspended returns the union data inside the ListReviews403JSONResponseBody as a ReadingSuspended
+func (t ListReviews403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
+	var body ReadingSuspended
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended overwrites any union data inside the ListReviews403JSONResponseBody as the provided ReadingSuspended
+func (t *ListReviews403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended performs a merge with any union data inside the ListReviews403JSONResponseBody, using the provided ReadingSuspended
+func (t *ListReviews403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ListReviews403JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ListReviews403JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsError returns the union data inside the Statistics403JSONResponseBody as a Error
+func (t Statistics403JSONResponseBody) AsError() (Error, error) {
+	var body Error
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromError overwrites any union data inside the Statistics403JSONResponseBody as the provided Error
+func (t *Statistics403JSONResponseBody) FromError(v Error) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeError performs a merge with any union data inside the Statistics403JSONResponseBody, using the provided Error
+func (t *Statistics403JSONResponseBody) MergeError(v Error) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAutomationRequestRejected returns the union data inside the Statistics403JSONResponseBody as a AutomationRequestRejected
+func (t Statistics403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
+	var body AutomationRequestRejected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAutomationRequestRejected overwrites any union data inside the Statistics403JSONResponseBody as the provided AutomationRequestRejected
+func (t *Statistics403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAutomationRequestRejected performs a merge with any union data inside the Statistics403JSONResponseBody, using the provided AutomationRequestRejected
+func (t *Statistics403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReadingSuspended returns the union data inside the Statistics403JSONResponseBody as a ReadingSuspended
+func (t Statistics403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
+	var body ReadingSuspended
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended overwrites any union data inside the Statistics403JSONResponseBody as the provided ReadingSuspended
+func (t *Statistics403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended performs a merge with any union data inside the Statistics403JSONResponseBody, using the provided ReadingSuspended
+func (t *Statistics403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t Statistics403JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *Statistics403JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsError returns the union data inside the GetReviewSummaries403JSONResponseBody as a Error
+func (t GetReviewSummaries403JSONResponseBody) AsError() (Error, error) {
+	var body Error
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromError overwrites any union data inside the GetReviewSummaries403JSONResponseBody as the provided Error
+func (t *GetReviewSummaries403JSONResponseBody) FromError(v Error) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeError performs a merge with any union data inside the GetReviewSummaries403JSONResponseBody, using the provided Error
+func (t *GetReviewSummaries403JSONResponseBody) MergeError(v Error) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAutomationRequestRejected returns the union data inside the GetReviewSummaries403JSONResponseBody as a AutomationRequestRejected
+func (t GetReviewSummaries403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
+	var body AutomationRequestRejected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAutomationRequestRejected overwrites any union data inside the GetReviewSummaries403JSONResponseBody as the provided AutomationRequestRejected
+func (t *GetReviewSummaries403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAutomationRequestRejected performs a merge with any union data inside the GetReviewSummaries403JSONResponseBody, using the provided AutomationRequestRejected
+func (t *GetReviewSummaries403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReadingSuspended returns the union data inside the GetReviewSummaries403JSONResponseBody as a ReadingSuspended
+func (t GetReviewSummaries403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
+	var body ReadingSuspended
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended overwrites any union data inside the GetReviewSummaries403JSONResponseBody as the provided ReadingSuspended
+func (t *GetReviewSummaries403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended performs a merge with any union data inside the GetReviewSummaries403JSONResponseBody, using the provided ReadingSuspended
+func (t *GetReviewSummaries403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetReviewSummaries403JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetReviewSummaries403JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsError returns the union data inside the GetReview403JSONResponseBody as a Error
+func (t GetReview403JSONResponseBody) AsError() (Error, error) {
+	var body Error
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromError overwrites any union data inside the GetReview403JSONResponseBody as the provided Error
+func (t *GetReview403JSONResponseBody) FromError(v Error) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeError performs a merge with any union data inside the GetReview403JSONResponseBody, using the provided Error
+func (t *GetReview403JSONResponseBody) MergeError(v Error) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAutomationRequestRejected returns the union data inside the GetReview403JSONResponseBody as a AutomationRequestRejected
+func (t GetReview403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
+	var body AutomationRequestRejected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAutomationRequestRejected overwrites any union data inside the GetReview403JSONResponseBody as the provided AutomationRequestRejected
+func (t *GetReview403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAutomationRequestRejected performs a merge with any union data inside the GetReview403JSONResponseBody, using the provided AutomationRequestRejected
+func (t *GetReview403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReadingSuspended returns the union data inside the GetReview403JSONResponseBody as a ReadingSuspended
+func (t GetReview403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
+	var body ReadingSuspended
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended overwrites any union data inside the GetReview403JSONResponseBody as the provided ReadingSuspended
+func (t *GetReview403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended performs a merge with any union data inside the GetReview403JSONResponseBody, using the provided ReadingSuspended
+func (t *GetReview403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetReview403JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetReview403JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
@@ -1712,6 +2759,11 @@ type ClientInterface interface {
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 	ListReviews(ctx context.Context, params *ListReviewsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// HeadListReviews performs a HEAD /api/v1/reviews (the `HeadListReviews` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	HeadListReviews(ctx context.Context, params *HeadListReviewsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateReviewWithBody performs a POST /api/v1/reviews (the `CreateReview` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -1763,6 +2815,28 @@ type ClientInterface interface {
 	// SavePresentation performs a PUT /api/v1/reviews/admin/presentation (the `SavePresentation` operationId) request.
 	// Takes a body of the `application/json` content type.
 	SavePresentation(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListReadingCases performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
+	//
+	// 平台级案件读取权限。默认返回待复核和已申诉。.
+	ListReadingCases(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetReadingCase performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
+	//
+	// 平台级案件读取权限。返回脱敏证据和案件审计。.
+	GetReadingCase(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DecideReadingCaseWithBody performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+	DecideReadingCaseWithBody(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DecideReadingCase performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+	DecideReadingCase(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetComposer performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 	//
@@ -1818,6 +2892,23 @@ type ClientInterface interface {
 	// Authenticated owner only. review_count counts current published root course/mentor entries, excluding replies; draft_count matches the owned draft box including unexpired withdrawals. pending_courses requires the existing authorized enrollment source and never treats a missing source as zero. Up to 20 pending course/term pairs are returned, with the complete bounded count.
 	GetOwnReviewOverview(ctx context.Context, params *GetOwnReviewOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SubmitReadingAppealWithBody performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+	SubmitReadingAppealWithBody(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitReadingAppeal performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+	SubmitReadingAppeal(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOwnReadingRestriction performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
+	//
+	// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+	GetOwnReadingRestriction(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// MyReviewsReferences performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
 	//
 	// Returns only names referenced by the caller own reviews, votes, bookmarks or server-validated draft associations. Unowned IDs reject the whole batch with 404; current content admission is not required.
@@ -1838,15 +2929,30 @@ type ClientInterface interface {
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 	Statistics(ctx context.Context, params *StatisticsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// HeadStatistics performs a HEAD /api/v1/reviews/statistics (the `HeadStatistics` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	HeadStatistics(ctx context.Context, params *HeadStatisticsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetReviewSummaries performs a GET /api/v1/reviews/summaries (the `GetReviewSummaries` operationId) request.
 	//
 	// Current-school, current-visible course review summaries. Teachers use their persisted review attribution and equal weights across canonical courses. Mentor comments are excluded. Optional charts use the same visible samples, grouped by term. Missing or unmarked targets return 404; another school returns 403. Recomputed on every request; no cross-request cache.
 	GetReviewSummaries(ctx context.Context, params *GetReviewSummariesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// HeadGetReviewSummaries performs a HEAD /api/v1/reviews/summaries (the `HeadGetReviewSummaries` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	HeadGetReviewSummaries(ctx context.Context, params *HeadGetReviewSummariesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetReview performs a GET /api/v1/reviews/{id} (the `GetReview` operationId) request.
 	//
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 	GetReview(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// HeadGetReview performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	HeadGetReview(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReviewActionWithBody performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 	// with any type of body and a specified content type.
@@ -1874,6 +2980,21 @@ type ClientInterface interface {
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 func (c *Client) ListReviews(ctx context.Context, params *ListReviewsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListReviewsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// HeadListReviews performs a HEAD /api/v1/reviews (the `HeadListReviews` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+func (c *Client) HeadListReviews(ctx context.Context, params *HeadListReviewsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHeadListReviewsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2046,6 +3167,68 @@ func (c *Client) SavePresentationWithBody(ctx context.Context, params *SavePrese
 // Takes a body of the `application/json` content type.
 func (c *Client) SavePresentation(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSavePresentationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListReadingCases performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
+//
+// 平台级案件读取权限。默认返回待复核和已申诉。.
+func (c *Client) ListReadingCases(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListReadingCasesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetReadingCase performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
+//
+// 平台级案件读取权限。返回脱敏证据和案件审计。.
+func (c *Client) GetReadingCase(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetReadingCaseRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DecideReadingCaseWithBody performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
+// with any type of body and a specified content type.
+//
+// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+func (c *Client) DecideReadingCaseWithBody(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDecideReadingCaseRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DecideReadingCase performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+func (c *Client) DecideReadingCase(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDecideReadingCaseRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2230,6 +3413,53 @@ func (c *Client) GetOwnReviewOverview(ctx context.Context, params *GetOwnReviewO
 	return c.Client.Do(req)
 }
 
+// SubmitReadingAppealWithBody performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
+// with any type of body and a specified content type.
+//
+// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+func (c *Client) SubmitReadingAppealWithBody(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitReadingAppealRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitReadingAppeal performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+func (c *Client) SubmitReadingAppeal(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitReadingAppealRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOwnReadingRestriction performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
+//
+// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+func (c *Client) GetOwnReadingRestriction(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOwnReadingRestrictionRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // MyReviewsReferences performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
 //
 // Returns only names referenced by the caller own reviews, votes, bookmarks or server-validated draft associations. Unowned IDs reject the whole batch with 404; current content admission is not required.
@@ -2290,6 +3520,21 @@ func (c *Client) Statistics(ctx context.Context, params *StatisticsParams, reqEd
 	return c.Client.Do(req)
 }
 
+// HeadStatistics performs a HEAD /api/v1/reviews/statistics (the `HeadStatistics` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+func (c *Client) HeadStatistics(ctx context.Context, params *HeadStatisticsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHeadStatisticsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetReviewSummaries performs a GET /api/v1/reviews/summaries (the `GetReviewSummaries` operationId) request.
 //
 // Current-school, current-visible course review summaries. Teachers use their persisted review attribution and equal weights across canonical courses. Mentor comments are excluded. Optional charts use the same visible samples, grouped by term. Missing or unmarked targets return 404; another school returns 403. Recomputed on every request; no cross-request cache.
@@ -2305,11 +3550,41 @@ func (c *Client) GetReviewSummaries(ctx context.Context, params *GetReviewSummar
 	return c.Client.Do(req)
 }
 
+// HeadGetReviewSummaries performs a HEAD /api/v1/reviews/summaries (the `HeadGetReviewSummaries` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+func (c *Client) HeadGetReviewSummaries(ctx context.Context, params *HeadGetReviewSummariesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHeadGetReviewSummariesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetReview performs a GET /api/v1/reviews/{id} (the `GetReview` operationId) request.
 //
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 func (c *Client) GetReview(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetReviewRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// HeadGetReview performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+func (c *Client) HeadGetReview(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHeadGetReviewRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2595,6 +3870,228 @@ func NewListReviewsRequest(server string, params *ListReviewsParams) (*http.Requ
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewHeadListReviewsRequest constructs an http.Request for the HeadListReviews method
+func NewHeadListReviewsRequest(server string, params *HeadListReviewsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target_id", *params.TargetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TermId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "term_id", *params.TermId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RootId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "root_id", *params.RootId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.After != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TeacherId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "teacher_id", *params.TeacherId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Featured != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "featured", *params.Featured, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.HasTeacherReply != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "has_teacher_reply", *params.HasTeacherReply, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RatingGroup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "rating_group", *params.RatingGroup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeReplyPreview != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_reply_preview", *params.IncludeReplyPreview, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeTeacherIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_teacher_ids", *params.IncludeTeacherIds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeParentSummary != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_parent_summary", *params.IncludeParentSummary, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeAppends != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_appends", *params.IncludeAppends, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -3244,6 +4741,187 @@ func NewSavePresentationRequestWithBody(server string, params *SavePresentationP
 		}
 
 		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListReadingCasesRequest constructs an http.Request for the ListReadingCases method
+func NewListReadingCasesRequest(server string, params *ListReadingCasesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/reading-cases")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.After != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Stage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "stage", *params.Stage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetReadingCaseRequest constructs an http.Request for the GetReadingCase method
+func NewGetReadingCaseRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/reading-cases/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDecideReadingCaseRequest calls the generic DecideReadingCase builder with application/json body
+func NewDecideReadingCaseRequest(server string, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDecideReadingCaseRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewDecideReadingCaseRequestWithBody constructs an http.Request for the DecideReadingCase method, with any body, and a specified content type
+func NewDecideReadingCaseRequestWithBody(server string, id string, params *DecideReadingCaseParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/reading-cases/%s/decisions", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
 
 	}
 
@@ -3990,6 +5668,102 @@ func NewGetOwnReviewOverviewRequest(server string, params *GetOwnReviewOverviewP
 	return req, nil
 }
 
+// NewSubmitReadingAppealRequest calls the generic SubmitReadingAppeal builder with application/json body
+func NewSubmitReadingAppealRequest(server string, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSubmitReadingAppealRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewSubmitReadingAppealRequestWithBody constructs an http.Request for the SubmitReadingAppeal method, with any body, and a specified content type
+func NewSubmitReadingAppealRequestWithBody(server string, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/me/reading-cases/%s/appeals", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewGetOwnReadingRestrictionRequest constructs an http.Request for the GetOwnReadingRestriction method
+func NewGetOwnReadingRestrictionRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/me/reading-restriction")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewMyReviewsReferencesRequest constructs an http.Request for the MyReviewsReferences method
 func NewMyReviewsReferencesRequest(server string, params *MyReviewsReferencesParams) (*http.Request, error) {
 	var err error
@@ -4270,6 +6044,120 @@ func NewStatisticsRequest(server string, params *StatisticsParams) (*http.Reques
 	return req, nil
 }
 
+// NewHeadStatisticsRequest constructs an http.Request for the HeadStatistics method
+func NewHeadStatisticsRequest(server string, params *HeadStatisticsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/statistics")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target_id", *params.TargetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Until != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "until", *params.Until, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.After != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetReviewSummariesRequest constructs an http.Request for the GetReviewSummaries method
 func NewGetReviewSummariesRequest(server string, params *GetReviewSummariesParams) (*http.Request, error) {
 	var err error
@@ -4333,6 +6221,76 @@ func NewGetReviewSummariesRequest(server string, params *GetReviewSummariesParam
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewHeadGetReviewSummariesRequest constructs an http.Request for the HeadGetReviewSummaries method
+func NewHeadGetReviewSummariesRequest(server string, params *HeadGetReviewSummariesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/summaries")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ids", params.Ids, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.IncludeCharts != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_charts", *params.IncludeCharts, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -4418,6 +6376,91 @@ func NewGetReviewRequest(server string, id string, params *GetReviewParams) (*ht
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewHeadGetReviewRequest constructs an http.Request for the HeadGetReview method
+func NewHeadGetReviewRequest(server string, id string, params *HeadGetReviewParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.IncludeTeacherIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_teacher_ids", *params.IncludeTeacherIds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeParentSummary != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_parent_summary", *params.IncludeParentSummary, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeAppends != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_appends", *params.IncludeAppends, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodHead, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -4596,6 +6639,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	ListReviewsWithResponse(ctx context.Context, params *ListReviewsParams, reqEditors ...RequestEditorFn) (*ListReviewsResponse, error)
 
+	// HeadListReviewsWithResponse performs a HEAD /api/v1/reviews (the `HeadListReviews` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	HeadListReviewsWithResponse(ctx context.Context, params *HeadListReviewsParams, reqEditors ...RequestEditorFn) (*HeadListReviewsResponse, error)
+
 	// CreateReviewWithBodyWithResponse performs a POST /api/v1/reviews (the `CreateReview` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -4663,6 +6713,34 @@ type ClientWithResponsesInterface interface {
 	// SavePresentationWithResponse performs a PUT /api/v1/reviews/admin/presentation (the `SavePresentation` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	SavePresentationWithResponse(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*SavePresentationResponse, error)
+
+	// ListReadingCasesWithResponse performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
+	//
+	// 平台级案件读取权限。默认返回待复核和已申诉。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListReadingCasesWithResponse(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*ListReadingCasesResponse, error)
+
+	// GetReadingCaseWithResponse performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
+	//
+	// 平台级案件读取权限。返回脱敏证据和案件审计。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetReadingCaseWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReadingCaseResponse, error)
+
+	// DecideReadingCaseWithBodyWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DecideReadingCaseWithBodyWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error)
+
+	// DecideReadingCaseWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+	DecideReadingCaseWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error)
 
 	// GetComposerWithResponse performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 	//
@@ -4736,6 +6814,27 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetOwnReviewOverviewWithResponse(ctx context.Context, params *GetOwnReviewOverviewParams, reqEditors ...RequestEditorFn) (*GetOwnReviewOverviewResponse, error)
 
+	// SubmitReadingAppealWithBodyWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SubmitReadingAppealWithBodyWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error)
+
+	// SubmitReadingAppealWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+	SubmitReadingAppealWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error)
+
+	// GetOwnReadingRestrictionWithResponse performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
+	//
+	// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetOwnReadingRestrictionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOwnReadingRestrictionResponse, error)
+
 	// MyReviewsReferencesWithResponse performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
 	//
 	// Returns only names referenced by the caller own reviews, votes, bookmarks or server-validated draft associations. Unowned IDs reject the whole batch with 404; current content admission is not required.
@@ -4764,6 +6863,13 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	StatisticsWithResponse(ctx context.Context, params *StatisticsParams, reqEditors ...RequestEditorFn) (*StatisticsResponse, error)
 
+	// HeadStatisticsWithResponse performs a HEAD /api/v1/reviews/statistics (the `HeadStatistics` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	HeadStatisticsWithResponse(ctx context.Context, params *HeadStatisticsParams, reqEditors ...RequestEditorFn) (*HeadStatisticsResponse, error)
+
 	// GetReviewSummariesWithResponse performs a GET /api/v1/reviews/summaries (the `GetReviewSummaries` operationId) request.
 	//
 	// Current-school, current-visible course review summaries. Teachers use their persisted review attribution and equal weights across canonical courses. Mentor comments are excluded. Optional charts use the same visible samples, grouped by term. Missing or unmarked targets return 404; another school returns 403. Recomputed on every request; no cross-request cache.
@@ -4771,12 +6877,26 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetReviewSummariesWithResponse(ctx context.Context, params *GetReviewSummariesParams, reqEditors ...RequestEditorFn) (*GetReviewSummariesResponse, error)
 
+	// HeadGetReviewSummariesWithResponse performs a HEAD /api/v1/reviews/summaries (the `HeadGetReviewSummaries` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	HeadGetReviewSummariesWithResponse(ctx context.Context, params *HeadGetReviewSummariesParams, reqEditors ...RequestEditorFn) (*HeadGetReviewSummariesResponse, error)
+
 	// GetReviewWithResponse performs a GET /api/v1/reviews/{id} (the `GetReview` operationId) request.
 	//
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetReviewWithResponse(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*GetReviewResponse, error)
+
+	// HeadGetReviewWithResponse performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
+	//
+	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	HeadGetReviewWithResponse(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*HeadGetReviewResponse, error)
 
 	// ReviewActionWithBodyWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 	// with any type of body and a specified content type.
@@ -4805,7 +6925,7 @@ type ClientWithResponsesInterface interface {
 
 // ListReviewsResponse429Headers the declared response headers of an HTTP 429 response for ListReviews
 type ListReviewsResponse429Headers struct {
-	RetryAfter *int
+	RetryAfter int
 }
 
 type ListReviewsResponse struct {
@@ -4818,13 +6938,15 @@ type ListReviewsResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
+	JSON403 *ListReviews403JSONResponseBody
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *Error
+	JSON429 *struct {
+		Code ListReviews429JSONResponseBodyCode `json:"code"`
+	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -4847,7 +6969,7 @@ func (r ListReviewsResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListReviewsResponse) GetJSON403() *Error {
+func (r ListReviewsResponse) GetJSON403() *ListReviews403JSONResponseBody {
 	return r.JSON403
 }
 
@@ -4862,7 +6984,9 @@ func (r ListReviewsResponse) GetJSON409() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r ListReviewsResponse) GetJSON429() *Error {
+func (r ListReviewsResponse) GetJSON429() *struct {
+	Code ListReviews429JSONResponseBodyCode `json:"code"`
+} {
 	return r.JSON429
 }
 
@@ -4894,6 +7018,47 @@ func (r ListReviewsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListReviewsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// HeadListReviewsResponse429Headers the declared response headers of an HTTP 429 response for HeadListReviews
+type HeadListReviewsResponse429Headers struct {
+	RetryAfter int
+}
+
+type HeadListReviewsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *HeadListReviewsResponse429Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r HeadListReviewsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r HeadListReviewsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HeadListReviewsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r HeadListReviewsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -5551,6 +7716,234 @@ func (r SavePresentationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SavePresentationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListReadingCasesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ReadingCasePage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListReadingCasesResponse) GetJSON200() *ReadingCasePage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListReadingCasesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListReadingCasesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListReadingCasesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListReadingCasesResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListReadingCasesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListReadingCasesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListReadingCasesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListReadingCasesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetReadingCaseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ReadingCase
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetReadingCaseResponse) GetJSON200() *ReadingCase {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetReadingCaseResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetReadingCaseResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetReadingCaseResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetReadingCaseResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetReadingCaseResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetReadingCaseResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetReadingCaseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetReadingCaseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetReadingCaseResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DecideReadingCaseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ReadingCase
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON200() *ReadingCase {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DecideReadingCaseResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r DecideReadingCaseResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DecideReadingCaseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DecideReadingCaseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DecideReadingCaseResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -6304,6 +8697,151 @@ func (r GetOwnReviewOverviewResponse) ContentType() string {
 	return ""
 }
 
+type SubmitReadingAppealResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *ReadingAppealReceipt
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON202() *ReadingAppealReceipt {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SubmitReadingAppealResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SubmitReadingAppealResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SubmitReadingAppealResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SubmitReadingAppealResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SubmitReadingAppealResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOwnReadingRestrictionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ReadingState
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOwnReadingRestrictionResponse) GetJSON200() *ReadingState {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetOwnReadingRestrictionResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetOwnReadingRestrictionResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetOwnReadingRestrictionResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOwnReadingRestrictionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOwnReadingRestrictionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOwnReadingRestrictionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOwnReadingRestrictionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type MyReviewsReferencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -6555,7 +9093,7 @@ func (r GetPresentationResponse) ContentType() string {
 
 // StatisticsResponse429Headers the declared response headers of an HTTP 429 response for Statistics
 type StatisticsResponse429Headers struct {
-	RetryAfter *int
+	RetryAfter int
 }
 
 type StatisticsResponse struct {
@@ -6568,13 +9106,15 @@ type StatisticsResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
+	JSON403 *Statistics403JSONResponseBody
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *Error
+	JSON429 *struct {
+		Code Statistics429JSONResponseBodyCode `json:"code"`
+	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -6597,7 +9137,7 @@ func (r StatisticsResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r StatisticsResponse) GetJSON403() *Error {
+func (r StatisticsResponse) GetJSON403() *Statistics403JSONResponseBody {
 	return r.JSON403
 }
 
@@ -6612,7 +9152,9 @@ func (r StatisticsResponse) GetJSON409() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r StatisticsResponse) GetJSON429() *Error {
+func (r StatisticsResponse) GetJSON429() *struct {
+	Code Statistics429JSONResponseBodyCode `json:"code"`
+} {
 	return r.JSON429
 }
 
@@ -6650,9 +9192,50 @@ func (r StatisticsResponse) ContentType() string {
 	return ""
 }
 
+// HeadStatisticsResponse429Headers the declared response headers of an HTTP 429 response for HeadStatistics
+type HeadStatisticsResponse429Headers struct {
+	RetryAfter int
+}
+
+type HeadStatisticsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *HeadStatisticsResponse429Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r HeadStatisticsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r HeadStatisticsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HeadStatisticsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r HeadStatisticsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetReviewSummariesResponse429Headers the declared response headers of an HTTP 429 response for GetReviewSummaries
 type GetReviewSummariesResponse429Headers struct {
-	RetryAfter *int
+	RetryAfter int
 }
 
 type GetReviewSummariesResponse struct {
@@ -6665,13 +9248,15 @@ type GetReviewSummariesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
+	JSON403 *GetReviewSummaries403JSONResponseBody
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *Error
+	JSON429 *struct {
+		Code GetReviewSummaries429JSONResponseBodyCode `json:"code"`
+	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -6694,7 +9279,7 @@ func (r GetReviewSummariesResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetReviewSummariesResponse) GetJSON403() *Error {
+func (r GetReviewSummariesResponse) GetJSON403() *GetReviewSummaries403JSONResponseBody {
 	return r.JSON403
 }
 
@@ -6709,7 +9294,9 @@ func (r GetReviewSummariesResponse) GetJSON409() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r GetReviewSummariesResponse) GetJSON429() *Error {
+func (r GetReviewSummariesResponse) GetJSON429() *struct {
+	Code GetReviewSummaries429JSONResponseBodyCode `json:"code"`
+} {
 	return r.JSON429
 }
 
@@ -6747,9 +9334,50 @@ func (r GetReviewSummariesResponse) ContentType() string {
 	return ""
 }
 
+// HeadGetReviewSummariesResponse429Headers the declared response headers of an HTTP 429 response for HeadGetReviewSummaries
+type HeadGetReviewSummariesResponse429Headers struct {
+	RetryAfter int
+}
+
+type HeadGetReviewSummariesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *HeadGetReviewSummariesResponse429Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r HeadGetReviewSummariesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r HeadGetReviewSummariesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HeadGetReviewSummariesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r HeadGetReviewSummariesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetReviewResponse429Headers the declared response headers of an HTTP 429 response for GetReview
 type GetReviewResponse429Headers struct {
-	RetryAfter *int
+	RetryAfter int
 }
 
 type GetReviewResponse struct {
@@ -6762,13 +9390,15 @@ type GetReviewResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
+	JSON403 *GetReview403JSONResponseBody
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
-	JSON429 *Error
+	JSON429 *struct {
+		Code GetReview429JSONResponseBodyCode `json:"code"`
+	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
 	// Headers429 the parsed response headers for an HTTP 429 response
@@ -6791,7 +9421,7 @@ func (r GetReviewResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetReviewResponse) GetJSON403() *Error {
+func (r GetReviewResponse) GetJSON403() *GetReview403JSONResponseBody {
 	return r.JSON403
 }
 
@@ -6806,7 +9436,9 @@ func (r GetReviewResponse) GetJSON409() *Error {
 }
 
 // GetJSON429 returns the response for an HTTP 429 `application/json` response
-func (r GetReviewResponse) GetJSON429() *Error {
+func (r GetReviewResponse) GetJSON429() *struct {
+	Code GetReview429JSONResponseBodyCode `json:"code"`
+} {
 	return r.JSON429
 }
 
@@ -6838,6 +9470,47 @@ func (r GetReviewResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetReviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// HeadGetReviewResponse429Headers the declared response headers of an HTTP 429 response for HeadGetReview
+type HeadGetReviewResponse429Headers struct {
+	RetryAfter int
+}
+
+type HeadGetReviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *HeadGetReviewResponse429Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r HeadGetReviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r HeadGetReviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HeadGetReviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r HeadGetReviewResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -7023,6 +9696,19 @@ func (c *ClientWithResponses) ListReviewsWithResponse(ctx context.Context, param
 	return ParseListReviewsResponse(rsp)
 }
 
+// HeadListReviewsWithResponse performs a HEAD /api/v1/reviews (the `HeadListReviews` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) HeadListReviewsWithResponse(ctx context.Context, params *HeadListReviewsParams, reqEditors ...RequestEditorFn) (*HeadListReviewsResponse, error) {
+	rsp, err := c.HeadListReviews(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHeadListReviewsResponse(rsp)
+}
+
 // CreateReviewWithBodyWithResponse performs a POST /api/v1/reviews (the `CreateReview` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -7161,6 +9847,58 @@ func (c *ClientWithResponses) SavePresentationWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseSavePresentationResponse(rsp)
+}
+
+// ListReadingCasesWithResponse performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
+//
+// 平台级案件读取权限。默认返回待复核和已申诉。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListReadingCasesWithResponse(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*ListReadingCasesResponse, error) {
+	rsp, err := c.ListReadingCases(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListReadingCasesResponse(rsp)
+}
+
+// GetReadingCaseWithResponse performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
+//
+// 平台级案件读取权限。返回脱敏证据和案件审计。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetReadingCaseWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReadingCaseResponse, error) {
+	rsp, err := c.GetReadingCase(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetReadingCaseResponse(rsp)
+}
+
+// DecideReadingCaseWithBodyWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
+// with any type of body and a specified content type.
+//
+// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DecideReadingCaseWithBodyWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error) {
+	rsp, err := c.DecideReadingCaseWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDecideReadingCaseResponse(rsp)
+}
+
+// DecideReadingCaseWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
+func (c *ClientWithResponses) DecideReadingCaseWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error) {
+	rsp, err := c.DecideReadingCase(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDecideReadingCaseResponse(rsp)
 }
 
 // GetComposerWithResponse performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
@@ -7307,6 +10045,45 @@ func (c *ClientWithResponses) GetOwnReviewOverviewWithResponse(ctx context.Conte
 	return ParseGetOwnReviewOverviewResponse(rsp)
 }
 
+// SubmitReadingAppealWithBodyWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
+// with any type of body and a specified content type.
+//
+// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SubmitReadingAppealWithBodyWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error) {
+	rsp, err := c.SubmitReadingAppealWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitReadingAppealResponse(rsp)
+}
+
+// SubmitReadingAppealWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
+func (c *ClientWithResponses) SubmitReadingAppealWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error) {
+	rsp, err := c.SubmitReadingAppeal(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitReadingAppealResponse(rsp)
+}
+
+// GetOwnReadingRestrictionWithResponse performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
+//
+// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetOwnReadingRestrictionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOwnReadingRestrictionResponse, error) {
+	rsp, err := c.GetOwnReadingRestriction(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOwnReadingRestrictionResponse(rsp)
+}
+
 // MyReviewsReferencesWithResponse performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
 //
 // Returns only names referenced by the caller own reviews, votes, bookmarks or server-validated draft associations. Unowned IDs reject the whole batch with 404; current content admission is not required.
@@ -7359,6 +10136,19 @@ func (c *ClientWithResponses) StatisticsWithResponse(ctx context.Context, params
 	return ParseStatisticsResponse(rsp)
 }
 
+// HeadStatisticsWithResponse performs a HEAD /api/v1/reviews/statistics (the `HeadStatistics` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) HeadStatisticsWithResponse(ctx context.Context, params *HeadStatisticsParams, reqEditors ...RequestEditorFn) (*HeadStatisticsResponse, error) {
+	rsp, err := c.HeadStatistics(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHeadStatisticsResponse(rsp)
+}
+
 // GetReviewSummariesWithResponse performs a GET /api/v1/reviews/summaries (the `GetReviewSummaries` operationId) request.
 //
 // Current-school, current-visible course review summaries. Teachers use their persisted review attribution and equal weights across canonical courses. Mentor comments are excluded. Optional charts use the same visible samples, grouped by term. Missing or unmarked targets return 404; another school returns 403. Recomputed on every request; no cross-request cache.
@@ -7372,6 +10162,19 @@ func (c *ClientWithResponses) GetReviewSummariesWithResponse(ctx context.Context
 	return ParseGetReviewSummariesResponse(rsp)
 }
 
+// HeadGetReviewSummariesWithResponse performs a HEAD /api/v1/reviews/summaries (the `HeadGetReviewSummaries` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) HeadGetReviewSummariesWithResponse(ctx context.Context, params *HeadGetReviewSummariesParams, reqEditors ...RequestEditorFn) (*HeadGetReviewSummariesResponse, error) {
+	rsp, err := c.HeadGetReviewSummaries(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHeadGetReviewSummariesResponse(rsp)
+}
+
 // GetReviewWithResponse performs a GET /api/v1/reviews/{id} (the `GetReview` operationId) request.
 //
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
@@ -7383,6 +10186,19 @@ func (c *ClientWithResponses) GetReviewWithResponse(ctx context.Context, id stri
 		return nil, err
 	}
 	return ParseGetReviewResponse(rsp)
+}
+
+// HeadGetReviewWithResponse performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
+//
+// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) HeadGetReviewWithResponse(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*HeadGetReviewResponse, error) {
+	rsp, err := c.HeadGetReview(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHeadGetReviewResponse(rsp)
 }
 
 // ReviewActionWithBodyWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
@@ -7469,7 +10285,7 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
+		var dest ListReviews403JSONResponseBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7490,7 +10306,9 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest Error
+		var dest struct {
+			Code ListReviews429JSONResponseBodyCode `json:"code"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -7510,10 +10328,39 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 		var headers ListReviewsResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			}
-			headers.RetryAfter = &value
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseHeadListReviewsResponse parses an HTTP response from a HeadListReviewsWithResponse call
+func ParseHeadListReviewsResponse(rsp *http.Response) (*HeadListReviewsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HeadListReviewsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers HeadListReviewsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
 		}
 		response.Headers429 = &headers
 	}
@@ -8006,6 +10853,189 @@ func ParseSavePresentationResponse(rsp *http.Response) (*SavePresentationRespons
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest PresentationView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListReadingCasesResponse parses an HTTP response from a ListReadingCasesWithResponse call
+func ParseListReadingCasesResponse(rsp *http.Response) (*ListReadingCasesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListReadingCasesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ReadingCasePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetReadingCaseResponse parses an HTTP response from a GetReadingCaseWithResponse call
+func ParseGetReadingCaseResponse(rsp *http.Response) (*GetReadingCaseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetReadingCaseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ReadingCase
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDecideReadingCaseResponse parses an HTTP response from a DecideReadingCaseWithResponse call
+func ParseDecideReadingCaseResponse(rsp *http.Response) (*DecideReadingCaseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DecideReadingCaseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ReadingCase
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8670,6 +11700,121 @@ func ParseGetOwnReviewOverviewResponse(rsp *http.Response) (*GetOwnReviewOvervie
 	return response, nil
 }
 
+// ParseSubmitReadingAppealResponse parses an HTTP response from a SubmitReadingAppealWithResponse call
+func ParseSubmitReadingAppealResponse(rsp *http.Response) (*SubmitReadingAppealResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SubmitReadingAppealResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest ReadingAppealReceipt
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOwnReadingRestrictionResponse parses an HTTP response from a GetOwnReadingRestrictionWithResponse call
+func ParseGetOwnReadingRestrictionResponse(rsp *http.Response) (*GetOwnReadingRestrictionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOwnReadingRestrictionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ReadingState
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseMyReviewsReferencesResponse parses an HTTP response from a MyReviewsReferencesWithResponse call
 func ParseMyReviewsReferencesResponse(rsp *http.Response) (*MyReviewsReferencesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -8910,7 +12055,7 @@ func ParseStatisticsResponse(rsp *http.Response) (*StatisticsResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
+		var dest Statistics403JSONResponseBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8931,7 +12076,9 @@ func ParseStatisticsResponse(rsp *http.Response) (*StatisticsResponse, error) {
 		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest Error
+		var dest struct {
+			Code Statistics429JSONResponseBodyCode `json:"code"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -8951,10 +12098,39 @@ func ParseStatisticsResponse(rsp *http.Response) (*StatisticsResponse, error) {
 		var headers StatisticsResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			}
-			headers.RetryAfter = &value
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseHeadStatisticsResponse parses an HTTP response from a HeadStatisticsWithResponse call
+func ParseHeadStatisticsResponse(rsp *http.Response) (*HeadStatisticsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HeadStatisticsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers HeadStatisticsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
 		}
 		response.Headers429 = &headers
 	}
@@ -8998,7 +12174,7 @@ func ParseGetReviewSummariesResponse(rsp *http.Response) (*GetReviewSummariesRes
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
+		var dest GetReviewSummaries403JSONResponseBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9019,7 +12195,9 @@ func ParseGetReviewSummariesResponse(rsp *http.Response) (*GetReviewSummariesRes
 		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest Error
+		var dest struct {
+			Code GetReviewSummaries429JSONResponseBodyCode `json:"code"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9039,10 +12217,39 @@ func ParseGetReviewSummariesResponse(rsp *http.Response) (*GetReviewSummariesRes
 		var headers GetReviewSummariesResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			}
-			headers.RetryAfter = &value
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseHeadGetReviewSummariesResponse parses an HTTP response from a HeadGetReviewSummariesWithResponse call
+func ParseHeadGetReviewSummariesResponse(rsp *http.Response) (*HeadGetReviewSummariesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HeadGetReviewSummariesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers HeadGetReviewSummariesResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
 		}
 		response.Headers429 = &headers
 	}
@@ -9086,7 +12293,7 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
+		var dest GetReview403JSONResponseBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9107,7 +12314,9 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
-		var dest Error
+		var dest struct {
+			Code GetReview429JSONResponseBodyCode `json:"code"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -9127,10 +12336,39 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 		var headers GetReviewResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value int
-			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			}
-			headers.RetryAfter = &value
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseHeadGetReviewResponse parses an HTTP response from a HeadGetReviewWithResponse call
+func ParseHeadGetReviewResponse(rsp *http.Response) (*HeadGetReviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HeadGetReviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers HeadGetReviewResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
 		}
 		response.Headers429 = &headers
 	}
