@@ -9,7 +9,7 @@ import (
 )
 
 func (h Handler) summaries(w http.ResponseWriter, req *http.Request) {
-	p, ok := h.principal(w, req, true)
+	p, ok := h.communityReader(w, req)
 	if !ok {
 		return
 	}

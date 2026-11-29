@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -24,16 +23,17 @@ func DefaultConfig() Config {
 }
 
 type Service struct {
-	OnDiagnostic DiagnosticHook
-	Favorites    FavoriteReferences
-	Disclosures  DisclosureProvider
-	Repo         Repository
-	Catalog      Catalog
-	Access       Access
-	Moderation   Moderation
-	Profiles     Profiles
-	Config       Config
-	Clock        func() time.Time
+	OnDiagnostic  DiagnosticHook
+	Favorites     FavoriteReferences
+	Disclosures   DisclosureProvider
+	CourseReading CourseReadingPolicy
+	Repo          Repository
+	Catalog       Catalog
+	Access        Access
+	Moderation    Moderation
+	Profiles      Profiles
+	Config        Config
+	Clock         func() time.Time
 }
 
 func New(repo Repository, catalog Catalog, access Access, moderation Moderation, profiles Profiles, c Config) (*Service, error) {
@@ -332,7 +332,10 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 			return err
 		}
 		out, replayed, err = replayPreviousCreation(t, previous, now)
-		return err
+		if err != nil || replayed || draftID == "" || in.Kind != "course" || s.CourseReading == nil {
+			return err
+		}
+		return checkPublicationDraft(t, p, draftID, draftRevision, in)
 	})
 	if err != nil || replayed {
 		return out, err
@@ -353,6 +356,9 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 		}
 	}
 	if _, err = s.validateDisclosures(ctx, p, target.SchoolID, course, in.TermID, in); err != nil {
+		return out, err
+	}
+	if err = s.checkCourseReading(ctx, p, in.Kind); err != nil {
 		return out, err
 	}
 	entry := Entry{EnrollmentStatus: target.enrollmentStatus, ActivityTargetID: target.ID, ChangeOrigin: "author", ID: rk, RootID: rk, Owner: p.Subject, SchoolID: target.SchoolID, Input: in, TeacherIDs: ids, Evidence: evidence, Revision: 1, CreatedAt: now, UpdatedAt: now, RuleVersion: g.RuleVersion}
@@ -395,21 +401,8 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 			return nil
 		}
 		if draftID != "" {
-			draft, e := t.Draft(draftID)
-			if e != nil {
+			if e = checkPublicationDraft(t, p, draftID, draftRevision, in); e != nil {
 				return e
-			}
-			if draft.Owner != p.Subject {
-				return ErrNotFound
-			}
-			if draft.Revision != draftRevision {
-				return revisionConflictErr(draft.Revision)
-			}
-			if draft.Input.Kind != in.Kind {
-				return inputFieldErr("attribution_immutable", "kind")
-			}
-			if draft.Input.TargetID != in.TargetID {
-				return inputFieldErr("attribution_immutable", "target_id")
 			}
 			if e = t.DeleteDraft(draftID); e != nil {
 				return e
@@ -772,6 +765,9 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 				}
 				repubGrant = grant
 			}
+			if err := s.checkCourseReading(ctx, p, preEntry.Input.Kind); err != nil {
+				return out, err
+			}
 			cand := preEntry
 			nextIn := *in.Input
 			nextIn.Signed = preIdentity.Signed
@@ -991,7 +987,7 @@ func (s *Service) statsPage(ctx context.Context, kind, target string, from, unti
 					item.Dimensions[i].Courses = 1
 				}
 				if row.Counts[i] >= s.Config.MinSamples && row.Counts[i] > 0 {
-					item.Dimensions[i].Level = int(math.Floor(row.Sums[i]/float64(row.Counts[i]) + 0.5))
+					item.Dimensions[i].setMean(row.Sums[i] / float64(row.Counts[i]))
 				}
 			}
 			out.Courses = append(out.Courses, item)
@@ -1012,7 +1008,7 @@ func (s *Service) statsPage(ctx context.Context, kind, target string, from, unti
 		out.Dimensions[i].Samples = samples[i]
 		out.Dimensions[i].Courses = courses[i]
 		if samples[i] >= s.Config.MinSamples && courses[i] > 0 {
-			out.Dimensions[i].Level = int(math.Floor(sums[i]/float64(courses[i]) + 0.5))
+			out.Dimensions[i].setMean(sums[i] / float64(courses[i]))
 		}
 	}
 	return out, nil
