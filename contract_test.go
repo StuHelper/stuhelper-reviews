@@ -15,6 +15,7 @@ import (
 
 	r "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/httpapi"
+	"github.com/StuHelper/stuhelper-reviews/postgres"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -207,8 +208,13 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	// 3. Validate all HTTP operations (request bodies + 200 responses + error responses) against OpenAPI.
 	currentActor := student
 	var authErr error
+	repo := f.service.Repo.(*postgres.Repository)
+	reading, err := r.NewReadingAccess(repo, r.ReadingAccessSettings{PermanentReviewer: admin.Subject})
+	if err != nil {
+		t.Fatal(err)
+	}
 	handler := httpapi.Handler{
-		Service: f.service,
+		Service: f.service, ReadingAccess: reading,
 		Authenticate: func(*http.Request) (r.Principal, error) {
 			return currentActor, authErr
 		},
@@ -245,9 +251,15 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 		if w.Code != wantStatus {
 			t.Fatalf("%s (%s) status=%d want=%d body=%s", opKey, actualPath, w.Code, wantStatus, w.Body.String())
 		}
-		resURI := ptrBase + "/responses/" + strconv.Itoa(wantStatus) + "/content/application~1json/schema"
-		validateJSON(resURI, w.Body.Bytes())
-		if wantStatus == http.StatusOK {
+		if method == http.MethodHead {
+			if w.Body.Len() != 0 {
+				t.Fatalf("%s returned a body", opKey)
+			}
+		} else {
+			resURI := ptrBase + "/responses/" + strconv.Itoa(wantStatus) + "/content/application~1json/schema"
+			validateJSON(resURI, w.Body.Bytes())
+		}
+		if wantStatus >= 200 && wantStatus < 300 {
 			covered[opKey] = true
 		}
 		return w.Body.Bytes()
@@ -341,7 +353,35 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	authErr = nil
 	_ = time.Second
 
-	// Ensure every operation declared in OpenAPI paths was exercised on HTTP 200.
+	for template, target := range map[string]string{
+		"/api/v1/reviews":            "/api/v1/reviews",
+		"/api/v1/reviews/{id}":       "/api/v1/reviews/" + created.ID,
+		"/api/v1/reviews/statistics": "/api/v1/reviews/statistics?kind=course&target_id=course",
+		"/api/v1/reviews/summaries":  "/api/v1/reviews/summaries?kind=course&ids=course",
+	} {
+		callAndValidate(student, "HEAD", template, target, "", nil, http.StatusOK)
+	}
+	const restrictionPath = "/api/v1/reviews/me/reading-restriction"
+	const appealPath = "/api/v1/reviews/me/reading-cases/"
+	const casesPath = "/api/v1/reviews/admin/reading-cases"
+	seedPriorReadingHits(t, repo.DB, student.Subject)
+	state, caseCreated, err := repo.RecordReadingHit(ctx, student.Subject, "unit", "")
+	if err != nil || !caseCreated {
+		t.Fatalf("seed reading case: %+v %v", state, err)
+	}
+	callAndValidate(student, "GET", "/api/v1/reviews", "/api/v1/reviews", "", nil, http.StatusForbidden)
+	callAndValidate(student, "GET", restrictionPath, restrictionPath, "", nil, http.StatusOK)
+	callAndValidate(student, "POST", appealPath+"{id}/appeals", appealPath+state.CaseID+"/appeals", "contract-appeal", map[string]string{"message": "Please review"}, http.StatusAccepted)
+	callAndValidate(student, "GET", casesPath, casesPath, "", nil, http.StatusForbidden)
+	callAndValidate(admin, "GET", casesPath, casesPath, "", nil, http.StatusOK)
+	callAndValidate(admin, "GET", casesPath+"/{id}", casesPath+"/"+state.CaseID, "", nil, http.StatusOK)
+	permanent := r.ReadingDecision{Action: "permanent", ExpectedRevision: 2, Reason: "Verified"}
+	callAndValidate(student, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "unauthorized-decision", permanent, http.StatusForbidden)
+	callAndValidate(admin, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "owner-decision", permanent, http.StatusOK)
+	decision := r.ReadingDecision{Action: "lift", ExpectedRevision: 3, Reason: "Verified"}
+	callAndValidate(admin, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "contract-decision", decision, http.StatusOK)
+
+	// Exercise every OpenAPI operation through a successful HTTP response.
 	pathsMap := specDoc["paths"].(map[string]any)
 	totalOps := 0
 	for p, rawOps := range pathsMap {

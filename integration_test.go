@@ -81,7 +81,13 @@ func (a *access) Authorize(_ context.Context, p r.Principal, action, school stri
 	if a.failed {
 		return g, r.ErrUnavailable
 	}
-	if action == "moderate" || action == "configure" {
+	switch action {
+	case r.ReadingCaseRead, r.ReadingCaseDecide, r.ReadingCasePermanent:
+		if p.Subject != "admin" || school != "" {
+			return g, r.ErrForbidden
+		}
+		return g, nil
+	case "moderate", "configure":
 		if p.Subject != "admin" || school != "school" {
 			return g, r.ErrForbidden
 		}

@@ -13,6 +13,12 @@ func (s *Service) contentScope(ctx context.Context, p Principal, school string) 
 	if school != "" && !validID(school) {
 		return "", ErrInput
 	}
+	if grant, ok := ctx.Value(readingAdmissionKey{}).(readingAdmission); ok && grant.service == s && grant.p == p {
+		if school != "" && school != grant.school {
+			return "", ErrForbidden
+		}
+		return grant.school, nil
+	}
 	grant, e := s.authorize(ctx, p, "read_full", school)
 	if e != nil {
 		if errors.Is(e, ErrForbidden) {
