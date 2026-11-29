@@ -197,6 +197,8 @@ scenario_tests:
     - ui_backend_test.go#TestSummariesUpvoteAndAuditUseIndexesWithoutFullScan
   REV-UI-02:
     - ui_backend_test.go#TestUISummaryPolicyBoundariesAndCurrentAuthorization
+  REV-UI-05:
+    - rating_ratio_test.go#TestRatingRatioHTTP
   REV-UI-03:
     - ui_backend_test.go#TestOwnOverviewKeepsCountsOnAliasFailure
     - ui_backend_test.go#TestUIOwnOverviewPendingOwnershipExpiryAndUnavailable

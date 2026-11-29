@@ -4,6 +4,7 @@ package reviews
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 )
 
@@ -309,10 +310,20 @@ type AdminPage struct {
 	Next  string       `json:"next"`
 }
 type Band struct {
-	Level   int `json:"level"`
-	Samples int `json:"samples"`
-	Courses int `json:"courses"`
+	Ratio   *float64 `json:"ratio,omitempty"`
+	Level   int      `json:"level"`
+	Samples int      `json:"samples"`
+	Courses int      `json:"courses"`
 }
+
+func (b *Band) setMean(mean float64) {
+	b.Level = int(math.Floor(mean + 0.5))
+	// Round before subtracting 25 to avoid cancellation near half-hundredths.
+	// Allow one ULP for a midpoint represented just below its exact value.
+	ratio := (math.Round(math.Nextafter(mean*25, math.Inf(1))) - 25) / 100
+	b.Ratio = &ratio
+}
+
 type CourseStatistic struct {
 	CourseID   string  `json:"course_id"`
 	Dimensions [5]Band `json:"dimensions"`

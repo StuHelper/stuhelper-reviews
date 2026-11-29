@@ -427,6 +427,11 @@ export interface components {
         Band: {
             /** @description 五级展示等级：0=样本不足（对应 rating_texts[locale][dim][0]），1..5=第一级至第五级（对应 rating_texts[locale][dim][1..5]）。 */
             level: number;
+            /**
+             * Format: double
+             * @description 连续进度条的绘制比例，按 (均分 - 1) / 4 计算并四舍五入到 0.01。教师均分先按课程计算，再对有样本的课程等权平均。level 为 0 时省略。
+             */
+            ratio?: number;
             samples: number;
             courses: number;
         };
