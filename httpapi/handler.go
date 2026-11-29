@@ -25,6 +25,8 @@ type Handler struct {
 	// PublicOrigin is the trusted browser origin when a reverse proxy terminates TLS.
 	PublicOrigin string
 	OnDiagnostic reviews.DiagnosticHook
+	// AllowCommunityRead applies the host's account-based quota to community reads.
+	AllowCommunityRead func(reviews.Principal) bool
 }
 
 type responseTracker struct {
@@ -221,6 +223,19 @@ func (h Handler) principal(w http.ResponseWriter, r *http.Request, required bool
 	}
 	return p, true
 }
+
+func (h Handler) communityReader(w http.ResponseWriter, r *http.Request) (reviews.Principal, bool) {
+	p, ok := h.principal(w, r, true)
+	if !ok || h.AllowCommunityRead == nil || h.AllowCommunityRead(p) {
+		return p, ok
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Retry-After", "60")
+	w.WriteHeader(http.StatusTooManyRequests)
+	_ = json.NewEncoder(w).Encode(errorResponse{Code: "rate_limited"})
+	return p, false
+}
+
 func limit(r *http.Request) (int, error) {
 	v := r.URL.Query().Get("limit")
 	if v == "" {
@@ -233,7 +248,7 @@ func limit(r *http.Request) (int, error) {
 	return n, nil
 }
 func (h Handler) list(w http.ResponseWriter, r *http.Request) {
-	p, ok := h.principal(w, r, true)
+	p, ok := h.communityReader(w, r)
 	if !ok {
 		return
 	}
@@ -277,7 +292,7 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 	respond(w, v, e)
 }
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
-	p, ok := h.principal(w, r, true)
+	p, ok := h.communityReader(w, r)
 	if !ok {
 		return
 	}
@@ -339,7 +354,7 @@ func (h Handler) action(w http.ResponseWriter, r *http.Request) {
 	respond(w, v, e)
 }
 func (h Handler) statistics(w http.ResponseWriter, r *http.Request) {
-	p, ok := h.principal(w, r, true)
+	p, ok := h.communityReader(w, r)
 	if !ok {
 		return
 	}
