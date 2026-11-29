@@ -136,8 +136,10 @@ scenario_tests:
     - community_test.go#TestSoftDeletePreservesHistoryDraftPaginationAndIsolatedSweep
   ACAD-35:
     - disclosures_test.go#TestVoluntaryDisclosuresRequireFreshAuthorizedFacts
+    - disclosures_test.go#TestReviewPageBatchesAttributionAndDisclosureForCurrentAuthors
   ACAD-36:
     - disclosures_test.go#TestVoluntaryDisclosuresRequireFreshAuthorizedFacts
+    - disclosures_test.go#TestReviewPageBatchesAttributionAndDisclosureForCurrentAuthors
     - disclosures_test.go#TestTeacherReplyRequiresRealNameAcrossTermsAndAllowsIndependentTagsElsewhere
   ACAD-37:
     - disclosures_test.go#TestTeacherReplyRequiresRealNameAcrossTermsAndAllowsIndependentTagsElsewhere
@@ -182,6 +184,8 @@ scenario_tests:
   REV-UI-01:
     - ui_backend_test.go#TestTargetedSummaryUsesScopedCatalogLookups
     - ui_backend_test.go#TestTeacherSummaryBindsOnlyRequestedAliases
+    - ui_backend_test.go#TestCommittedReviewChangesDirectoryRevision
+    - ui_backend_test.go#TestSummaryAliasesUseOneLookupForSeveralTargets
     - ui_backend_test.go#TestSummaryTermsUseCatalogOrderInsteadOfDisplayNames
     - ui_backend_test.go#TestUISummariesVisibleSamplesTermsTeacherWeightsAndAliases
     - ui_backend_test.go#TestSummariesUpvoteAndAuditUseIndexesWithoutFullScan

@@ -175,12 +175,8 @@ func (s *Service) disclosedFacts(ctx context.Context, e Entry) ([]DisclosureOpti
 	if len(e.Input.Disclosures) == 0 && !e.TeacherReply {
 		return nil, true, nil
 	}
-	course, term := e.DisclosureCourse, e.DisclosureTerm
-	if e.Input.Kind == "course" {
-		course = e.Input.TargetID
-		term = e.Input.TermID
-	}
-	c, err := s.disclosureContext(ctx, Principal{Subject: e.Owner}, e.SchoolID, course, term, false)
+	key := disclosureQuery(e)
+	c, err := s.disclosureContext(ctx, Principal{Subject: key.Subject}, key.School, key.Course, key.Term, false)
 	if err != nil {
 		return nil, !e.TeacherReply, err
 	}
