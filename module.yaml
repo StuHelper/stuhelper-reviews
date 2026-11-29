@@ -47,6 +47,8 @@ specifications:
 scenario_tests:
   REVIEWFAQ-01:
     - course_reading_test.go#TestCourseReadingGatesAllPublicationPaths
+  REVIEWFAQ-04:
+    - course_reading_test.go#TestCommunityReadQuotaUsesTheAuthenticatedAccount
   REVIEWUX-03:
     - reviewux_test.go#TestReviewGradeAndTeacherSelectionHTTPValidation
     - reviewux_test.go#TestReviewDraftWithdrawalAndHistoryRetainGradeAndSelection
