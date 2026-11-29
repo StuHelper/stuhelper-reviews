@@ -5945,7 +5945,7 @@
           "until": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "临时禁读的 UTC 结束时间。其他状态省略此字段。"
           },
           "appeal_path": {
             "type": "string",
@@ -6058,7 +6058,7 @@
           "submitted_at": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "服务端收录此申诉的时间，使用 RFC 3339 UTC 格式。"
           },
           "message": {
             "type": "string",
@@ -6095,7 +6095,7 @@
           "submitted_at": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "服务端首次收录此申诉的时间，使用 RFC 3339 UTC 格式。幂等重试返回原时间。"
           }
         }
       },
@@ -6139,7 +6139,7 @@
           "window": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "此强命中所属五分钟窗口的起始时间，使用 RFC 3339 UTC 格式。"
           },
           "signal": {
             "type": "string",
@@ -6176,7 +6176,7 @@
           "at": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "服务端记录此审计操作的时间，使用 RFC 3339 UTC 格式。"
           },
           "actor": {
             "type": "string"
@@ -6222,12 +6222,12 @@
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "服务端建立此复核案件的时间，使用 RFC 3339 UTC 格式。"
           },
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "description": "临时禁读必有的 UTC 结束时间。永久禁读省略此字段。"
+            "description": "此案件最近一次状态或修订变更的时间，使用 RFC 3339 UTC 格式。"
           },
           "allowed_actions": {
             "type": "array",

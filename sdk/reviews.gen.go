@@ -1413,7 +1413,7 @@ type ReadingAppeal struct {
 	Id      string `json:"id"`
 	Message string `json:"message"`
 
-	// SubmittedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// SubmittedAt 服务端收录此申诉的时间，使用 RFC 3339 UTC 格式。
 	SubmittedAt time.Time `json:"submitted_at"`
 }
 
@@ -1421,7 +1421,7 @@ type ReadingAppeal struct {
 type ReadingAppealReceipt struct {
 	AppealId string `json:"appeal_id"`
 
-	// SubmittedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// SubmittedAt 服务端首次收录此申诉的时间，使用 RFC 3339 UTC 格式。幂等重试返回原时间。
 	SubmittedAt time.Time `json:"submitted_at"`
 }
 
@@ -1436,7 +1436,7 @@ type ReadingCase struct {
 	Appeal         *ReadingAppeal              `json:"appeal,omitempty"`
 	Audit          *[]ReadingCaseAudit         `json:"audit,omitempty"`
 
-	// CreatedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// CreatedAt 服务端建立此复核案件的时间，使用 RFC 3339 UTC 格式。
 	CreatedAt   time.Time                 `json:"created_at"`
 	Evidence    *[]ReadingEvidenceSummary `json:"evidence,omitempty"`
 	Id          string                    `json:"id"`
@@ -1444,7 +1444,7 @@ type ReadingCase struct {
 	Revision    int                       `json:"revision"`
 	Stage       ReadingCaseStage          `json:"stage"`
 
-	// UpdatedAt 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// UpdatedAt 此案件最近一次状态或修订变更的时间，使用 RFC 3339 UTC 格式。
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
@@ -1459,7 +1459,7 @@ type ReadingCaseAudit struct {
 	Action ReadingCaseAuditAction `json:"action"`
 	Actor  *string                `json:"actor,omitempty"`
 
-	// At 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// At 服务端记录此审计操作的时间，使用 RFC 3339 UTC 格式。
 	At     time.Time `json:"at"`
 	Reason *string   `json:"reason,omitempty"`
 }
@@ -1488,7 +1488,7 @@ type ReadingEvidenceSummary struct {
 	Coverage int                          `json:"coverage"`
 	Signal   ReadingEvidenceSummarySignal `json:"signal"`
 
-	// Window 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// Window 此强命中所属五分钟窗口的起始时间，使用 RFC 3339 UTC 格式。
 	Window time.Time `json:"window"`
 }
 
@@ -1502,7 +1502,7 @@ type ReadingState struct {
 	CaseId     *string           `json:"case_id,omitempty"`
 	State      ReadingStateState `json:"state"`
 
-	// Until 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+	// Until 临时禁读的 UTC 结束时间。其他状态省略此字段。
 	Until *time.Time `json:"until,omitempty"`
 }
 

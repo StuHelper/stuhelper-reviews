@@ -897,7 +897,7 @@ export interface components {
             case_id?: string;
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 临时禁读的 UTC 结束时间。其他状态省略此字段。
              */
             until?: string;
             /** @description 同源申诉 API 路径。已到期且仍可申诉的最近临时处置可在 clear 状态下返回此字段及 case_id。 */
@@ -933,7 +933,7 @@ export interface components {
             id: string;
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 服务端收录此申诉的时间，使用 RFC 3339 UTC 格式。
              */
             submitted_at: string;
             message: string;
@@ -945,7 +945,7 @@ export interface components {
             appeal_id: string;
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 服务端首次收录此申诉的时间，使用 RFC 3339 UTC 格式。幂等重试返回原时间。
              */
             submitted_at: string;
         };
@@ -958,7 +958,7 @@ export interface components {
         ReadingEvidenceSummary: {
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 此强命中所属五分钟窗口的起始时间，使用 RFC 3339 UTC 格式。
              */
             window: string;
             /** @enum {string} */
@@ -970,7 +970,7 @@ export interface components {
             action: "automatic" | "inspect" | "list" | "appeal" | "lift" | "uphold" | "permanent";
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 服务端记录此审计操作的时间，使用 RFC 3339 UTC 格式。
              */
             at: string;
             actor?: string;
@@ -984,12 +984,12 @@ export interface components {
             restriction: components["schemas"]["ReadingState"];
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 服务端建立此复核案件的时间，使用 RFC 3339 UTC 格式。
              */
             created_at: string;
             /**
              * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
+             * @description 此案件最近一次状态或修订变更的时间，使用 RFC 3339 UTC 格式。
              */
             updated_at: string;
             allowed_actions: ("lift" | "uphold" | "permanent")[];
