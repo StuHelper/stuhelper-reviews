@@ -221,7 +221,7 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	}.Routes()
 
 	covered := map[string]bool{}
-	callAndValidate := func(actor r.Principal, method, pathTemplate, actualPath, idempotencyKey string, reqBody any, wantStatus int) []byte {
+	callAndValidate := func(actor r.Principal, method, pathTemplate, actualPath, idempotencyKey string, reqBody any, wantStatus int, encoding ...string) []byte {
 		t.Helper()
 		currentActor = actor
 		opKey := method + " " + pathTemplate
@@ -240,6 +240,9 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 		}
 
 		req := httptest.NewRequest(method, actualPath, bodyReader)
+		if len(encoding) > 0 {
+			req.Header.Set(reviewTextHeader, encoding[0])
+		}
 		if reqBody != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
@@ -256,7 +259,8 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 				t.Fatalf("%s returned a body", opKey)
 			}
 		} else {
-			resURI := ptrBase + "/responses/" + strconv.Itoa(wantStatus) + "/content/application~1json/schema"
+			resURI := ptrBase + "/responses/" + strconv.Itoa(wantStatus) + "/content/" +
+				escapeJSONPointer(w.Header().Get("Content-Type")) + "/schema"
 			validateJSON(resURI, w.Body.Bytes())
 		}
 		if wantStatus >= 200 && wantStatus < 300 {
@@ -297,6 +301,15 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	_ = callAndValidate(student, "GET", "/api/v1/reviews/me/references", "/api/v1/reviews/me/references?ids=course", "", nil, http.StatusOK)
 	_ = callAndValidate(student, "GET", "/api/v1/reviews/summaries", "/api/v1/reviews/summaries?kind=course&ids=course&include_charts=true", "", nil, http.StatusOK)
 	_ = callAndValidate(student, "GET", "/api/v1/reviews/me/overview", "/api/v1/reviews/me/overview", "", nil, http.StatusOK)
+
+	for template, target := range map[string]string{
+		"/api/v1/reviews":                 "/api/v1/reviews?kind=course&include_reply_preview=true",
+		"/api/v1/reviews/{id}":            "/api/v1/reviews/" + created.ID,
+		"/api/v1/reviews/me/entries":      "/api/v1/reviews/me/entries?include_reply_preview=true",
+		"/api/v1/reviews/me/entries/{id}": "/api/v1/reviews/me/entries/" + created.ID,
+	} {
+		callAndValidate(student, http.MethodGet, template, target, "", nil, http.StatusOK, "v1")
+	}
 
 	// Draft lifecycle (save, list, get, delete, save+publish)
 	var savedDraft r.Result

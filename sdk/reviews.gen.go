@@ -203,6 +203,78 @@ func (e DraftViewReferenceState) Valid() bool {
 	}
 }
 
+// Defines values for EncodedReviewDetailEnrollmentStatus.
+const (
+	EncodedReviewDetailEnrollmentStatusEnrolled    EncodedReviewDetailEnrollmentStatus = "enrolled"
+	EncodedReviewDetailEnrollmentStatusNotEnrolled EncodedReviewDetailEnrollmentStatus = "not_enrolled"
+	EncodedReviewDetailEnrollmentStatusUnknown     EncodedReviewDetailEnrollmentStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewDetailEnrollmentStatus enum.
+func (e EncodedReviewDetailEnrollmentStatus) Valid() bool {
+	switch e {
+	case EncodedReviewDetailEnrollmentStatusEnrolled:
+		return true
+	case EncodedReviewDetailEnrollmentStatusNotEnrolled:
+		return true
+	case EncodedReviewDetailEnrollmentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncodedReviewDetailTextEncoding.
+const (
+	EncodedReviewDetailTextEncodingV1 EncodedReviewDetailTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewDetailTextEncoding enum.
+func (e EncodedReviewDetailTextEncoding) Valid() bool {
+	switch e {
+	case EncodedReviewDetailTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncodedReviewItemEnrollmentStatus.
+const (
+	EncodedReviewItemEnrollmentStatusEnrolled    EncodedReviewItemEnrollmentStatus = "enrolled"
+	EncodedReviewItemEnrollmentStatusNotEnrolled EncodedReviewItemEnrollmentStatus = "not_enrolled"
+	EncodedReviewItemEnrollmentStatusUnknown     EncodedReviewItemEnrollmentStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewItemEnrollmentStatus enum.
+func (e EncodedReviewItemEnrollmentStatus) Valid() bool {
+	switch e {
+	case EncodedReviewItemEnrollmentStatusEnrolled:
+		return true
+	case EncodedReviewItemEnrollmentStatusNotEnrolled:
+		return true
+	case EncodedReviewItemEnrollmentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncodedReviewPageTextEncoding.
+const (
+	EncodedReviewPageTextEncodingV1 EncodedReviewPageTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewPageTextEncoding enum.
+func (e EncodedReviewPageTextEncoding) Valid() bool {
+	switch e {
+	case EncodedReviewPageTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GradeFiveLevelScale.
 const (
 	FiveLevel GradeFiveLevelScale = "five_level"
@@ -703,19 +775,34 @@ func (e ReviewSummaryKind) Valid() bool {
 
 // Defines values for ViewEnrollmentStatus.
 const (
-	Enrolled    ViewEnrollmentStatus = "enrolled"
-	NotEnrolled ViewEnrollmentStatus = "not_enrolled"
-	Unknown     ViewEnrollmentStatus = "unknown"
+	ViewEnrollmentStatusEnrolled    ViewEnrollmentStatus = "enrolled"
+	ViewEnrollmentStatusNotEnrolled ViewEnrollmentStatus = "not_enrolled"
+	ViewEnrollmentStatusUnknown     ViewEnrollmentStatus = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the ViewEnrollmentStatus enum.
 func (e ViewEnrollmentStatus) Valid() bool {
 	switch e {
-	case Enrolled:
+	case ViewEnrollmentStatusEnrolled:
 		return true
-	case NotEnrolled:
+	case ViewEnrollmentStatusNotEnrolled:
 		return true
-	case Unknown:
+	case ViewEnrollmentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReviewTextEncoding.
+const (
+	ReviewTextEncodingV1 ReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the ReviewTextEncoding enum.
+func (e ReviewTextEncoding) Valid() bool {
+	switch e {
+	case ReviewTextEncodingV1:
 		return true
 	default:
 		return false
@@ -764,6 +851,21 @@ func (e ListReviewsParamsRatingGroup) Valid() bool {
 	case ListReviewsParamsRatingGroupLow:
 		return true
 	case ListReviewsParamsRatingGroupMid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListReviewsParamsXReviewTextEncoding.
+const (
+	ListReviewsParamsXReviewTextEncodingV1 ListReviewsParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the ListReviewsParamsXReviewTextEncoding enum.
+func (e ListReviewsParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case ListReviewsParamsXReviewTextEncodingV1:
 		return true
 	default:
 		return false
@@ -920,6 +1022,36 @@ func (e MyReviewsParamsRatingGroup) Valid() bool {
 	}
 }
 
+// Defines values for MyReviewsParamsXReviewTextEncoding.
+const (
+	MyReviewsParamsXReviewTextEncodingV1 MyReviewsParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the MyReviewsParamsXReviewTextEncoding enum.
+func (e MyReviewsParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case MyReviewsParamsXReviewTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetOwnEntryParamsXReviewTextEncoding.
+const (
+	GetOwnEntryParamsXReviewTextEncodingV1 GetOwnEntryParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the GetOwnEntryParamsXReviewTextEncoding enum.
+func (e GetOwnEntryParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case GetOwnEntryParamsXReviewTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Statistics429JSONResponseBodyCode.
 const (
 	Statistics429JSONResponseBodyCodeRateLimited Statistics429JSONResponseBodyCode = "rate_limited"
@@ -980,6 +1112,21 @@ func (e HeadGetReviewSummariesParamsKind) Valid() bool {
 	case HeadGetReviewSummariesParamsKindCourse:
 		return true
 	case HeadGetReviewSummariesParamsKindTeacher:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetReviewParamsXReviewTextEncoding.
+const (
+	GetReviewParamsXReviewTextEncodingV1 GetReviewParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the GetReviewParamsXReviewTextEncoding enum.
+func (e GetReviewParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case GetReviewParamsXReviewTextEncodingV1:
 		return true
 	default:
 		return false
@@ -1221,6 +1368,158 @@ type DraftWrite struct {
 	Input    Input   `json:"input"`
 	Revision int     `json:"revision"`
 }
+
+// EncodedReviewDetail defines model for EncodedReviewDetail.
+type EncodedReviewDetail struct {
+	// Appends 作者在主帖发布的追加追评（按追加时间升序），保留首次正文、评分与教师归属不变。公开视图仅包含已发布追评，无可见追评时省略。
+	Appends *[]ViewAppend `json:"appends,omitempty"`
+
+	// AttributedTeacherIds 课程评价保存的统计归属快照。仅在 include_teacher_ids=true 且有归属时返回。
+	AttributedTeacherIds *[]string `json:"attributed_teacher_ids,omitempty"`
+	Author               Author    `json:"author"`
+
+	// Body Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Body      string `json:"body"`
+	CanEdit   bool   `json:"can_edit"`
+	Downvotes int    `json:"downvotes"`
+
+	// EnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+	EnrollmentStatus *EncodedReviewDetailEnrollmentStatus `json:"enrollment_status,omitempty"`
+	Featured         *bool                                `json:"featured,omitempty"`
+
+	// Grade 作者自愿填写的本人成绩或退课状态，仅用于课程评价。评价公开时随评价展示。
+	Grade *Grade `json:"grade,omitempty"`
+	Id    string `json:"id"`
+	Kind  string `json:"kind"`
+	Mine  bool   `json:"mine"`
+
+	// ModerationReasonCode 面向作者展示的封闭结构化审核原因枚举键，映射前端八语言翻译键，不含管理员内部自由文本备注或举报证据。
+	ModerationReasonCode *ModerationReasonCode `json:"moderation_reason_code,omitempty"`
+	MyVote               int                   `json:"my_vote"`
+
+	// Nonce Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root.
+	Nonce *string `json:"nonce,omitempty"`
+
+	// ParentAuthorHandle 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。
+	ParentAuthorHandle *string `json:"parent_author_handle,omitempty"`
+	ParentId           *string `json:"parent_id,omitempty"`
+
+	// ParentVisible 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。
+	ParentVisible *bool      `json:"parent_visible,omitempty"`
+	PublishedAt   *time.Time `json:"published_at"`
+
+	// Ratings 固定五维评分数组，下标依次为：0=推荐度（recommendation）、1=内容质量（content_quality）、2=课程难度（difficulty）、3=工作量（workload）、4=考核给分（grading）。课程评价发布时各维取 1..5，草稿或非课程评价可为 0。
+	Ratings []int `json:"ratings"`
+
+	// ReplyCount 评价列表中的根评价附带当前请求人可见的已发布回复总数，包括嵌套回复。删除、隐藏、撤回、到期及必需实名授权撤销的回复不计入。本人列表仅在仍有当前内容阅读权限时提供；详情和回复行可省略。 仅 include_reply_preview=true 时返回。
+	ReplyCount *int `json:"reply_count,omitempty"`
+
+	// ReplyPreview 与 reply_count 一起提供，按创建时间升序、ID 升序的最早 3 条可见回复。无回复时为空数组。预览回复不再嵌套预览，使用与回复列表相同的当前匿名、署名与公开标签规则。 仅 include_reply_preview=true 时返回。
+	ReplyPreview *[]EncodedReviewItem `json:"reply_preview,omitempty"`
+	Revision     int                  `json:"revision"`
+	RootId       string               `json:"root_id"`
+	SchoolId     string               `json:"school_id"`
+	State        string               `json:"state"`
+
+	// TargetId  体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。
+	TargetId string `json:"target_id"`
+
+	// TeacherIds 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
+	TeacherIds *TeacherSelection `json:"teacher_ids,omitempty"`
+	TermId     *string           `json:"term_id,omitempty"`
+
+	// TextEncoding Present together with nonce at the response root when encoding is applied.
+	TextEncoding *EncodedReviewDetailTextEncoding `json:"text_encoding,omitempty"`
+
+	// Title Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Title   string `json:"title"`
+	Upvotes int    `json:"upvotes"`
+}
+
+// EncodedReviewDetailEnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+type EncodedReviewDetailEnrollmentStatus string
+
+// EncodedReviewDetailTextEncoding Present together with nonce at the response root when encoding is applied.
+type EncodedReviewDetailTextEncoding string
+
+// EncodedReviewItem defines model for EncodedReviewItem.
+type EncodedReviewItem struct {
+	// Appends 作者在主帖发布的追加追评（按追加时间升序），保留首次正文、评分与教师归属不变。公开视图仅包含已发布追评，无可见追评时省略。
+	Appends *[]ViewAppend `json:"appends,omitempty"`
+
+	// AttributedTeacherIds 课程评价保存的统计归属快照。仅在 include_teacher_ids=true 且有归属时返回。
+	AttributedTeacherIds *[]string `json:"attributed_teacher_ids,omitempty"`
+	Author               Author    `json:"author"`
+
+	// Body Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Body      string `json:"body"`
+	CanEdit   bool   `json:"can_edit"`
+	Downvotes int    `json:"downvotes"`
+
+	// EnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+	EnrollmentStatus *EncodedReviewItemEnrollmentStatus `json:"enrollment_status,omitempty"`
+	Featured         *bool                              `json:"featured,omitempty"`
+
+	// Grade 作者自愿填写的本人成绩或退课状态，仅用于课程评价。评价公开时随评价展示。
+	Grade *Grade `json:"grade,omitempty"`
+	Id    string `json:"id"`
+	Kind  string `json:"kind"`
+	Mine  bool   `json:"mine"`
+
+	// ModerationReasonCode 面向作者展示的封闭结构化审核原因枚举键，映射前端八语言翻译键，不含管理员内部自由文本备注或举报证据。
+	ModerationReasonCode *ModerationReasonCode `json:"moderation_reason_code,omitempty"`
+	MyVote               int                   `json:"my_vote"`
+
+	// ParentAuthorHandle 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。
+	ParentAuthorHandle *string `json:"parent_author_handle,omitempty"`
+	ParentId           *string `json:"parent_id,omitempty"`
+
+	// ParentVisible 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。
+	ParentVisible *bool      `json:"parent_visible,omitempty"`
+	PublishedAt   *time.Time `json:"published_at"`
+
+	// Ratings 固定五维评分数组，下标依次为：0=推荐度（recommendation）、1=内容质量（content_quality）、2=课程难度（difficulty）、3=工作量（workload）、4=考核给分（grading）。课程评价发布时各维取 1..5，草稿或非课程评价可为 0。
+	Ratings []int `json:"ratings"`
+
+	// ReplyCount 评价列表中的根评价附带当前请求人可见的已发布回复总数，包括嵌套回复。删除、隐藏、撤回、到期及必需实名授权撤销的回复不计入。本人列表仅在仍有当前内容阅读权限时提供；详情和回复行可省略。 仅 include_reply_preview=true 时返回。
+	ReplyCount *int `json:"reply_count,omitempty"`
+
+	// ReplyPreview 与 reply_count 一起提供，按创建时间升序、ID 升序的最早 3 条可见回复。无回复时为空数组。预览回复不再嵌套预览，使用与回复列表相同的当前匿名、署名与公开标签规则。 仅 include_reply_preview=true 时返回。
+	ReplyPreview *[]EncodedReviewItem `json:"reply_preview,omitempty"`
+	Revision     int                  `json:"revision"`
+	RootId       string               `json:"root_id"`
+	SchoolId     string               `json:"school_id"`
+	State        string               `json:"state"`
+
+	// TargetId  体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。
+	TargetId string `json:"target_id"`
+
+	// TeacherIds 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
+	TeacherIds *TeacherSelection `json:"teacher_ids,omitempty"`
+	TermId     *string           `json:"term_id,omitempty"`
+
+	// Title Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Title   string `json:"title"`
+	Upvotes int    `json:"upvotes"`
+}
+
+// EncodedReviewItemEnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+type EncodedReviewItemEnrollmentStatus string
+
+// EncodedReviewPage defines model for EncodedReviewPage.
+type EncodedReviewPage struct {
+	Items []EncodedReviewItem `json:"items"`
+	Next  string              `json:"next"`
+
+	// Nonce Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root.
+	Nonce *string `json:"nonce,omitempty"`
+
+	// TextEncoding Present together with nonce at the response root when encoding is applied.
+	TextEncoding *EncodedReviewPageTextEncoding `json:"text_encoding,omitempty"`
+}
+
+// EncodedReviewPageTextEncoding Present together with nonce at the response root when encoding is applied.
+type EncodedReviewPageTextEncoding string
 
 // Error defines model for Error.
 type Error struct {
@@ -1711,6 +2010,12 @@ type View struct {
 // ViewEnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
 type ViewEnrollmentStatus string
 
+// ViewAppend defines model for ViewAppend.
+type ViewAppend = Append
+
+// ReviewTextEncoding defines model for ReviewTextEncoding.
+type ReviewTextEncoding string
+
 // ListReviewsParams defines parameters for ListReviews.
 type ListReviewsParams struct {
 	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
@@ -1746,6 +2051,14 @@ type ListReviewsParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *ListReviewsParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
 
 // ListReviewsParamsSort defines parameters for ListReviews.
@@ -1753,6 +2066,9 @@ type ListReviewsParamsSort string
 
 // ListReviewsParamsRatingGroup defines parameters for ListReviews.
 type ListReviewsParamsRatingGroup string
+
+// ListReviewsParamsXReviewTextEncoding defines parameters for ListReviews.
+type ListReviewsParamsXReviewTextEncoding string
 
 // ListReviews403JSONResponseBody defines parameters for ListReviews.
 type ListReviews403JSONResponseBody struct {
@@ -1969,6 +2285,14 @@ type MyReviewsParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *MyReviewsParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
 
 // MyReviewsParamsSort defines parameters for MyReviews.
@@ -1976,6 +2300,9 @@ type MyReviewsParamsSort string
 
 // MyReviewsParamsRatingGroup defines parameters for MyReviews.
 type MyReviewsParamsRatingGroup string
+
+// MyReviewsParamsXReviewTextEncoding defines parameters for MyReviews.
+type MyReviewsParamsXReviewTextEncoding string
 
 // GetOwnEntryParams defines parameters for GetOwnEntry.
 type GetOwnEntryParams struct {
@@ -1990,7 +2317,18 @@ type GetOwnEntryParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *GetOwnEntryParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
+
+// GetOwnEntryParamsXReviewTextEncoding defines parameters for GetOwnEntry.
+type GetOwnEntryParamsXReviewTextEncoding string
 
 // GetOwnReviewOverviewParams defines parameters for GetOwnReviewOverview.
 type GetOwnReviewOverviewParams struct {
@@ -2087,7 +2425,18 @@ type GetReviewParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *GetReviewParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
+
+// GetReviewParamsXReviewTextEncoding defines parameters for GetReview.
+type GetReviewParamsXReviewTextEncoding string
 
 // GetReview403JSONResponseBody defines parameters for GetReview.
 type GetReview403JSONResponseBody struct {
@@ -3874,6 +4223,21 @@ func NewListReviewsRequest(server string, params *ListReviewsParams) (*http.Requ
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
@@ -5514,6 +5878,21 @@ func NewMyReviewsRequest(server string, params *MyReviewsParams) (*http.Request,
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
@@ -5609,6 +5988,21 @@ func NewGetOwnEntryRequest(server string, id string, params *GetOwnEntryParams) 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
 	}
 
 	return req, nil
@@ -6380,6 +6774,21 @@ func NewGetReviewRequest(server string, id string, params *GetReviewParams) (*ht
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
@@ -6923,6 +7332,11 @@ type ClientWithResponsesInterface interface {
 	ReplyWithResponse(ctx context.Context, id string, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplyResponse, error)
 }
 
+// ListReviewsResponse200Headers the declared response headers of an HTTP 200 response for ListReviews
+type ListReviewsResponse200Headers struct {
+	Vary *string
+}
+
 // ListReviewsResponse429Headers the declared response headers of an HTTP 429 response for ListReviews
 type ListReviewsResponse429Headers struct {
 	RetryAfter int
@@ -6933,6 +7347,8 @@ type ListReviewsResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Page
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewPage
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -6949,6 +7365,8 @@ type ListReviewsResponse struct {
 	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListReviewsResponse200Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *ListReviewsResponse429Headers
 }
@@ -6956,6 +7374,11 @@ type ListReviewsResponse struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r ListReviewsResponse) GetJSON200() *Page {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r ListReviewsResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewPage {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -8448,11 +8871,18 @@ func (r PublishDraftResponse) ContentType() string {
 	return ""
 }
 
+// MyReviewsResponse200Headers the declared response headers of an HTTP 200 response for MyReviews
+type MyReviewsResponse200Headers struct {
+	Vary *string
+}
+
 type MyReviewsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Page
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewPage
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -8465,11 +8895,18 @@ type MyReviewsResponse struct {
 	JSON409 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *MyReviewsResponse200Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r MyReviewsResponse) GetJSON200() *Page {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r MyReviewsResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewPage {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -8531,11 +8968,18 @@ func (r MyReviewsResponse) ContentType() string {
 	return ""
 }
 
+// GetOwnEntryResponse200Headers the declared response headers of an HTTP 200 response for GetOwnEntry
+type GetOwnEntryResponse200Headers struct {
+	Vary *string
+}
+
 type GetOwnEntryResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *View
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewDetail
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -8548,11 +8992,18 @@ type GetOwnEntryResponse struct {
 	JSON409 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetOwnEntryResponse200Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetOwnEntryResponse) GetJSON200() *View {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r GetOwnEntryResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewDetail {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -9375,6 +9826,11 @@ func (r HeadGetReviewSummariesResponse) ContentType() string {
 	return ""
 }
 
+// GetReviewResponse200Headers the declared response headers of an HTTP 200 response for GetReview
+type GetReviewResponse200Headers struct {
+	Vary *string
+}
+
 // GetReviewResponse429Headers the declared response headers of an HTTP 429 response for GetReview
 type GetReviewResponse429Headers struct {
 	RetryAfter int
@@ -9385,6 +9841,8 @@ type GetReviewResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *View
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewDetail
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -9401,6 +9859,8 @@ type GetReviewResponse struct {
 	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetReviewResponse200Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *GetReviewResponse429Headers
 }
@@ -9408,6 +9868,11 @@ type GetReviewResponse struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetReviewResponse) GetJSON200() *View {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r GetReviewResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewDetail {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -10263,12 +10728,19 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest Page
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -10324,6 +10796,16 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 	}
 
 	switch {
+	case rsp.StatusCode == 200:
+		var headers ListReviewsResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	case rsp.StatusCode == 429:
 		var headers ListReviewsResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
@@ -11510,12 +11992,19 @@ func ParseMyReviewsResponse(rsp *http.Response) (*MyReviewsResponse, error) {
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest Page
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -11559,6 +12048,19 @@ func ParseMyReviewsResponse(rsp *http.Response) (*MyReviewsResponse, error) {
 		}
 		response.JSON503 = &dest
 
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers MyReviewsResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil
@@ -11578,12 +12080,19 @@ func ParseGetOwnEntryResponse(rsp *http.Response) (*GetOwnEntryResponse, error) 
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest View
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -11627,6 +12136,19 @@ func ParseGetOwnEntryResponse(rsp *http.Response) (*GetOwnEntryResponse, error) 
 		}
 		response.JSON503 = &dest
 
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetOwnEntryResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil
@@ -12271,12 +12793,19 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest View
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -12332,6 +12861,16 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 	}
 
 	switch {
+	case rsp.StatusCode == 200:
+		var headers GetReviewResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	case rsp.StatusCode == 429:
 		var headers GetReviewResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {

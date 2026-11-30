@@ -600,6 +600,17 @@ export interface components {
             /** @description 本人或管理端可见。此条追评等待人工裁决。 */
             review_requested?: boolean;
         };
+        ViewAppend: {
+            id: string;
+            /** @description Up to 4,000 Unicode characters in plaintext, or their unpadded base64url representation as indicated by text_encoding at the response root. */
+            body: string;
+            /** @enum {string} */
+            state: "published" | "pending" | "rejected";
+            /** Format: date-time */
+            created_at: string;
+            /** @description 本人或管理端可见。此条追评等待人工裁决。 */
+            review_requested?: boolean;
+        };
         Action: {
             /** @enum {string} */
             action: "withdraw" | "delete" | "republish" | "vote" | "save_withdrawn" | "append";
@@ -1001,9 +1012,88 @@ export interface components {
             items: components["schemas"]["ReadingCase"][];
             next_cursor?: string;
         };
+        EncodedReviewPage: {
+            items: components["schemas"]["EncodedReviewItem"][];
+            next: string;
+            /**
+             * @description Present together with nonce at the response root when encoding is applied.
+             * @enum {string}
+             */
+            readonly text_encoding: "v1";
+            /** @description Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root. */
+            readonly nonce: string;
+        };
+        EncodedReviewItem: {
+            can_edit: boolean;
+            state: string;
+            id: string;
+            root_id: string;
+            parent_id?: string;
+            /** @description 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。 */
+            readonly parent_author_handle?: string;
+            /** @description 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。 */
+            readonly parent_visible?: boolean;
+            kind: string;
+            school_id: string;
+            /** @description 体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。 */
+            target_id: string;
+            term_id?: string;
+            grade?: components["schemas"]["Grade"];
+            /** @description 作者明确选择的教师 ID。未指定教师或非课程评价时省略。 */
+            teacher_ids?: components["schemas"]["TeacherSelection"];
+            /** @description 课程评价保存的统计归属快照。仅在 include_teacher_ids=true 且有归属时返回。 */
+            readonly attributed_teacher_ids?: string[];
+            /** @description Plaintext or unpadded base64url as indicated by text_encoding at the response root. */
+            title: string;
+            /** @description Plaintext or unpadded base64url as indicated by text_encoding at the response root. */
+            body: string;
+            /** @description 固定五维评分数组，下标依次为：0=推荐度（recommendation）、1=内容质量（content_quality）、2=课程难度（difficulty）、3=工作量（workload）、4=考核给分（grading）。课程评价发布时各维取 1..5，草稿或非课程评价可为 0。 */
+            ratings: number[];
+            author: components["schemas"]["Author"];
+            revision: number;
+            /** Format: date-time */
+            published_at: string | null;
+            upvotes: number;
+            downvotes: number;
+            my_vote: number;
+            mine: boolean;
+            featured?: boolean;
+            /** @description 评价列表中的根评价附带当前请求人可见的已发布回复总数，包括嵌套回复。删除、隐藏、撤回、到期及必需实名授权撤销的回复不计入。本人列表仅在仍有当前内容阅读权限时提供；详情和回复行可省略。 仅 include_reply_preview=true 时返回。 */
+            readonly reply_count?: number;
+            /** @description 与 reply_count 一起提供，按创建时间升序、ID 升序的最早 3 条可见回复。无回复时为空数组。预览回复不再嵌套预览，使用与回复列表相同的当前匿名、署名与公开标签规则。 仅 include_reply_preview=true 时返回。 */
+            readonly reply_preview?: components["schemas"]["EncodedReviewItem"][];
+            /** @description 作者在主帖发布的追加追评（按追加时间升序），保留首次正文、评分与教师归属不变。公开视图仅包含已发布追评，无可见追评时省略。 */
+            readonly appends?: components["schemas"]["ViewAppend"][];
+            /** @description 仅在本人专属视图（GetOwn 与 /reviews/me/entries）返回的脱敏结构化审核原因码，与管理员内部备注严格隔离。 */
+            readonly moderation_reason_code?: components["schemas"]["ModerationReasonCode"];
+            /**
+             * @description Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+             * @enum {string}
+             */
+            enrollment_status?: "enrolled" | "not_enrolled" | "unknown";
+        };
+        EncodedReviewDetail: components["schemas"]["EncodedReviewItem"] & {
+            /**
+             * @description Present together with nonce at the response root when encoding is applied.
+             * @enum {string}
+             */
+            readonly text_encoding: "v1";
+            /** @description Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root. */
+            readonly nonce: string;
+        };
     };
     responses: never;
-    parameters: never;
+    parameters: {
+        /**
+         * @description Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+         *     Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+         *     Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+         *     For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+         *     Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+         *     Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+         */
+        ReviewTextEncoding: "v1";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -1038,19 +1128,32 @@ export interface operations {
                 /** @description 传入 true 时返回当前请求人可见的追评。 */
                 include_appends?: boolean;
             };
-            header?: never;
+            header?: {
+                /**
+                 * @description Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+                 *     Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+                 *     Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+                 *     For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+                 *     Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+                 *     Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+                 */
+                "X-Review-Text-Encoding"?: components["parameters"]["ReviewTextEncoding"];
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Success. Includes text_encoding and nonce at the JSON root when v1 is requested. */
             200: {
                 headers: {
+                    /** @description Includes X-Review-Text-Encoding. */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Page"];
+                    "application/vnd.stuhelper.review-text.v1+json": components["schemas"]["EncodedReviewPage"];
                 };
             };
             /** @description Invalid input */
@@ -1307,7 +1410,17 @@ export interface operations {
                 /** @description 传入 true 时返回当前请求人可见的追评。 */
                 include_appends?: boolean;
             };
-            header?: never;
+            header?: {
+                /**
+                 * @description Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+                 *     Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+                 *     Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+                 *     For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+                 *     Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+                 *     Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+                 */
+                "X-Review-Text-Encoding"?: components["parameters"]["ReviewTextEncoding"];
+            };
             path: {
                 id: string;
             };
@@ -1315,13 +1428,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Success. Includes text_encoding and nonce at the JSON root when v1 is requested. */
             200: {
                 headers: {
+                    /** @description Includes X-Review-Text-Encoding. */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["View"];
+                    "application/vnd.stuhelper.review-text.v1+json": components["schemas"]["EncodedReviewDetail"];
                 };
             };
             /** @description Invalid input */
@@ -1836,19 +1952,32 @@ export interface operations {
                 /** @description 传入 true 时返回当前请求人可见的追评。 */
                 include_appends?: boolean;
             };
-            header?: never;
+            header?: {
+                /**
+                 * @description Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+                 *     Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+                 *     Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+                 *     For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+                 *     Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+                 *     Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+                 */
+                "X-Review-Text-Encoding"?: components["parameters"]["ReviewTextEncoding"];
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Success. Includes text_encoding and nonce at the JSON root when v1 is requested. */
             200: {
                 headers: {
+                    /** @description Includes X-Review-Text-Encoding. */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Page"];
+                    "application/vnd.stuhelper.review-text.v1+json": components["schemas"]["EncodedReviewPage"];
                 };
             };
             /** @description Invalid input */
@@ -2395,7 +2524,17 @@ export interface operations {
                 /** @description 传入 true 时返回当前请求人可见的追评。 */
                 include_appends?: boolean;
             };
-            header?: never;
+            header?: {
+                /**
+                 * @description Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+                 *     Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+                 *     Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+                 *     For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+                 *     Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+                 *     Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+                 */
+                "X-Review-Text-Encoding"?: components["parameters"]["ReviewTextEncoding"];
+            };
             path: {
                 id: string;
             };
@@ -2403,13 +2542,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success */
+            /** @description Success. Includes text_encoding and nonce at the JSON root when v1 is requested. */
             200: {
                 headers: {
+                    /** @description Includes X-Review-Text-Encoding. */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["View"];
+                    "application/vnd.stuhelper.review-text.v1+json": components["schemas"]["EncodedReviewDetail"];
                 };
             };
             /** @description Invalid input */
