@@ -52,7 +52,7 @@ func (h Handler) ownEntry(w http.ResponseWriter, r *http.Request) {
 	if !includeDetails {
 		v.ModerationReasonCode = ""
 	}
-	respond(w, v, e)
+	respondReviewView(w, r, v, e)
 }
 func (h Handler) getDraft(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)

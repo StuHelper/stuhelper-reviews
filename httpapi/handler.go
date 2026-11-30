@@ -144,8 +144,8 @@ type errorResponse struct {
 }
 
 func respond(w http.ResponseWriter, v any, e error) {
-	w.Header().Set("Content-Type", "application/json")
 	if e != nil {
+		w.Header().Set("Content-Type", "application/json")
 		tracker, tracked := w.(*responseTracker)
 		if tracked && errors.Is(e, context.Canceled) && errors.Is(tracker.clientCtx.Err(), context.Canceled) {
 			if tracker.hook != nil {
@@ -191,8 +191,14 @@ func respond(w http.ResponseWriter, v any, e error) {
 		_ = json.NewEncoder(w).Encode(payload)
 		return
 	}
+	writeJSON(w, "application/json", v)
+}
+
+func writeJSON(w http.ResponseWriter, mediaType string, v any) {
+	w.Header().Set("Content-Type", mediaType)
 	_ = json.NewEncoder(w).Encode(v)
 }
+
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/json" || len(r.Header.Values("Content-Type")) != 1 {
@@ -307,7 +313,7 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, e := h.Service.List(r.Context(), p, reviews.Filter{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers, IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply, RatingGroup: q.Get("rating_group"), Kind: q.Get("kind"), TargetID: q.Get("target_id"), TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: q.Get("sort"), RootID: q.Get("root_id"), After: q.Get("after"), Limit: n})
-	respond(w, v, e)
+	respondReviewPage(w, r, v, e)
 }
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
@@ -333,7 +339,7 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	if e == nil && r.Context().Value(readingCoverageKey{}) == true {
 		h.ReadingAccess.ObserveDetail(r.Context(), p, v)
 	}
-	respond(w, v, e)
+	respondReviewView(w, r, v, e)
 }
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
@@ -451,7 +457,7 @@ func (h Handler) mine(w http.ResponseWriter, r *http.Request) {
 			v.Items[i].ModerationReasonCode = ""
 		}
 	}
-	respond(w, v, e)
+	respondReviewPage(w, r, v, e)
 }
 func (h Handler) drafts(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
