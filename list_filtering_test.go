@@ -136,19 +136,19 @@ func TestRecommendedSortFiltersBoundedRefillAndCoTeachers(t *testing.T) {
 	}
 
 	featPage := getPage("kind=course&target_id=course&featured=true")
-	if len(featPage.Items) != 1 || featPage.Items[0].ID != rHigh.ID {
+	if len(featPage.Items) != 1 || featPage.Items[0].ID != publicEntryID(t, f.service, rHigh.ID) {
 		t.Fatalf("featured=true mismatch: %+v", featPage)
 	}
 	lowPage := getPage("kind=course&target_id=course&rating_group=low")
-	if len(lowPage.Items) != 1 || lowPage.Items[0].ID != rLow.ID {
+	if len(lowPage.Items) != 1 || lowPage.Items[0].ID != publicEntryID(t, f.service, rLow.ID) {
 		t.Fatalf("rating_group=low mismatch: %+v", lowPage)
 	}
 	midPage := getPage("kind=course&target_id=course&rating_group=mid")
-	if len(midPage.Items) != 1 || midPage.Items[0].ID != rMid.ID {
+	if len(midPage.Items) != 1 || midPage.Items[0].ID != publicEntryID(t, f.service, rMid.ID) {
 		t.Fatalf("rating_group=mid mismatch: %+v", midPage)
 	}
 	highPage := getPage("kind=course&target_id=course&rating_group=high&sort=recommended")
-	if len(highPage.Items) != 2 || highPage.Items[0].ID != rHigh.ID || highPage.Items[1].ID != rHighPlain.ID {
+	if len(highPage.Items) != 2 || highPage.Items[0].ID != publicEntryID(t, f.service, rHigh.ID) || highPage.Items[1].ID != publicEntryID(t, f.service, rHighPlain.ID) {
 		t.Fatalf("rating_group=high mismatch: %+v", highPage)
 	}
 	for _, bad := range []string{"featured=yes", "has_teacher_reply=1", "rating_group=extreme"} {
@@ -176,7 +176,7 @@ func TestRecommendedSortFiltersBoundedRefillAndCoTeachers(t *testing.T) {
 	_ = tReply1
 
 	withTeacher := getPage("kind=course&target_id=course&has_teacher_reply=true")
-	if len(withTeacher.Items) != 1 || withTeacher.Items[0].ID != rLow.ID {
+	if len(withTeacher.Items) != 1 || withTeacher.Items[0].ID != publicEntryID(t, f.service, rLow.ID) {
 		t.Fatalf("has_teacher_reply=true mismatch: %+v", withTeacher)
 	}
 	withoutTeacher := getPage("kind=course&target_id=course&has_teacher_reply=false")
@@ -196,8 +196,8 @@ func TestRecommendedSortFiltersBoundedRefillAndCoTeachers(t *testing.T) {
 	if len(withTeacherAfterRevoke.Items) != 0 {
 		t.Fatalf("undisclosed teacher reply leaked via has_teacher_reply=true: %+v", withTeacherAfterRevoke)
 	}
-	replyPreviewPage := getPage("kind=reply&root_id=" + rLow.ID + "&sort=oldest&limit=1")
-	if len(replyPreviewPage.Items) != 1 || replyPreviewPage.Items[0].ID != visibleStudentReply.ID {
+	replyPreviewPage := getPage("kind=reply&root_id=" + publicEntryID(t, f.service, rLow.ID) + "&sort=oldest&limit=1")
+	if len(replyPreviewPage.Items) != 1 || replyPreviewPage.Items[0].ID != publicEntryID(t, f.service, visibleStudentReply.ID) {
 		t.Fatalf("expected bounded refill to return visible reply instead of false empty page, got %+v", replyPreviewPage)
 	}
 }
@@ -210,8 +210,8 @@ func TestTeacherIDsRequireExplicitHTTPOption(t *testing.T) {
 		path string
 		list bool
 	}{
-		{"/api/v1/reviews", true}, {"/api/v1/reviews/" + root.ID, false},
-		{"/api/v1/reviews/me/entries", true}, {"/api/v1/reviews/me/entries/" + root.ID, false},
+		{"/api/v1/reviews", true}, {"/api/v1/reviews/" + publicEntryID(t, f.service, root.ID), false},
+		{"/api/v1/reviews/me/entries", true}, {"/api/v1/reviews/me/entries/" + publicEntryID(t, f.service, root.ID), false},
 	} {
 		for _, param := range []string{"", "include_teacher_ids=false", "include_teacher_ids=true", "include_teacher_ids=1", "include_teacher_ids=true&include_teacher_ids=false"} {
 			req := httptest.NewRequest(http.MethodGet, route.path+"?"+param, nil)

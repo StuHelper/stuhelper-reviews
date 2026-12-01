@@ -52,11 +52,12 @@ func (r *Repository) ReadAccount(ctx context.Context, s aq.Selection) ([]aq.Reco
 	return out, nil
 }
 
-const accountQuerySQL = `WITH records AS (SELECT 'reviews:'||e.id AS id,e.school_id AS school,'*'::text AS grp,
+const accountQuerySQL = `WITH records AS (SELECT 'reviews:'||p.public_id AS id,e.school_id AS school,'*'::text AS grp,
  COALESCE((e.data->>'updated_at')::timestamptz,e.created_at) AS changed,true AS current,
  jsonb_build_object('kind',e.kind,'state',e.state,'target_id',e.target_id,'title',e.data->'input'->>'title','body',e.data->'input'->>'body') AS fields,
  CASE WHEN (i.data->>'Signed'='true' AND NOT EXISTS (SELECT 1 FROM reviews.closed_owners c WHERE c.owner=e.owner)) THEN '' ELSE 'associated' END AS sensitive
  FROM reviews.entries e JOIN reviews.identities i ON i.root_id=e.root_id AND i.subject=e.owner
+ JOIN reviews.entry_public_ids p ON p.entry_id=e.id
  WHERE e.owner=$1 AND e.kind IN ('course','mentor') AND e.state IN ('published','pending','hidden')
  AND (e.expires_at IS NULL OR e.expires_at>now())
  AND ((i.data->>'Signed'='true' AND NOT EXISTS (SELECT 1 FROM reviews.closed_owners c WHERE c.owner=e.owner)) OR EXISTS (SELECT 1 FROM jsonb_array_elements($6::jsonb) s WHERE (s->>'school'='*' OR s->>'school'=e.school_id) AND s->>'group'='*'))) SELECT id,school,grp,changed,current,fields,sensitive FROM records

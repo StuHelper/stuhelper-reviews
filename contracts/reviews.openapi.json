@@ -4541,7 +4541,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
+            "description": "Ordinary draft ID."
           },
           "state": {
             "type": "string"
@@ -4948,7 +4948,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
+            "description": "Ordinary draft ID. Omit it to assign an ID. A new caller-chosen ID cannot use the public review and reply ID format. Existing ordinary drafts retain their IDs."
           },
           "revision": {
             "type": "integer"

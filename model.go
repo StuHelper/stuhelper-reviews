@@ -392,6 +392,9 @@ type Transaction interface {
 	SavePresentation(Presentation) error
 	Lock(string) error
 	Entry(string) (Entry, error)
+	EntryKeyByPublicID(string) (string, error)
+	EntryKeysByPublicIDs([]string) (map[string]string, error)
+	EntryPublicIDs([]string) (map[string]string, error)
 	SaveEntry(Entry) error
 	DeleteEntry(Entry) error
 	List(Filter) ([]Entry, error)

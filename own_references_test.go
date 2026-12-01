@@ -191,7 +191,7 @@ func TestOwnReferenceHTTPDoesNotOpenPublicContent(t *testing.T) {
 			t.Fatal("content field", key)
 		}
 	}
-	call("/api/v1/reviews/"+entry.ID, "student", 503)
+	call("/api/v1/reviews/"+publicEntryID(t, f.service, entry.ID), "student", 503)
 	call("/api/v1/reviews/me/references?ids=own-course,arbitrary", "student", 404)
 	call("/api/v1/reviews/me/references?ids="+strings.Repeat("own-course,", 100)+"own-course", "student", 400)
 	if _, e = f.service.Action(ctx, student, other.ID, "unvote", r.Action{Action: "vote", Vote: 0}); e != nil {

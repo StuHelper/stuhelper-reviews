@@ -33,7 +33,19 @@ func (h Handler) adminGet(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.AdminGet(r.Context(), p, r.PathValue("id"))
+	id, e := h.Service.ResolvePublicID(r.Context(), r.PathValue("id"))
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	v, e := h.Service.AdminGet(r.Context(), p, id)
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	entries := []reviews.AdminEntry{v}
+	_, e = h.publicAdminEntries(r.Context(), entries, "", "")
+	v = entries[0]
 	if !appends {
 		v.Appends = nil
 	}
@@ -73,18 +85,22 @@ func (h Handler) adminList(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.AdminListFiltered(r.Context(), p, reviews.AdminFilter{
+	sort := q.Get("sort")
+	v, e := h.Service.AdminListByPublicFilter(r.Context(), p, reviews.AdminFilter{
 		SchoolID:        q.Get("school_id"),
 		Kind:            q.Get("kind"),
 		State:           q.Get("state"),
 		TargetID:        q.Get("target_id"),
 		RootID:          q.Get("root_id"),
-		Sort:            q.Get("sort"),
+		Sort:            sort,
 		ReviewRequested: reviewRequested,
 		Featured:        featured,
 		After:           q.Get("after"),
 		Limit:           n,
 	})
+	if e == nil {
+		v.Next, e = h.publicAdminEntries(r.Context(), v.Items, v.Next, sort)
+	}
 	if !appends {
 		for i := range v.Items {
 			v.Items[i].Appends = nil
@@ -107,7 +123,7 @@ func (h Handler) adminBatchApprove(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.BatchApprove(r.Context(), p, r.Header.Get("Idempotency-Key"), in)
+	v, e := h.Service.BatchApprovePublic(r.Context(), p, r.Header.Get("Idempotency-Key"), in)
 	respond(w, v, e)
 }
 

@@ -17,10 +17,12 @@ func (r *Repository) CheckRuntime(ctx context.Context) error {
  OR pg_has_role(current_user,'pg_write_all_data','MEMBER')
  OR EXISTS(SELECT 1 FROM pg_namespace WHERE nspname='reviews' AND nspowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
  OR EXISTS (
-  SELECT 1 FROM (VALUES ('reviews.audit'), ('reviews.discovery_history'), ('reviews.activity_history')) AS protected(relation)
+  SELECT 1 FROM (VALUES ('reviews.audit'), ('reviews.discovery_history'), ('reviews.activity_history'), ('reviews.entry_public_ids')) AS protected(relation)
   WHERE has_table_privilege(current_user, relation, 'DELETE,TRUNCATE')
      OR has_any_column_privilege(current_user, relation, 'UPDATE')
  )
+ OR NOT has_table_privilege(current_user,'reviews.entry_public_ids','SELECT')
+ OR has_any_column_privilege(current_user,'reviews.entry_public_ids','INSERT')
  OR EXISTS(SELECT 1 FROM pg_namespace WHERE nspname NOT IN ('reviews','public','information_schema') AND nspname NOT LIKE 'pg_%' AND has_schema_privilege(current_user,oid,'USAGE'))
  OR NOT EXISTS (SELECT 1 FROM reviews.activity_retention WHERE singleton AND time_zone=$1)
  FROM pg_roles WHERE rolname=current_user`, activityday.Zone).Scan(&unsafe)

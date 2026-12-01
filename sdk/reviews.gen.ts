@@ -518,7 +518,7 @@ export interface components {
             expires_at?: string;
         };
         DraftResult: {
-            /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
+            /** @description Ordinary draft ID. */
             id: string;
             state: string;
             revision: number;
@@ -634,7 +634,7 @@ export interface components {
             vote?: number;
         };
         DraftWrite: {
-            /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
+            /** @description Ordinary draft ID. Omit it to assign an ID. A new caller-chosen ID cannot use the public review and reply ID format. Existing ordinary drafts retain their IDs. */
             id?: string;
             revision: number;
             input: components["schemas"]["Input"];

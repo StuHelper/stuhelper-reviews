@@ -4,10 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	m "github.com/StuHelper/stuhelper-reviews"
 	aq "github.com/StuHelper/stuhelper-reviews/accountquery"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -37,6 +39,14 @@ func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
 	defer db.Close()
 	if _, e = db.Exec(Schema); e != nil {
 		t.Fatal(e)
+	}
+	publicRecordID := func(key string) string {
+		t.Helper()
+		var id string
+		if err := db.QueryRow(`SELECT public_id FROM reviews.entry_public_ids WHERE entry_id=$1`, key).Scan(&id); err != nil || !m.ValidPublicID(id) {
+			t.Fatalf("entry %q public ID: %q (%v)", key, id, err)
+		}
+		return "reviews:" + id
 	}
 	exec := func(s string, args ...any) {
 		t.Helper()
@@ -90,7 +100,7 @@ func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
 		ids[page[0].ID] = true
 		s.Query.After = page[0].ID
 	}
-	if len(ids) != 1 {
+	if len(ids) != 1 || !ids[publicRecordID("c")] {
 		t.Fatal("unexpected filtered records", ids)
 	}
 	s.Query.After = ""
@@ -104,13 +114,18 @@ func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
 	s.Query.After = ""
 	s.Query.Limit = 100
 	page, e = repo.ReadAccount(ctx, s)
-	if e != nil || len(page) != 2 || page[0].ID != "reviews:b" || len(page[0].Fields) == 0 {
+	anonymousID := publicRecordID("b")
+	signedID := publicRecordID("c")
+	if e != nil || len(page) != 2 || page[0].ID != min(anonymousID, signedID) || page[1].ID != max(anonymousID, signedID) || len(page[0].Fields) == 0 {
 		t.Fatal("anonymous author grant", page, e)
 	}
 	s.SensitiveScopes = []aq.Scope{{School: "other", Group: "*", Module: aq.Domain}}
 	page, e = repo.ReadAccount(ctx, s)
 	if e != nil || len(page) != 1 {
 		t.Fatal("anonymous grant escaped scope", page, e)
+	}
+	if !m.ValidPublicID(strings.TrimPrefix(page[0].ID, "reviews:")) {
+		t.Fatal("internal review key escaped the information query provider", page)
 	}
 	exec(`INSERT INTO reviews.closed_owners(owner,closure_id) VALUES($1,'closure')`, target.Key())
 	s.SensitiveScopes = []aq.Scope{}

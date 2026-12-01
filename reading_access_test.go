@@ -31,7 +31,8 @@ func TestReadingPolicyRoutesAndFalsePositives(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target := create(t, f, "published", input("course", "autumn", 5)).ID
+	internalTarget := create(t, f, "published", input("course", "autumn", 5)).ID
+	target := publicEntryID(t, f.service, internalTarget)
 	h := httpapi.Handler{
 		Service: f.service, ReadingAccess: policy,
 		Authenticate: func(req *http.Request) (r.Principal, error) {
@@ -77,6 +78,14 @@ func TestReadingPolicyRoutesAndFalsePositives(t *testing.T) {
 		t.Fatalf("unpublished privacy recorded evidence: %d %v", data, err)
 	}
 	privacy.Store(true)
+	coverageReader := r.Principal{Subject: "coverage-reader"}
+	internalView, err := f.service.Get(t.Context(), coverageReader, internalTarget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy.ObserveDetail(t.Context(), coverageReader, internalView)
+	request("GET", base+"/"+target, coverageReader.Subject, "", 200, "")
+	assertReadingCount(t, repo.DB, `SELECT count(DISTINCT object_digest) FROM reviews.reading_coverage WHERE owner='coverage-reader'`, 1)
 	for i := range 35 {
 		request("GET", base+"/"+target, fmt.Sprintf("nat-%d", i), "", 200, "")
 	}

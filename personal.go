@@ -167,6 +167,11 @@ func (s *Service) SaveDraft(ctx context.Context, p Principal, id, key string, in
 			return revisionConflictErr(old.Revision)
 		}
 		if isNew {
+			// A mixed draft listing must distinguish a draft key from a
+			// withdrawn entry's public ID. Existing draft keys remain valid.
+			if ValidPublicID(id) {
+				return inputFieldErr("invalid_id", "id")
+			}
 			if port, ok := t.(PersonalContextTransaction); ok {
 				count, err := port.DraftCount(p.Subject)
 				if err != nil {
@@ -195,6 +200,16 @@ func (in Input) InputParentID() string {
 	return in.ParentID
 }
 func (s *Service) GetDraft(ctx context.Context, p Principal, id string) (DraftView, error) {
+	return s.getDraft(ctx, p, id, true)
+}
+
+// GetOrdinaryDraft reads an unpublished draft without interpreting id as a
+// withdrawn evaluation or reply.
+func (s *Service) GetOrdinaryDraft(ctx context.Context, p Principal, id string) (DraftView, error) {
+	return s.getDraft(ctx, p, id, false)
+}
+
+func (s *Service) getDraft(ctx context.Context, p Principal, id string, includeWithdrawal bool) (DraftView, error) {
 	var out DraftView
 	if p.Subject == "" {
 		return out, ErrForbidden
@@ -211,7 +226,7 @@ func (s *Service) GetDraft(ctx context.Context, p Principal, id string) (DraftVi
 			out = draftView(draft)
 			return nil
 		}
-		if !errors.Is(err, ErrNotFound) {
+		if !includeWithdrawal || !errors.Is(err, ErrNotFound) {
 			return err
 		}
 		entry, err := t.Entry(id)

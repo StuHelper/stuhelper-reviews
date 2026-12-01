@@ -162,7 +162,11 @@ func TestComposerOwnAssociationsReplyDraftsAndParentSummary(t *testing.T) {
 		Service:      f.service,
 		Authenticate: func(*http.Request) (r.Principal, error) { return teacher, nil },
 	}.Routes()
-	pubBody := fmt.Sprintf(`{"revision":%d,"input":{"kind":"reply","target_id":"course","parent_id":%q,"title":"","body":"Teacher official response final","ratings":[0,0,0,0,0],"signed":true,"disclosures":["real_name","teacher"]}}`, replyDraftUpdated.Revision, publishedRoot.ID)
+	ids, err := f.service.PublicIDs(ctx, []string{publishedRoot.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pubBody := fmt.Sprintf(`{"revision":%d,"input":{"kind":"reply","target_id":"course","parent_id":%q,"title":"","body":"Teacher official response final","ratings":[0,0,0,0,0],"signed":true,"disclosures":["real_name","teacher"]}}`, replyDraftUpdated.Revision, ids[publishedRoot.ID])
 	pubRec := httptest.NewRecorder()
 	pubReq := httptest.NewRequest("POST", "/api/v1/reviews/me/drafts/"+replyDraft.ID+"/publish", strings.NewReader(pubBody))
 	pubReq.Header.Set("Content-Type", "application/json")
@@ -173,6 +177,10 @@ func TestComposerOwnAssociationsReplyDraftsAndParentSummary(t *testing.T) {
 	}
 	var teacherReply r.Result
 	if err := json.Unmarshal(pubRec.Body.Bytes(), &teacherReply); err != nil {
+		t.Fatal(err)
+	}
+	teacherReplyKey, err := f.service.ResolvePublicID(ctx, teacherReply.ID)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.service.GetDraft(ctx, teacher, replyDraft.ID); !errors.Is(err, r.ErrNotFound) {
@@ -203,7 +211,7 @@ func TestComposerOwnAssociationsReplyDraftsAndParentSummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	childToTeacher, err := f.service.Reply(ctx, replierB, teacherReply.ID, "r-to-teacher", r.Input{Kind: "reply", TargetID: "course", Body: "Thanks professor"})
+	childToTeacher, err := f.service.Reply(ctx, replierB, teacherReplyKey, "r-to-teacher", r.Input{Kind: "reply", TargetID: "course", Body: "Thanks professor"})
 	if err != nil {
 		t.Fatal(err)
 	}

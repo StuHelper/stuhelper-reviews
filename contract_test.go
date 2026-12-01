@@ -113,16 +113,16 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	decisionURI := "urn:reviews-openapi#/components/schemas/Decision"
 	editedBody := "Moderator edited body"
 	decisions := []r.Decision{
-		{ID: "dec-publish", ObjectID: "obj-1", Revision: 1, Action: "publish", Reason: "Approved"},
-		{ID: "dec-hide", ObjectID: "obj-1", Revision: 2, Action: "hide", Reason: "Hidden"},
-		{ID: "dec-restore", ObjectID: "obj-1", Revision: 3, Action: "restore", Reason: "Restored"},
-		{ID: "dec-delete", ObjectID: "obj-1", Revision: 4, Action: "delete", Reason: "Deleted"},
-		{ID: "dec-edit", ObjectID: "obj-1", Revision: 5, Action: "edit", Body: &editedBody, Reason: "Redacted PII"},
-		{ID: "dec-identity-subject", ObjectID: "obj-1", Revision: 6, Action: "identity", Subject: "student", Signed: false, Reason: "Anonymized"},
-		{ID: "dec-identity-handle", ObjectID: "obj-1", Revision: 7, Action: "identity", AuthorHandle: "author", Signed: true, Reason: "Signed handle"},
-		{ID: "dec-feature", ObjectID: "obj-1", Revision: 8, Action: "feature", Reason: "Featured review"},
-		{ID: "dec-unfeature", ObjectID: "obj-1", Revision: 9, Action: "unfeature", Reason: "Unfeatured review"},
-		{ID: "dec-reassign", ObjectID: "obj-1", Revision: 10, Action: "reassign", TeacherIDs: []string{"teacher-b"}, EvidenceRevision: "rev-hash", Reason: "Corrected teacher"},
+		{ID: "dec-publish", ObjectID: "D6mP8Qw3Za7N", Revision: 1, Action: "publish", Reason: "Approved"},
+		{ID: "dec-hide", ObjectID: "D6mP8Qw3Za7N", Revision: 2, Action: "hide", Reason: "Hidden"},
+		{ID: "dec-restore", ObjectID: "D6mP8Qw3Za7N", Revision: 3, Action: "restore", Reason: "Restored"},
+		{ID: "dec-delete", ObjectID: "D6mP8Qw3Za7N", Revision: 4, Action: "delete", Reason: "Deleted"},
+		{ID: "dec-edit", ObjectID: "D6mP8Qw3Za7N", Revision: 5, Action: "edit", Body: &editedBody, Reason: "Redacted PII"},
+		{ID: "dec-identity-subject", ObjectID: "D6mP8Qw3Za7N", Revision: 6, Action: "identity", Subject: "student", Signed: false, Reason: "Anonymized"},
+		{ID: "dec-identity-handle", ObjectID: "D6mP8Qw3Za7N", Revision: 7, Action: "identity", AuthorHandle: "author", Signed: true, Reason: "Signed handle"},
+		{ID: "dec-feature", ObjectID: "D6mP8Qw3Za7N", Revision: 8, Action: "feature", Reason: "Featured review"},
+		{ID: "dec-unfeature", ObjectID: "D6mP8Qw3Za7N", Revision: 9, Action: "unfeature", Reason: "Unfeatured review"},
+		{ID: "dec-reassign", ObjectID: "D6mP8Qw3Za7N", Revision: 10, Action: "reassign", TeacherIDs: []string{"teacher-b"}, EvidenceRevision: "rev-hash", Reason: "Corrected teacher"},
 	}
 	for _, dec := range decisions {
 		raw, err := json.Marshal(dec)
@@ -136,9 +136,9 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, badRaw := range []string{
-		`{"id":"d1","object_id":"o1","revision":1,"action":"unknown","reason":"bad"}`,
-		`{"id":"d1","object_id":"o1","revision":1,"action":"publish","reason":"ok","extra":true}`,
-		`{"id":"d1","object_id":"o1","revision":1,"action":"publish"}`,
+		`{"id":"d1","object_id":"D6mP8Qw3Za7N","revision":1,"action":"unknown","reason":"bad"}`,
+		`{"id":"d1","object_id":"D6mP8Qw3Za7N","revision":1,"action":"publish","reason":"ok","extra":true}`,
+		`{"id":"d1","object_id":"D6mP8Qw3Za7N","revision":1,"action":"publish"}`,
 	} {
 		var badVal any
 		_ = json.Unmarshal([]byte(badRaw), &badVal)

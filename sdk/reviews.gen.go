@@ -1366,7 +1366,7 @@ type DisclosureOption struct {
 type DraftResult struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 
-	// Id Private draft ID. A withdrawn draft uses its review or reply public ID.
+	// Id Ordinary draft ID.
 	Id       string `json:"id"`
 	Revision int    `json:"revision"`
 	State    string `json:"state"`
@@ -1404,7 +1404,7 @@ type DraftViewReferenceState string
 
 // DraftWrite defines model for DraftWrite.
 type DraftWrite struct {
-	// Id Private draft ID. A withdrawn draft uses its review or reply public ID.
+	// Id Ordinary draft ID. Omit it to assign an ID. A new caller-chosen ID cannot use the public review and reply ID format. Existing ordinary drafts retain their IDs.
 	Id       *string `json:"id,omitempty"`
 	Input    Input   `json:"input"`
 	Revision int     `json:"revision"`

@@ -71,6 +71,8 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 		return rec
 	}
 
+	rootPublic := publicEntryID(t, f.service, root.ID)
+	replyPublic := publicEntryID(t, f.service, reply.ID)
 	const api = "/api/v1/reviews"
 	listOptions := "?kind=course&include_appends=true&include_reply_preview=true"
 	detailOptions := "?include_appends=true"
@@ -80,12 +82,12 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 		visibleTexts []string
 	}{
 		{"community list", api + listOptions, true, []string{input.Title, "合成评价正文", replyBody, appendBody}},
-		{"community detail", api + "/" + root.ID + detailOptions, false, []string{input.Title, "合成评价正文", appendBody}},
-		{"reply list", api + "?root_id=" + root.ID, true, []string{replyBody}},
-		{"reply detail", api + "/" + reply.ID, false, []string{replyBody}},
+		{"community detail", api + "/" + rootPublic + detailOptions, false, []string{input.Title, "合成评价正文", appendBody}},
+		{"reply list", api + "?root_id=" + rootPublic, true, []string{replyBody}},
+		{"reply detail", api + "/" + replyPublic, false, []string{replyBody}},
 		{"own list", api + "/me/entries" + listOptions, true, []string{input.Title, "合成评价正文", replyBody, appendBody}},
-		{"own detail", api + "/me/entries/" + root.ID + detailOptions, false, []string{input.Title, "合成评价正文", appendBody}},
-		{"own reply", api + "/me/entries/" + reply.ID, false, []string{replyBody}},
+		{"own detail", api + "/me/entries/" + rootPublic + detailOptions, false, []string{input.Title, "合成评价正文", appendBody}},
+		{"own reply", api + "/me/entries/" + replyPublic, false, []string{replyBody}},
 		{"empty page", api + "?kind=course&target_id=other", true, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -167,7 +169,7 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 		})
 	}
 
-	path := api + "/" + root.ID + detailOptions
+	path := api + "/" + rootPublic + detailOptions
 	plain := get(path).Body.String()
 	if get(path, "v2").Body.String() != plain || get(path, "v1", "v1").Body.String() != plain {
 		t.Fatal("unknown or repeated header changed the legacy response")
@@ -184,8 +186,8 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 	actor = r.Principal{Subject: "admin"}
 	for _, path := range []string{
 		api + "/admin/entries?school_id=school&include_appends=true",
-		api + "/admin/entries/" + root.ID + detailOptions,
-		api + "/admin/entries/" + root.ID + "/history",
+		api + "/admin/entries/" + rootPublic + detailOptions,
+		api + "/admin/entries/" + rootPublic + "/history",
 	} {
 		a, b := get(path), get(path, "v1")
 		if a.Body.String() != b.Body.String() || !strings.Contains(b.Body.String(), input.Title) || b.Header().Get("Vary") != "" {
@@ -201,7 +203,7 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 		{r.Principal{Subject: "member"}, http.StatusForbidden},
 	} {
 		actor = denied.actor
-		a, b := request(http.MethodGet, api+"/"+root.ID), request(http.MethodGet, api+"/"+root.ID, "v1")
+		a, b := request(http.MethodGet, api+"/"+rootPublic), request(http.MethodGet, api+"/"+rootPublic, "v1")
 		if a.Code != denied.code || b.Code != denied.code || a.Body.String() != b.Body.String() {
 			t.Fatalf("encoding changed access decision: %d, %d; want %d", a.Code, b.Code, denied.code)
 		}
