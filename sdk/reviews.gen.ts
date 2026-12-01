@@ -463,6 +463,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+         * @example D6mP8Qw3Za7N
+         */
+        PublicEntryID: string;
         Error: {
             code: string;
             /** @description 稳定的机器可读细分子错误码，直接映射前端八种语言（含阿拉伯语 RTL）翻译键。发布来源与站点不一致时返回 origin_mismatch。资格拒绝以 phone_binding_required、campus_verification_required、identity_verification_required 或 content_admission_required 表明缺少的条件。disclosure_unauthorized 表示所选认证字段当前不可公开。评课提交或草稿指定早于平台起始学期的学期时，返回 invalid_input、term_before_start 和字段 term_id。 课程评价需先确认当前 FAQ 时，返回 code=conflict、subcode=review_faq_confirmation_required。确认后使用相同幂等键重试。 */
@@ -482,8 +487,7 @@ export interface components {
             kind: "course" | "mentor" | "reply";
             /** @description 体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。 */
             target_id: string;
-            /** @description 当 kind=reply 保存或发布草稿时绑定的父评价或父回复 ID；课程与导师评价禁止传入。 */
-            parent_id?: string;
+            parent_id?: components["schemas"]["PublicEntryID"];
             term_id?: string;
             /** @description 仅用于课程评价。每个 ID 须属于所选学期该课程的公开任课教师。省略等同空数组。 */
             teacher_ids?: components["schemas"]["TeacherSelection"];
@@ -507,6 +511,14 @@ export interface components {
             disclosures?: components["schemas"]["DisclosureOption"][];
         };
         Result: {
+            id: components["schemas"]["PublicEntryID"];
+            state: string;
+            revision: number;
+            /** Format: date-time */
+            expires_at?: string;
+        };
+        DraftResult: {
+            /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
             id: string;
             state: string;
             revision: number;
@@ -527,9 +539,9 @@ export interface components {
         View: {
             can_edit: boolean;
             state: string;
-            id: string;
-            root_id: string;
-            parent_id?: string;
+            id: components["schemas"]["PublicEntryID"];
+            root_id: components["schemas"]["PublicEntryID"];
+            parent_id?: components["schemas"]["PublicEntryID"];
             /** @description 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。 */
             readonly parent_author_handle?: string;
             /** @description 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。 */
@@ -573,6 +585,7 @@ export interface components {
         };
         Page: {
             items: components["schemas"]["View"][];
+            /** @description Continuation token. Pass it unchanged as after. */
             next: string;
         };
         CourseStatistic: {
@@ -621,20 +634,22 @@ export interface components {
             vote?: number;
         };
         DraftWrite: {
+            /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
             id?: string;
             revision: number;
             input: components["schemas"]["Input"];
         };
         /** @description A private draft owned by the requester. Withdrawn drafts retain their original expiry. Saving a draft does not publish it. */
         DraftView: {
+            /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
             id: string;
             revision: number;
             input: components["schemas"]["Input"];
             /** Format: date-time */
             expires_at?: string;
             withdrawn: boolean;
-            root_id?: string;
-            parent_id?: string;
+            root_id?: components["schemas"]["PublicEntryID"];
+            parent_id?: components["schemas"]["PublicEntryID"];
             /** @description Only associations previously validated by the server under content admission. These IDs may be sent to myReviewsReferences. */
             reference_ids: string[];
             /**
@@ -650,7 +665,7 @@ export interface components {
         ModerationReasonCode: "pending_review" | "spam" | "personal_attack" | "privacy_leak" | "wrong_teacher" | "academic_integrity" | "low_quality" | "policy_violation" | "other";
         Decision: {
             id: string;
-            object_id: string;
+            object_id: components["schemas"]["PublicEntryID"];
             revision: number;
             /** @enum {string} */
             action: "publish" | "hide" | "restore" | "delete" | "edit" | "identity" | "feature" | "unfeature" | "reassign" | "approve_append" | "reject_append";
@@ -693,15 +708,15 @@ export interface components {
             rule_version: string;
             disclosures?: components["schemas"]["DisclosureOption"][];
             teacher_reply?: boolean;
-            /** @description 请求人在当前目标（及所选学期或父回复）下最近保存的既有草稿或未过期撤回草稿 ID，供移动端断点续写。 */
+            /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
             own_draft_id?: string;
             /** @description 请求人在当前目标（及所选学期或父回复）下已保存的非删除、未过期评价或回复 ID 列表。 */
-            own_entry_ids?: string[];
+            own_entry_ids?: components["schemas"]["PublicEntryID"][];
         };
         AdminEntry: {
-            id: string;
-            root_id: string;
-            parent_id?: string;
+            id: components["schemas"]["PublicEntryID"];
+            root_id: components["schemas"]["PublicEntryID"];
+            parent_id?: components["schemas"]["PublicEntryID"];
             school_id: string;
             input: components["schemas"]["Input"];
             author_handle: string;
@@ -723,10 +738,11 @@ export interface components {
         };
         AdminPage: {
             items: components["schemas"]["AdminEntry"][];
+            /** @description Continuation token. Pass it unchanged as after. */
             next: string;
         };
         AdminBatchItem: {
-            object_id: string;
+            object_id: components["schemas"]["PublicEntryID"];
             revision: number;
         };
         AdminBatchApproveRequest: {
@@ -735,7 +751,7 @@ export interface components {
             items: components["schemas"]["AdminBatchItem"][];
         };
         AdminBatchItemResult: {
-            object_id: string;
+            object_id: components["schemas"]["PublicEntryID"];
             /** @enum {string} */
             status: "approved" | "conflict" | "not_found" | "forbidden";
             state?: string;
@@ -780,8 +796,8 @@ export interface components {
         };
         /** @description Caller-owned vote receipt. Does not contain another author's title, body, rating, identity or aggregate counts. */
         OwnVote: {
-            id: string;
-            root_id: string;
+            id: components["schemas"]["PublicEntryID"];
+            root_id: components["schemas"]["PublicEntryID"];
             school_id: string;
             kind: string;
             target_id: string;
@@ -1014,6 +1030,7 @@ export interface components {
         };
         EncodedReviewPage: {
             items: components["schemas"]["EncodedReviewItem"][];
+            /** @description Continuation token. Pass it unchanged as after. */
             next: string;
             /**
              * @description Present together with nonce at the response root when encoding is applied.
@@ -1026,9 +1043,9 @@ export interface components {
         EncodedReviewItem: {
             can_edit: boolean;
             state: string;
-            id: string;
-            root_id: string;
-            parent_id?: string;
+            id: components["schemas"]["PublicEntryID"];
+            root_id: components["schemas"]["PublicEntryID"];
+            parent_id?: components["schemas"]["PublicEntryID"];
             /** @description 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。 */
             readonly parent_author_handle?: string;
             /** @description 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。 */
@@ -1106,7 +1123,8 @@ export interface operations {
                 kind?: string;
                 target_id?: string;
                 term_id?: string;
-                root_id?: string;
+                root_id?: components["schemas"]["PublicEntryID"];
+                /** @description Continuation token returned in next by the preceding page. */
                 after?: string;
                 limit?: number;
                 /** @description Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending. */
@@ -1312,7 +1330,8 @@ export interface operations {
                 kind?: string;
                 target_id?: string;
                 term_id?: string;
-                root_id?: string;
+                root_id?: components["schemas"]["PublicEntryID"];
+                /** @description Continuation token returned in next by the preceding page. */
                 after?: string;
                 limit?: number;
                 /** @description Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending. */
@@ -1422,7 +1441,7 @@ export interface operations {
                 "X-Review-Text-Encoding"?: components["parameters"]["ReviewTextEncoding"];
             };
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -1522,7 +1541,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -1595,7 +1614,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -1677,7 +1696,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -1926,6 +1945,7 @@ export interface operations {
     myReviews: {
         parameters: {
             query?: {
+                /** @description Continuation token returned in next by the preceding page. */
                 after?: string;
                 limit?: number;
                 /** @description Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending. */
@@ -2039,6 +2059,7 @@ export interface operations {
     myDrafts: {
         parameters: {
             query?: {
+                /** @description ID of the last draft in the preceding page. */
                 after?: string;
                 limit?: number;
             };
@@ -2134,7 +2155,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Result"];
+                    "application/json": components["schemas"]["DraftResult"];
                 };
             };
             /** @description Invalid input */
@@ -2198,6 +2219,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
                 id: string;
             };
             cookie?: never;
@@ -2276,6 +2298,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
+                /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
                 id: string;
             };
             cookie?: never;
@@ -2294,7 +2317,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Result"];
+                    "application/json": components["schemas"]["DraftResult"];
                 };
             };
             /** @description Invalid input */
@@ -2356,7 +2379,8 @@ export interface operations {
     myVotes: {
         parameters: {
             query?: {
-                after?: string;
+                /** @description Public ID of the last review or reply in the preceding page. */
+                after?: components["schemas"]["PublicEntryID"];
                 limit?: number;
             };
             header?: never;
@@ -2437,6 +2461,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
+                /** @description Private draft ID. A withdrawn draft uses its review or reply public ID. */
                 id: string;
             };
             cookie?: never;
@@ -2536,7 +2561,7 @@ export interface operations {
                 "X-Review-Text-Encoding"?: components["parameters"]["ReviewTextEncoding"];
             };
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -2616,7 +2641,7 @@ export interface operations {
                 kind: string;
                 target_id: string;
                 term_id?: string;
-                parent_id?: string;
+                parent_id?: components["schemas"]["PublicEntryID"];
                 /** @description 传入 true 时返回本人的草稿或评价关联。 */
                 include_own_context?: boolean;
             };
@@ -2697,6 +2722,7 @@ export interface operations {
                 school_id: string;
                 kind?: string;
                 state?: string;
+                /** @description Continuation token returned in next by the preceding page. */
                 after?: string;
                 limit?: number;
                 /** @description 默认按稳定 ID 升序分页；newest/oldest 按创建时间及绑定筛选条件的游标分页。 */
@@ -2704,7 +2730,7 @@ export interface operations {
                 /** @description 筛选待人工审核或先发后审复核队列条目（true/false）。 */
                 review_requested?: boolean;
                 target_id?: string;
-                root_id?: string;
+                root_id?: components["schemas"]["PublicEntryID"];
                 featured?: boolean;
                 /** @description 传入 true 时返回获准查看的审核详情。省略时保留既有响应字段。 */
                 include_moderation_details?: boolean;
@@ -2863,7 +2889,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -3175,7 +3201,7 @@ export interface operations {
                 "Idempotency-Key": string;
             };
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
@@ -3262,7 +3288,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                id: string;
+                id: components["schemas"]["PublicEntryID"];
             };
             cookie?: never;
         };
