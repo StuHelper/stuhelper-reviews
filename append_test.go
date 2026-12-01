@@ -46,8 +46,9 @@ func TestCourseAppendFirstPublicationWindow(t *testing.T) {
 		Authenticate: func(*http.Request) (r.Principal, error) { return student, nil },
 	}.Routes()
 	appendRequest := func(root r.Result) *httptest.ResponseRecorder {
+		t.Helper()
 		body := fmt.Sprintf(`{"action":"append","revision":%d,"body":"Follow-up"}`, root.Revision)
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/reviews/"+root.ID+"/actions", strings.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/reviews/"+publicEntryID(t, f.service, root.ID)+"/actions", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Idempotency-Key", "append")
 		rec := httptest.NewRecorder()
@@ -149,7 +150,8 @@ func TestPostWindowAppendPreservesAttributionSamplesAndModeration(t *testing.T) 
 		Service:      f.service,
 		Authenticate: func(*http.Request) (r.Principal, error) { return student, nil },
 	}.Routes()
-	req := httptest.NewRequest("POST", "/api/v1/reviews/"+root.ID+"/actions", strings.NewReader(fmt.Sprintf(`{"action":"append","revision":%d,"body":"期末出分更新：给分公正，考题贴合讲义。"}`, root.Revision)))
+	publicRootID := publicEntryID(t, f.service, root.ID)
+	req := httptest.NewRequest("POST", "/api/v1/reviews/"+publicRootID+"/actions", strings.NewReader(fmt.Sprintf(`{"action":"append","revision":%d,"body":"期末出分更新：给分公正，考题贴合讲义。"}`, root.Revision)))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", "append-1")
 	rec := httptest.NewRecorder()
@@ -158,13 +160,13 @@ func TestPostWindowAppendPreservesAttributionSamplesAndModeration(t *testing.T) 
 		t.Fatalf("expected 200 on append, got %d: %s", rec.Code, rec.Body.String())
 	}
 	var appended r.Result
-	if err := json.Unmarshal(rec.Body.Bytes(), &appended); err != nil || appended.Revision != root.Revision+1 || appended.State != "published" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &appended); err != nil || appended.ID != publicRootID || appended.Revision != root.Revision+1 || appended.State != "published" {
 		t.Fatalf("unexpected append result: %+v %v", appended, err)
 	}
 
 	// Idempotent replay returns identical result; different payload with same key conflicts.
 	replayRes, err := f.service.Action(ctx, student, root.ID, "append-1", r.Action{Action: "append", Revision: root.Revision, Body: "期末出分更新：给分公正，考题贴合讲义。"})
-	if err != nil || replayRes != appended {
+	if err != nil || replayRes.ID != root.ID || replayRes.Revision != appended.Revision || replayRes.State != appended.State || replayRes.ExpiresAt != nil || appended.ExpiresAt != nil {
 		t.Fatalf("expected idempotent replay match, got %+v %v", replayRes, err)
 	}
 	if _, err := f.service.Action(ctx, student, root.ID, "append-1", r.Action{Action: "append", Revision: root.Revision, Body: "Changed payload"}); !errors.Is(err, r.ErrConflict) {

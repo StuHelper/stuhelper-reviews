@@ -91,7 +91,7 @@ func TestStructuredErrorSubcodesFieldsAndConflictRevisions(t *testing.T) {
 	facts := factsFor(f, true)
 	f.service.Disclosures = principalDisclosuresForErrors{teacherSubject: teacher.Subject, teacher: facts}
 	currentCaller = teacher
-	status, payload = send("POST", "/api/v1/reviews/"+root.ID+"/replies", `{"kind":"reply","target_id":"course","title":"","body":"Official reply","ratings":[0,0,0,0,0],"signed":false}`, "missing-real-name")
+	status, payload = send("POST", "/api/v1/reviews/"+publicEntryID(t, f.service, root.ID)+"/replies", `{"kind":"reply","target_id":"course","title":"","body":"Official reply","ratings":[0,0,0,0,0],"signed":false}`, "missing-real-name")
 	if status != 403 || payload.Code != "forbidden" || payload.Subcode != "teacher_disclosure_required" || payload.Field != "disclosures" {
 		t.Fatalf("expected teacher_disclosure_required on disclosures, got %d %+v", status, payload)
 	}

@@ -116,6 +116,10 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 	if err != nil || replyAdmin.ParentID != otherCourse.ID || replyAdmin.UpdatedAt == nil {
 		t.Fatalf("admin entry missing parent_id or updated_at: %+v %v", replyAdmin, err)
 	}
+	ids, err := f.service.PublicIDs(ctx, []string{pending.ID, postReview.ID, otherCourse.ID, childReply.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	currentCaller := admin
 	h := httpapi.Handler{
@@ -139,11 +143,11 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 
 	// Filter review_requested=true sorted newest first: postReview then pending.
 	reqQueue := getAdmin("review_requested=true&sort=newest&limit=1")
-	if len(reqQueue.Items) != 1 || reqQueue.Items[0].ID != postReview.ID || !reqQueue.Items[0].ReviewRequested || reqQueue.Next == "" {
+	if len(reqQueue.Items) != 1 || reqQueue.Items[0].ID != ids[postReview.ID] || !reqQueue.Items[0].ReviewRequested || reqQueue.Next == "" {
 		t.Fatalf("unexpected first review_requested page: %+v", reqQueue)
 	}
 	reqQueue2 := getAdmin("review_requested=true&sort=newest&limit=1&after=" + reqQueue.Next)
-	if len(reqQueue2.Items) != 1 || reqQueue2.Items[0].ID != pending.ID || !reqQueue2.Items[0].ReviewRequested || reqQueue2.Items[0].ModerationReasonCode != "pending_review" {
+	if len(reqQueue2.Items) != 1 || reqQueue2.Items[0].ID != ids[pending.ID] || !reqQueue2.Items[0].ReviewRequested || reqQueue2.Items[0].ModerationReasonCode != "pending_review" {
 		t.Fatalf("unexpected second review_requested page: %+v", reqQueue2)
 	}
 	// Cursor bound to filter scope: changing featured rejects cursor.
@@ -154,12 +158,12 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 	}
 
 	// Filter by target_id, root_id, featured.
-	byRoot := getAdmin("root_id=" + otherCourse.ID + "&sort=oldest")
-	if len(byRoot.Items) != 2 || !slices.Equal([]string{byRoot.Items[0].ID, byRoot.Items[1].ID}, []string{otherCourse.ID, childReply.ID}) {
+	byRoot := getAdmin("root_id=" + ids[otherCourse.ID] + "&sort=oldest")
+	if len(byRoot.Items) != 2 || !slices.Equal([]string{byRoot.Items[0].ID, byRoot.Items[1].ID}, []string{ids[otherCourse.ID], ids[childReply.ID]}) {
 		t.Fatalf("root_id filter mismatch: %+v", byRoot)
 	}
 	byFeatured := getAdmin("featured=true&target_id=other-course")
-	if len(byFeatured.Items) != 1 || byFeatured.Items[0].ID != otherCourse.ID {
+	if len(byFeatured.Items) != 1 || byFeatured.Items[0].ID != ids[otherCourse.ID] {
 		t.Fatalf("featured+target_id filter mismatch: %+v", byFeatured)
 	}
 
@@ -168,11 +172,15 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 	foreignIn := input("foreign-course", "foreign-term", 4)
 	f.moderation.outcome = "pending"
 	foreignPending := create(t, f, "foreign-pending", foreignIn)
+	foreignIDs, err := f.service.PublicIDs(ctx, []string{foreignPending.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Reject >20 items and non-admin caller.
 	currentCaller = student
 	unauthRec := httptest.NewRecorder()
-	unauthReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"batch","items":[{"object_id":"x","revision":1}]}`))
+	unauthReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"batch","items":[{"object_id":"UnknownEntry","revision":1}]}`))
 	unauthReq.Header.Set("Content-Type", "application/json")
 	unauthReq.Header.Set("Idempotency-Key", "unauth-batch")
 	h.ServeHTTP(unauthRec, unauthReq)
@@ -183,7 +191,7 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 
 	tooMany := make([]string, 0, 21)
 	for i := range 21 {
-		tooMany = append(tooMany, fmt.Sprintf(`{"object_id":"id-%d","revision":1}`, i))
+		tooMany = append(tooMany, fmt.Sprintf(`{"object_id":"UnknownEnt%02d","revision":1}`, i))
 	}
 	overLimitRec := httptest.NewRecorder()
 	overLimitReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"batch","items":[`+strings.Join(tooMany, ",")+`]}`))
@@ -198,9 +206,9 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 		{"object_id":%q,"revision":%d},
 		{"object_id":%q,"revision":%d},
 		{"object_id":%q,"revision":999},
-		{"object_id":"missing-entry","revision":1},
+		{"object_id":"UnknownEntry","revision":1},
 		{"object_id":%q,"revision":%d}
-	]}`, pending.ID, pending.Revision, postReview.ID, postReview.Revision, otherCourse.ID, foreignPending.ID, foreignPending.Revision)
+	]}`, ids[pending.ID], pending.Revision, ids[postReview.ID], postReview.Revision, ids[otherCourse.ID], foreignIDs[foreignPending.ID], foreignPending.Revision)
 
 	batchRec := httptest.NewRecorder()
 	batchReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(batchPayload))
@@ -219,6 +227,12 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 	if !slices.Equal(gotStatuses, wantStatuses) {
 		t.Fatalf("batch statuses mismatch: got %v want %v", gotStatuses, wantStatuses)
 	}
+	wantIDs := []string{ids[pending.ID], ids[postReview.ID], ids[otherCourse.ID], "UnknownEntry", foreignIDs[foreignPending.ID]}
+	for i, item := range batchOut.Items {
+		if item.ObjectID != wantIDs[i] {
+			t.Fatalf("batch item %d exposed %q, want %q", i, item.ObjectID, wantIDs[i])
+		}
+	}
 
 	// Idempotent replay returns exact same response; modified payload conflicts.
 	replayRec := httptest.NewRecorder()
@@ -230,7 +244,7 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 		t.Fatalf("batch replay mismatch: %d %s", replayRec.Code, replayRec.Body.String())
 	}
 	conflictRec := httptest.NewRecorder()
-	conflictReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"different","items":[{"object_id":"missing-entry","revision":1}]}`))
+	conflictReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"different","items":[{"object_id":"UnknownEntry","revision":1}]}`))
 	conflictReq.Header.Set("Content-Type", "application/json")
 	conflictReq.Header.Set("Idempotency-Key", "batch-1")
 	h.ServeHTTP(conflictRec, conflictReq)
@@ -388,17 +402,22 @@ func TestHTTPModerationDetailsRequireExplicitSelection(t *testing.T) {
 	f := fixture(t)
 	f.moderation.outcome = "pending"
 	entry := create(t, f, "explicit-details", input("course", "autumn", 4))
+	ids, err := f.service.PublicIDs(context.Background(), []string{entry.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	publicID := ids[entry.ID]
 	actor := student
 	h := httpapi.Handler{Service: f.service, Authenticate: func(*http.Request) (r.Principal, error) { return actor, nil }}.Routes()
 	for _, tc := range []struct {
 		path  string
 		admin bool
 	}{
-		{"/api/v1/reviews/me/entries/" + entry.ID, false},
+		{"/api/v1/reviews/me/entries/" + publicID, false},
 		{"/api/v1/reviews/me/entries?limit=5", false},
-		{"/api/v1/reviews/admin/entries/" + entry.ID, true},
+		{"/api/v1/reviews/admin/entries/" + publicID, true},
 		{"/api/v1/reviews/admin/entries?school_id=school", true},
-		{"/api/v1/reviews/admin/entries/" + entry.ID + "/history", true},
+		{"/api/v1/reviews/admin/entries/" + publicID + "/history", true},
 	} {
 		if tc.admin {
 			actor = r.Principal{Subject: "admin"}

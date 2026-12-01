@@ -60,6 +60,7 @@ func database(t *testing.T) (*postgres.Repository, *sql.DB) {
 		GRANT SELECT,INSERT,UPDATE ON reviews.identities,reviews.presentations,reviews.activity_buckets,reviews.outbox TO ` + role + `;
 		GRANT SELECT,INSERT ON reviews.audit,reviews.history,reviews.presentation_history,reviews.discovery_history,reviews.activity_history,reviews.closed_owners TO ` + role + `;
 		GRANT SELECT ON reviews.audit_retention,reviews.discovery_retention,reviews.activity_retention TO ` + role + `;
+		GRANT SELECT ON reviews.entry_public_ids TO ` + role + `;
 		GRANT SELECT,INSERT,UPDATE ON reviews.reading_quota,reviews.reading_cases,reviews.reading_evidence TO ` + role + `;
 		GRANT SELECT,INSERT,DELETE ON reviews.reading_coverage TO ` + role + `;
 		GRANT SELECT,INSERT ON reviews.reading_appeals,reviews.reading_case_audit,reviews.reading_decisions TO ` + role + `;
@@ -97,6 +98,9 @@ func database(t *testing.T) (*postgres.Repository, *sql.DB) {
 		`DELETE FROM reviews.history`,
 		`UPDATE reviews.history SET revision=0`,
 		`DELETE FROM reviews.discovery_history`,
+		`DELETE FROM reviews.entry_public_ids`,
+		`INSERT INTO reviews.entry_public_ids(entry_id,public_id) VALUES('unassigned','000000000000')`,
+		`UPDATE reviews.entry_public_ids SET public_id='000000000000'`,
 		`UPDATE reviews.activity_history SET revision=0`,
 		`DELETE FROM reviews.outbox`,
 		`DELETE FROM reviews.closed_owners`,

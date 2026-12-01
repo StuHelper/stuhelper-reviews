@@ -37,7 +37,7 @@ func TestPresentationHTTPPreservesRatingTexts(t *testing.T) {
 	}
 	entry := create(t, f, "no-preview", input("course", "autumn", 4))
 	h := httpapi.Handler{Service: f.service, Authenticate: func(*http.Request) (r.Principal, error) { return r.Principal{Subject: "admin"}, nil }}.Routes()
-	for _, path := range []string{"/api/v1/reviews/" + entry.ID, "/api/v1/reviews", "/api/v1/reviews/presentation?school_id=school", "/api/v1/reviews/admin/presentation?school_id=school"} {
+	for _, path := range []string{"/api/v1/reviews/" + publicEntryID(t, f.service, entry.ID), "/api/v1/reviews", "/api/v1/reviews/presentation?school_id=school", "/api/v1/reviews/admin/presentation?school_id=school"} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != 200 {
@@ -141,6 +141,7 @@ func TestDecisionContractAndPresentationReplay(t *testing.T) {
 		return r.Principal{Subject: who}, nil
 	}}.Routes()
 
+	attributionID := publicEntryID(t, f.service, create(t, f, "attribution-validation", input("course", "autumn", 4)).ID)
 	for _, tc := range []struct {
 		method, path, token, key, body string
 		want                           int
@@ -153,8 +154,8 @@ func TestDecisionContractAndPresentationReplay(t *testing.T) {
 		{"PUT", "/api/v1/reviews/admin/presentation?school_id=", "admin", "empty-school", `{"school_id":"school","revision":0,"rating_texts":{}}`, 400},
 		{"PUT", "/api/v1/reviews/admin/presentation?school_id=school&school_id=other", "admin", "ambiguous-school", `{"school_id":"school","revision":0,"rating_texts":{}}`, 400},
 		{"PUT", "/api/v1/reviews/admin/presentation?school_id=other", "admin", "mismatch-q", `{"school_id":"school","revision":0,"rating_texts":{}}`, 400},
-		{"POST", "/api/v1/reviews/admin/entries/entry1/attribution", "admin", "", `{"teacher_ids":["teacher-a"]}`, 400},
-		{"POST", "/api/v1/reviews/admin/entries/entry1/attribution", "admin", "attr-k1", `{}`, 400},
+		{"POST", "/api/v1/reviews/admin/entries/" + attributionID + "/attribution", "admin", "", `{"teacher_ids":["teacher-a"]}`, 400},
+		{"POST", "/api/v1/reviews/admin/entries/" + attributionID + "/attribution", "admin", "attr-k1", `{}`, 400},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 		if tc.body != "" {
@@ -208,7 +209,7 @@ func TestDecisionContractAndPresentationReplay(t *testing.T) {
 	for _, action := range []string{"feature", "unfeature", "reassign", "identity"} {
 		sample := r.Decision{
 			ID:               "dec-1",
-			ObjectID:         "obj-1",
+			ObjectID:         "D6mP8Qw3Za7N",
 			Revision:         2,
 			Action:           action,
 			AuthorHandle:     "author",

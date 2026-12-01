@@ -311,7 +311,6 @@ func (s *Service) GetWithOptions(ctx context.Context, p Principal, id string, op
 	return views[0], nil
 }
 func (s *Service) List(ctx context.Context, p Principal, f Filter) (Page, error) {
-	s = s.withReadCache()
 	out := Page{Items: []View{}}
 	if f.Limit < 1 || f.Limit > 100 || f.Owner != "" && f.Owner != p.Subject || (f.Kind != "" && !slices.Contains([]string{"course", "mentor", "reply"}, f.Kind)) {
 		return out, ErrInput
@@ -328,6 +327,7 @@ func (s *Service) List(ctx context.Context, p Principal, f Filter) (Page, error)
 		}
 		f.SchoolID = scope
 	}
+	s = s.withReadCache()
 	if err := decodeCursor(&f); err != nil {
 		return out, err
 	}

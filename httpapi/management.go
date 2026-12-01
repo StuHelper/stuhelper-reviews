@@ -1,9 +1,10 @@
 package httpapi
 
 import (
-	r "github.com/StuHelper/stuhelper-reviews"
 	"net/http"
 	"strconv"
+
+	r "github.com/StuHelper/stuhelper-reviews"
 )
 
 func (h Handler) managementRoutes(m *http.ServeMux) {
@@ -35,7 +36,15 @@ func (h Handler) managementRoutes(m *http.ServeMux) {
 			respond(w, nil, e)
 			return
 		}
-		v, e := h.Service.History(req.Context(), p, req.PathValue("id"), before, n)
+		id, e := h.Service.ResolvePublicID(req.Context(), req.PathValue("id"))
+		if e != nil {
+			respond(w, nil, e)
+			return
+		}
+		v, e := h.Service.History(req.Context(), p, id, before, n)
+		if e == nil {
+			_, e = h.publicAdminEntries(req.Context(), v, "", "")
+		}
 		if !appends {
 			for i := range v {
 				v[i].Appends = nil
@@ -102,7 +111,12 @@ func (h Handler) managementRoutes(m *http.ServeMux) {
 			respond(w, nil, r.ErrInput)
 			return
 		}
-		v, e := h.Service.PreviewAttribution(req.Context(), p, req.PathValue("id"), in.TeacherIDs)
+		id, e := h.Service.ResolvePublicID(req.Context(), req.PathValue("id"))
+		if e != nil {
+			respond(w, nil, e)
+			return
+		}
+		v, e := h.Service.PreviewAttribution(req.Context(), p, id, in.TeacherIDs)
 		respond(w, v, e)
 	})
 }

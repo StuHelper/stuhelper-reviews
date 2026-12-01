@@ -17,6 +17,8 @@ func TestContentHTTPReadAdmissionAndOwnRecordException(t *testing.T) {
 	f := fixture(t)
 	entry := create(t, f, "read-gate", input("course", "autumn", 4))
 	mentor := create(t, f, "mentor-read-gate", r.Input{Kind: "mentor", TargetID: "teacher-a", Title: "Mentor", Body: "Restricted mentor comment"})
+	entryID := publicEntryID(t, f.service, entry.ID)
+	mentorID := publicEntryID(t, f.service, mentor.ID)
 	h := httpapi.Handler{Service: f.service, Authenticate: func(req *http.Request) (r.Principal, error) {
 		return r.Principal{Subject: strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer ")}, nil
 	}}.Routes()
@@ -41,8 +43,8 @@ func TestContentHTTPReadAdmissionAndOwnRecordException(t *testing.T) {
 		}
 		return out
 	}
-	paths := []string{"/api/v1/reviews?limit=20", "/api/v1/reviews?kind=course&target_id=missing", "/api/v1/reviews/" + entry.ID, "/api/v1/reviews/statistics?kind=course&target_id=course", "/api/v1/reviews/compose?kind=course&target_id=course&term_id=autumn", "/api/v1/reviews/presentation?school_id=school"}
-	paths = append(paths, "/api/v1/reviews/"+mentor.ID, "/api/v1/reviews?kind=mentor&target_id=teacher-a")
+	paths := []string{"/api/v1/reviews?limit=20", "/api/v1/reviews?kind=course&target_id=missing", "/api/v1/reviews/" + entryID, "/api/v1/reviews/statistics?kind=course&target_id=course", "/api/v1/reviews/compose?kind=course&target_id=course&term_id=autumn", "/api/v1/reviews/presentation?school_id=school"}
+	paths = append(paths, "/api/v1/reviews/"+mentorID, "/api/v1/reviews?kind=mentor&target_id=teacher-a")
 	for _, path := range paths {
 		call(path, "", 401)
 		call(path, "member", 403)
@@ -50,21 +52,30 @@ func TestContentHTTPReadAdmissionAndOwnRecordException(t *testing.T) {
 	for _, path := range []string{paths[0], paths[2], paths[3], paths[4], paths[5], paths[6], paths[7]} {
 		call(path, "student", 200)
 	}
+	missing := "000000000000"
+	for missing == entryID || missing == mentorID {
+		missing = "1" + missing[:len(missing)-1]
+	}
+	for _, path := range []string{"/api/v1/reviews/" + missing, "/api/v1/reviews?kind=reply&root_id=" + missing} {
+		call(path, "member", http.StatusForbidden)
+		call(path, "student", http.StatusNotFound)
+	}
+	call("/api/v1/reviews/"+entry.ID, "student", http.StatusNotFound)
 	f.access.revoked = true
 	for _, path := range paths {
 		call(path, "student", 403)
 	}
-	own := call("/api/v1/reviews/me/entries/"+entry.ID, "student", 200)
+	own := call("/api/v1/reviews/me/entries/"+entryID, "student", 200)
 	if !strings.Contains(own.Body.String(), "Second line") {
 		t.Fatal("own full record lost")
 	}
 	call("/api/v1/reviews/me/entries?limit=20", "student", 200)
-	call("/api/v1/reviews/me/entries/"+entry.ID, "member", 404)
+	call("/api/v1/reviews/me/entries/"+entryID, "member", 404)
 	f.access.failed = true
 	for _, path := range paths {
 		call(path, "student", 503)
 	}
-	call("/api/v1/reviews/me/entries/"+entry.ID, "student", 200)
+	call("/api/v1/reviews/me/entries/"+entryID, "student", 200)
 }
 func TestContentListsStatisticsAndComposerRespectServedSchool(t *testing.T) {
 	f := fixture(t)

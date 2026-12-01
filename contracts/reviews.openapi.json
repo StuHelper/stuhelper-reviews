@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "StuHelper Reviews",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "servers": [
     {
@@ -97,16 +97,6 @@
               }
             }
           },
-          "503": {
-            "description": "Required dependency unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "账号读额度用尽。",
             "content": {
@@ -136,6 +126,16 @@
                   "minimum": 1
                 },
                 "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -171,7 +171,7 @@
             "in": "query",
             "name": "root_id",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -179,7 +179,8 @@
             "name": "after",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Continuation token returned in next by the preceding page."
           },
           {
             "in": "query",
@@ -425,7 +426,7 @@
             "in": "query",
             "name": "root_id",
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -433,7 +434,8 @@
             "name": "after",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Continuation token returned in next by the preceding page."
           },
           {
             "in": "query",
@@ -566,9 +568,6 @@
           "409": {
             "description": "Revision or idempotency conflict"
           },
-          "503": {
-            "description": "Required dependency unavailable"
-          },
           "429": {
             "description": "账号读额度用尽。",
             "headers": {
@@ -581,6 +580,9 @@
                 "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
+          },
+          "503": {
+            "description": "Required dependency unavailable"
           }
         }
       }
@@ -672,16 +674,6 @@
               }
             }
           },
-          "503": {
-            "description": "Required dependency unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "账号读额度用尽。",
             "content": {
@@ -713,6 +705,16 @@
                 "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -726,7 +728,7 @@
             "name": "id",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -774,7 +776,7 @@
             "name": "id",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -832,9 +834,6 @@
           "409": {
             "description": "Revision or idempotency conflict"
           },
-          "503": {
-            "description": "Required dependency unavailable"
-          },
           "429": {
             "description": "账号读额度用尽。",
             "headers": {
@@ -847,6 +846,9 @@
                 "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
+          },
+          "503": {
+            "description": "Required dependency unavailable"
           }
         }
       }
@@ -947,7 +949,7 @@
             "name": "id",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -1060,7 +1062,7 @@
             "name": "id",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -1150,16 +1152,6 @@
               }
             }
           },
-          "503": {
-            "description": "Required dependency unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "账号读额度用尽。",
             "content": {
@@ -1189,6 +1181,16 @@
                   "minimum": 1
                 },
                 "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -1321,9 +1323,6 @@
           "409": {
             "description": "Revision or idempotency conflict"
           },
-          "503": {
-            "description": "Required dependency unavailable"
-          },
           "429": {
             "description": "账号读额度用尽。",
             "headers": {
@@ -1336,6 +1335,9 @@
                 "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
+          },
+          "503": {
+            "description": "Required dependency unavailable"
           }
         }
       }
@@ -1439,7 +1441,8 @@
             "name": "after",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Continuation token returned in next by the preceding page."
           },
           {
             "in": "query",
@@ -1673,7 +1676,8 @@
             "name": "after",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "ID of the last draft in the preceding page."
           },
           {
             "in": "query",
@@ -1695,7 +1699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/DraftResult"
                 }
               }
             }
@@ -1800,7 +1804,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/DraftResult"
                 }
               }
             }
@@ -1897,7 +1901,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
           },
           {
             "in": "header",
@@ -1921,7 +1926,8 @@
             "schema": {
               "type": "string",
               "maxLength": 128
-            }
+            },
+            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
           }
         ],
         "responses": {
@@ -2091,8 +2097,9 @@
             "in": "query",
             "name": "after",
             "schema": {
-              "type": "string"
-            }
+              "$ref": "#/components/schemas/PublicEntryID"
+            },
+            "description": "Public ID of the last review or reply in the preceding page."
           },
           {
             "in": "query",
@@ -2119,7 +2126,8 @@
             "schema": {
               "type": "string",
               "maxLength": 128
-            }
+            },
+            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
           },
           {
             "name": "Idempotency-Key",
@@ -2231,8 +2239,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "maxLength": 128
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -2404,7 +2411,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -2609,7 +2616,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Continuation token returned in next by the preceding page."
           },
           {
             "name": "limit",
@@ -2659,7 +2667,7 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -2874,7 +2882,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -3279,7 +3287,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -3392,7 +3400,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             }
           },
           {
@@ -3604,16 +3612,6 @@
               }
             }
           },
-          "503": {
-            "description": "Required dependency unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "账号读额度用尽。",
             "content": {
@@ -3643,6 +3641,16 @@
                   "minimum": 1
                 },
                 "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -3749,9 +3757,6 @@
           "409": {
             "description": "Revision or idempotency conflict"
           },
-          "503": {
-            "description": "Required dependency unavailable"
-          },
           "429": {
             "description": "账号读额度用尽。",
             "headers": {
@@ -3764,6 +3769,9 @@
                 "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
+          },
+          "503": {
+            "description": "Required dependency unavailable"
           }
         }
       }
@@ -4355,6 +4363,14 @@
       }
     },
     "schemas": {
+      "PublicEntryID": {
+        "type": "string",
+        "minLength": 12,
+        "maxLength": 12,
+        "pattern": "^[0-9A-Za-z]{12}$",
+        "description": "Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.",
+        "example": "D6mP8Qw3Za7N"
+      },
       "Error": {
         "type": "object",
         "additionalProperties": false,
@@ -4402,8 +4418,7 @@
             "description": " 体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。"
           },
           "parent_id": {
-            "type": "string",
-            "description": "当 kind=reply 保存或发布草稿时绑定的父评价或父回复 ID；课程与导师评价禁止传入。"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "term_id": {
             "type": "string"
@@ -4501,7 +4516,32 @@
         "additionalProperties": false,
         "properties": {
           "id": {
+            "$ref": "#/components/schemas/PublicEntryID"
+          },
+          "state": {
             "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "revision"
+        ]
+      },
+      "DraftResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Ordinary draft ID."
           },
           "state": {
             "type": "string"
@@ -4562,13 +4602,13 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "root_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "parent_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "parent_author_handle": {
             "type": "string",
@@ -4721,7 +4761,8 @@
             }
           },
           "next": {
-            "type": "string"
+            "type": "string",
+            "description": "Continuation token. Pass it unchanged as after."
           }
         },
         "required": [
@@ -4906,7 +4947,8 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "Ordinary draft ID. Omit it to assign an ID. A new caller-chosen ID cannot use the public review and reply ID format. Existing ordinary drafts retain their IDs."
           },
           "revision": {
             "type": "integer"
@@ -4925,7 +4967,8 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
           },
           "revision": {
             "type": "integer"
@@ -4941,10 +4984,10 @@
             "type": "boolean"
           },
           "root_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "parent_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "reference_ids": {
             "type": "array",
@@ -4996,7 +5039,7 @@
             "type": "string"
           },
           "object_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "revision": {
             "type": "integer"
@@ -5161,13 +5204,13 @@
           },
           "own_draft_id": {
             "type": "string",
-            "description": "请求人在当前目标（及所选学期或父回复）下最近保存的既有草稿或未过期撤回草稿 ID，供移动端断点续写。"
+            "description": "Private draft ID. A withdrawn draft uses its review or reply public ID."
           },
           "own_entry_ids": {
             "type": "array",
             "maxItems": 20,
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/PublicEntryID"
             },
             "description": "请求人在当前目标（及所选学期或父回复）下已保存的非删除、未过期评价或回复 ID 列表。"
           }
@@ -5187,13 +5230,13 @@
         "additionalProperties": false,
         "properties": {
           "id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "root_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "parent_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "school_id": {
             "type": "string"
@@ -5273,7 +5316,8 @@
             }
           },
           "next": {
-            "type": "string"
+            "type": "string",
+            "description": "Continuation token. Pass it unchanged as after."
           }
         },
         "required": [
@@ -5286,7 +5330,7 @@
         "additionalProperties": false,
         "properties": {
           "object_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "revision": {
             "type": "integer",
@@ -5330,7 +5374,7 @@
         "additionalProperties": false,
         "properties": {
           "object_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "status": {
             "type": "string",
@@ -5530,10 +5574,10 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "root_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "school_id": {
             "type": "string"
@@ -6401,7 +6445,8 @@
             }
           },
           "next": {
-            "type": "string"
+            "type": "string",
+            "description": "Continuation token. Pass it unchanged as after."
           },
           "text_encoding": {
             "type": "string",
@@ -6435,13 +6480,13 @@
             "type": "string"
           },
           "id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "root_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "parent_id": {
-            "type": "string"
+            "$ref": "#/components/schemas/PublicEntryID"
           },
           "parent_author_handle": {
             "type": "string",
