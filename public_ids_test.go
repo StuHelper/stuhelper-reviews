@@ -57,7 +57,7 @@ func TestReviewPublicIDCollisionAndConcurrentReplay(t *testing.T) {
  CREATE SEQUENCE reviews.short_id_fixture_sequence;
  CREATE OR REPLACE FUNCTION reviews.random_entry_public_id() RETURNS text LANGUAGE SQL AS $$
  SELECT CASE nextval('reviews.short_id_fixture_sequence'::regclass)
-  WHEN 1 THEN '000000000000' WHEN 4 THEN 'Abcdefghij13' WHEN 5 THEN 'abcdefghij13' ELSE 'Abcdefghij12' END $$`); err != nil {
+  WHEN 1 THEN 'presentation' WHEN 2 THEN '000000000000' WHEN 5 THEN 'Abcdefghij13' WHEN 6 THEN 'abcdefghij13' ELSE 'Abcdefghij12' END $$`); err != nil {
 		t.Fatal(err)
 	}
 	type attempt struct {
@@ -94,7 +94,7 @@ func TestReviewPublicIDCollisionAndConcurrentReplay(t *testing.T) {
 	if got := publicIDFor(t, service, first.ID); got != occupied {
 		t.Fatalf("collision replaced existing assignment: %q", got)
 	}
-	for _, invalid := range []string{sharedKey, "abcdefghij12", "000000000000", "12abc-_+xyz0", "short"} {
+	for _, invalid := range []string{sharedKey, "abcdefghij12", "000000000000", "presentation", "12abc-_+xyz0", "short"} {
 		if _, err := service.ResolvePublicID(ctx, invalid); !errors.Is(err, r.ErrNotFound) {
 			t.Fatalf("invalid, wrong-case or private key resolved: %q, %v", invalid, err)
 		}
@@ -121,7 +121,7 @@ func TestReviewPublicIDCollisionAndConcurrentReplay(t *testing.T) {
  (SELECT count(*) FROM reviews.replays), (SELECT last_value FROM reviews.short_id_fixture_sequence)`).Scan(&entries, &ids, &replays, &allocations); err != nil {
 		t.Fatal(err)
 	}
-	if entries != 3 || ids != 3 || replays != 3 || allocations != 21 {
+	if entries != 3 || ids != 3 || replays != 3 || allocations != 22 {
 		t.Fatalf("duplicate or partial mutation after collision: entries=%d ids=%d replays=%d allocations=%d", entries, ids, replays, allocations)
 	}
 }
@@ -252,6 +252,12 @@ func TestReviewPublicIDMigrationPreservesLegacyReferences(t *testing.T) {
 	for _, key := range keys {
 		first[key] = publicIDFor(t, service, key)
 	}
+	if _, err := migration.Exec(`ALTER TABLE reviews.entry_public_ids DROP CONSTRAINT entry_public_ids_reserved_route`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migration.Exec(postgres.Schema); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := migration.Exec(postgres.Schema); err != nil {
 		t.Fatal(err)
 	}
@@ -277,5 +283,8 @@ func TestReviewPublicIDMigrationPreservesLegacyReferences(t *testing.T) {
 	}
 	if _, err := migration.Exec(`INSERT INTO reviews.entry_public_ids(entry_id,public_id) VALUES('unassigned',$1)`, strings.Repeat("-", 12)); err == nil {
 		t.Fatal("registry check constraint accepted a non-base62 ID")
+	}
+	if _, err := migration.Exec(`INSERT INTO reviews.entry_public_ids(entry_id,public_id) VALUES('unassigned','presentation')`); err == nil {
+		t.Fatal("registry check constraint accepted a reserved route name")
 	}
 }

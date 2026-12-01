@@ -647,6 +647,12 @@ CREATE TABLE IF NOT EXISTS reviews.entry_public_ids (
  public_id text COLLATE "C" NOT NULL UNIQUE CHECK(public_id ~ '^[0-9A-Za-z]{12}$')
 );
 REVOKE ALL ON TABLE reviews.entry_public_ids FROM PUBLIC;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_constraint
+  WHERE conrelid='reviews.entry_public_ids'::regclass AND conname='entry_public_ids_reserved_route') THEN
+  ALTER TABLE reviews.entry_public_ids ADD CONSTRAINT entry_public_ids_reserved_route CHECK(public_id<>'presentation');
+ END IF;
+END $$;
 
 CREATE OR REPLACE FUNCTION reviews.random_entry_public_id()
 RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog AS $$
@@ -677,6 +683,8 @@ BEGIN
  IF EXISTS(SELECT 1 FROM reviews.entry_public_ids WHERE entry_id=entry_key) THEN RETURN; END IF;
  FOR attempt IN 1..16 LOOP
   candidate := reviews.random_entry_public_id();
+  -- The management route /api/v1/reviews/presentation shadows this detail path.
+  IF candidate='presentation' THEN CONTINUE; END IF;
   -- An ordinary draft can carry a client-assigned legacy ID. Keep that
   -- address distinct from withdrawn entries on the shared drafts endpoint.
   IF EXISTS(SELECT 1 FROM reviews.drafts WHERE id=candidate) THEN CONTINUE; END IF;
