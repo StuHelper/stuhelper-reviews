@@ -639,3 +639,90 @@ BEGIN
  DELETE FROM reviews.reading_case_audit WHERE case_id IN (SELECT id FROM expired) AND recorded_at<now()-interval '180 days';
 END $$;
 REVOKE ALL ON FUNCTION reviews.prune_reading_access(integer) FROM PUBLIC;
+
+-- The mapping reserves issued IDs after content deletion. It contains only the
+-- internal and public identifiers so cursors and retained references stay valid.
+CREATE TABLE IF NOT EXISTS reviews.entry_public_ids (
+ entry_id text PRIMARY KEY CHECK(entry_id<>''),
+ public_id text COLLATE "C" NOT NULL UNIQUE CHECK(public_id ~ '^[0-9A-Za-z]{12}$')
+);
+REVOKE ALL ON TABLE reviews.entry_public_ids FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION reviews.random_entry_public_id()
+RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE
+ alphabet constant text := '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+ random_bytes bytea;
+ byte_value integer;
+ candidate text := '';
+BEGIN
+ LOOP
+  random_bytes := uuid_send(gen_random_uuid());
+  FOR i IN 0..15 LOOP
+   -- The version and variant bytes contain fixed bits. Reject the tail of
+   -- each remaining byte's range to sample the alphabet without modulo bias.
+   IF i IN (6,8) THEN CONTINUE; END IF;
+   byte_value := get_byte(random_bytes,i);
+   IF byte_value>=248 THEN CONTINUE; END IF;
+   candidate := candidate || substr(alphabet,byte_value%62+1,1);
+   IF length(candidate)=12 THEN RETURN candidate; END IF;
+  END LOOP;
+ END LOOP;
+END $$;
+
+CREATE OR REPLACE FUNCTION reviews.assign_entry_public_id(entry_key text)
+RETURNS void LANGUAGE plpgsql SET search_path=pg_catalog AS $$
+DECLARE candidate text;
+BEGIN
+ IF EXISTS(SELECT 1 FROM reviews.entry_public_ids WHERE entry_id=entry_key) THEN RETURN; END IF;
+ FOR attempt IN 1..16 LOOP
+  candidate := reviews.random_entry_public_id();
+  -- An ordinary draft can carry a client-assigned legacy ID. Keep that
+  -- address distinct from withdrawn entries on the shared drafts endpoint.
+  IF EXISTS(SELECT 1 FROM reviews.drafts WHERE id=candidate) THEN CONTINUE; END IF;
+  INSERT INTO reviews.entry_public_ids(entry_id,public_id)
+  VALUES(entry_key,candidate) ON CONFLICT DO NOTHING;
+  IF FOUND OR EXISTS(SELECT 1 FROM reviews.entry_public_ids WHERE entry_id=entry_key) THEN RETURN; END IF;
+ END LOOP;
+ RAISE EXCEPTION 'review public ID allocation exhausted' USING ERRCODE='P0001';
+END $$;
+
+CREATE OR REPLACE FUNCTION reviews.assign_new_entry_public_id()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ PERFORM reviews.assign_entry_public_id(NEW.id);
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION reviews.random_entry_public_id(),reviews.assign_entry_public_id(text),reviews.assign_new_entry_public_id() FROM PUBLIC;
+CREATE OR REPLACE TRIGGER assign_entry_public_id AFTER INSERT ON reviews.entries
+ FOR EACH ROW EXECUTE FUNCTION reviews.assign_new_entry_public_id();
+
+DO $$
+DECLARE missing_key text;
+BEGIN
+ FOR missing_key IN
+  WITH retained_keys AS (
+   SELECT key FROM reviews.entries e CROSS JOIN LATERAL
+    (VALUES(e.id),(e.root_id),(e.data->>'parent_id'),(e.data#>>'{input,parent_id}')) AS refs(key)
+   UNION
+   SELECT key FROM reviews.history h CROSS JOIN LATERAL
+    (VALUES(h.data->>'root_id'),(h.data->>'parent_id'),(h.data#>>'{input,parent_id}')) AS refs(key)
+   UNION
+   SELECT key FROM reviews.drafts d CROSS JOIN LATERAL
+    (VALUES(d.data->>'root_id'),(d.data#>>'{input,parent_id}')) AS refs(key)
+   WHERE key COLLATE "C" ~ '^[0-9a-f]{64}$'
+   UNION
+   SELECT id FROM reviews.discovery_history
+   UNION
+   SELECT substr(target,7) FROM reviews.audit a CROSS JOIN LATERAL
+    (VALUES(a.audit_target),(a.data->>'Subject')) AS subjects(target) WHERE target COLLATE "C" ~ '^entry/[0-9a-f]{64}$'
+   UNION
+   SELECT substr(data->>'subject',7) FROM reviews.outbox WHERE (data->>'subject') COLLATE "C" ~ '^entry/[0-9a-f]{64}$'
+  )
+  SELECT key FROM retained_keys WHERE key<>'' AND NOT EXISTS (
+   SELECT 1 FROM reviews.entry_public_ids WHERE entry_id=key
+  ) ORDER BY key COLLATE "C"
+ LOOP
+  PERFORM reviews.assign_entry_public_id(missing_key);
+ END LOOP;
+END $$;

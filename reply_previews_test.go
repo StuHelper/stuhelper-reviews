@@ -78,9 +78,11 @@ func TestReplyPreviewsAreBoundedOrderedAndMatchVisibleReplies(t *testing.T) {
 	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &first) != nil || len(first.Items) != 1 || first.Next == "" {
 		t.Fatal("HTTP pagination", rec.Code, rec.Body.String())
 	}
-	second, err := f.service.List(ctx, student, r.Filter{IncludeReplyPreview: true, Kind: "course", After: first.Next, Limit: 1})
-	if err != nil || len(second.Items) != 1 || second.Items[0].ID == first.Items[0].ID {
-		t.Fatal("pagination changed", second, err)
+	rec = httptest.NewRecorder()
+	handler.Routes().ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/reviews?kind=course&limit=1&include_reply_preview=true&after="+first.Next, nil))
+	var second r.Page
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &second) != nil || len(second.Items) != 1 || second.Items[0].ID == first.Items[0].ID {
+		t.Fatal("pagination changed", rec.Code, rec.Body.String())
 	}
 	f.access.revoked = true
 	if _, err := f.service.List(ctx, student, r.Filter{IncludeReplyPreview: true, Kind: "course", Limit: 20}); !errors.Is(err, r.ErrForbidden) {

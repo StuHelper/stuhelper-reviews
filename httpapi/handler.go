@@ -144,8 +144,8 @@ type errorResponse struct {
 }
 
 func respond(w http.ResponseWriter, v any, e error) {
-	w.Header().Set("Content-Type", "application/json")
 	if e != nil {
+		w.Header().Set("Content-Type", "application/json")
 		tracker, tracked := w.(*responseTracker)
 		if tracked && errors.Is(e, context.Canceled) && errors.Is(tracker.clientCtx.Err(), context.Canceled) {
 			if tracker.hook != nil {
@@ -191,8 +191,14 @@ func respond(w http.ResponseWriter, v any, e error) {
 		_ = json.NewEncoder(w).Encode(payload)
 		return
 	}
+	writeJSON(w, "application/json", v)
+}
+
+func writeJSON(w http.ResponseWriter, mediaType string, v any) {
+	w.Header().Set("Content-Type", mediaType)
 	_ = json.NewEncoder(w).Encode(v)
 }
+
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || media != "application/json" || len(r.Header.Values("Content-Type")) != 1 {
@@ -254,6 +260,19 @@ func (h Handler) communityReader(w http.ResponseWriter, r *http.Request) (review
 	return p, false
 }
 
+func (h Handler) admitCommunityLookup(w http.ResponseWriter, r *http.Request, p reviews.Principal) bool {
+	if h.ReadingAccess != nil {
+		return true // The guard already checked admission for this request.
+	}
+	ctx, err := h.Service.CommunityReadAdmission(r.Context(), p)
+	if err != nil {
+		respond(w, nil, err)
+		return false
+	}
+	*r = *r.WithContext(ctx)
+	return true
+}
+
 func limit(r *http.Request) (int, error) {
 	v := r.URL.Query().Get("limit")
 	if v == "" {
@@ -306,8 +325,22 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.List(r.Context(), p, reviews.Filter{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers, IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply, RatingGroup: q.Get("rating_group"), Kind: q.Get("kind"), TargetID: q.Get("target_id"), TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: q.Get("sort"), RootID: q.Get("root_id"), After: q.Get("after"), Limit: n})
-	respond(w, v, e)
+	if (q.Get("root_id") != "" || q.Get("after") != "") && !h.admitCommunityLookup(w, r, p) {
+		return
+	}
+	root, e := h.resolveOptionalEntryID(r.Context(), q.Get("root_id"))
+	if e != nil {
+		respondReviewPage(w, r, reviews.Page{}, e)
+		return
+	}
+	sort := q.Get("sort")
+	after, e := h.internalEntryCursor(r.Context(), q.Get("after"), sort)
+	if e != nil {
+		respondReviewPage(w, r, reviews.Page{}, e)
+		return
+	}
+	v, e := h.Service.List(r.Context(), p, reviews.Filter{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers, IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply, RatingGroup: q.Get("rating_group"), Kind: q.Get("kind"), TargetID: q.Get("target_id"), TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: sort, RootID: root, After: after, Limit: n})
+	h.respondEntryPage(w, r, v, sort, e)
 }
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
@@ -329,11 +362,19 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.GetWithOptions(r.Context(), p, r.PathValue("id"), reviews.ViewOptions{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers})
+	if !h.admitCommunityLookup(w, r, p) {
+		return
+	}
+	id, e := h.Service.ResolvePublicID(r.Context(), r.PathValue("id"))
+	if e != nil {
+		respondReviewView(w, r, reviews.View{}, e)
+		return
+	}
+	v, e := h.Service.GetWithOptions(r.Context(), p, id, reviews.ViewOptions{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers})
 	if e == nil && r.Context().Value(readingCoverageKey{}) == true {
 		h.ReadingAccess.ObserveDetail(r.Context(), p, v)
 	}
-	respond(w, v, e)
+	h.respondEntryView(w, r, v, e)
 }
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
@@ -346,7 +387,7 @@ func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, e := h.Service.Create(r.Context(), p, r.Header.Get("Idempotency-Key"), in)
-	respond(w, v, e)
+	h.respondEntryResult(w, r, v, e)
 }
 func (h Handler) reply(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
@@ -358,8 +399,16 @@ func (h Handler) reply(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.Reply(r.Context(), p, r.PathValue("id"), r.Header.Get("Idempotency-Key"), in)
-	respond(w, v, e)
+	parent, e := h.Service.ResolvePublicID(r.Context(), r.PathValue("id"))
+	if e == nil {
+		in.ParentID, e = h.resolveOptionalEntryID(r.Context(), in.ParentID)
+	}
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	v, e := h.Service.Reply(r.Context(), p, parent, r.Header.Get("Idempotency-Key"), in)
+	h.respondEntryResult(w, r, v, e)
 }
 func (h Handler) action(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
@@ -371,8 +420,16 @@ func (h Handler) action(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.Action(r.Context(), p, r.PathValue("id"), r.Header.Get("Idempotency-Key"), in)
-	respond(w, v, e)
+	id, e := h.Service.ResolvePublicID(r.Context(), r.PathValue("id"))
+	if e == nil && in.Input != nil {
+		in.Input.ParentID, e = h.resolveOptionalEntryID(r.Context(), in.Input.ParentID)
+	}
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	v, e := h.Service.Action(r.Context(), p, id, r.Header.Get("Idempotency-Key"), in)
+	h.respondEntryResult(w, r, v, e)
 }
 func (h Handler) statistics(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
@@ -445,13 +502,19 @@ func (h Handler) mine(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.List(r.Context(), p, reviews.Filter{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers, IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply, RatingGroup: q.Get("rating_group"), Owner: p.Subject, Kind: q.Get("kind"), TargetID: q.Get("target_id"), TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: q.Get("sort"), After: q.Get("after"), Limit: n})
+	sort := q.Get("sort")
+	after, e := h.internalEntryCursor(r.Context(), q.Get("after"), sort)
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	v, e := h.Service.List(r.Context(), p, reviews.Filter{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers, IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply, RatingGroup: q.Get("rating_group"), Owner: p.Subject, Kind: q.Get("kind"), TargetID: q.Get("target_id"), TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: sort, After: after, Limit: n})
 	if !includeDetails {
 		for i := range v.Items {
 			v.Items[i].ModerationReasonCode = ""
 		}
 	}
-	respond(w, v, e)
+	h.respondEntryPage(w, r, v, sort, e)
 }
 func (h Handler) drafts(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
@@ -463,7 +526,15 @@ func (h Handler) drafts(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.Drafts(r.Context(), p, r.URL.Query().Get("after"), n)
+	after, e := h.draftPageAfter(r.Context(), r.URL.Query().Get("after"))
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	v, e := h.Service.Drafts(r.Context(), p, after, n)
+	if e == nil {
+		e = h.publicDraftViews(r.Context(), v)
+	}
 	respond(w, v, e)
 }
 func (h Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
@@ -477,6 +548,10 @@ func (h Handler) saveDraft(w http.ResponseWriter, r *http.Request) {
 		Input    reviews.Input `json:"input"`
 	}
 	if e := decode(w, r, &in); e != nil {
+		respond(w, nil, e)
+		return
+	}
+	if e := h.resolveDraftInput(r.Context(), &in.Input); e != nil {
 		respond(w, nil, e)
 		return
 	}
@@ -508,7 +583,15 @@ func (h Handler) votes(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.MyVotes(r.Context(), p, r.URL.Query().Get("after"), n)
+	after, e := h.resolveOptionalEntryID(r.Context(), r.URL.Query().Get("after"))
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	v, e := h.Service.MyVotes(r.Context(), p, after, n)
+	if e == nil {
+		e = h.publicVotes(r.Context(), v)
+	}
 	respond(w, v, e)
 }
 

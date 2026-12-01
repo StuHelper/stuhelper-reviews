@@ -126,7 +126,7 @@ func adminCursorScope(f AdminFilter) string {
 	return hash([]string{f.SchoolID, f.Kind, f.State, f.TargetID, f.RootID, f.Sort, adminBoolKey(f.ReviewRequested), adminBoolKey(f.Featured)})
 }
 
-func decodeAdminCursor(f *AdminFilter) error {
+func decodeAdminCursor(f *AdminFilter, resolve func(string) (string, error)) error {
 	f.CursorTime = nil
 	f.CursorID = ""
 	if f.Sort == "" {
@@ -142,6 +142,11 @@ func decodeAdminCursor(f *AdminFilter) error {
 		if !validID(f.After) {
 			return ErrInput
 		}
+		if resolve != nil {
+			var err error
+			f.After, err = resolve(f.After)
+			return err
+		}
 		return nil
 	}
 	b, err := base64.RawURLEncoding.DecodeString(f.After)
@@ -151,6 +156,14 @@ func decodeAdminCursor(f *AdminFilter) error {
 	var cursor pageCursor
 	if json.Unmarshal(b, &cursor) != nil || cursor.Time.IsZero() || !validID(cursor.ID) || cursor.Scope != adminCursorScope(*f) {
 		return ErrInput
+	}
+	if resolve != nil {
+		cursor.ID, err = resolve(cursor.ID)
+		if err != nil {
+			return err
+		}
+		b, _ = json.Marshal(cursor)
+		f.After = base64.RawURLEncoding.EncodeToString(b)
 	}
 	f.CursorTime = &cursor.Time
 	f.CursorID = cursor.ID
@@ -178,6 +191,15 @@ func (s *Service) AdminList(ctx context.Context, p Principal, school, kind, stat
 }
 
 func (s *Service) AdminListFiltered(ctx context.Context, p Principal, f AdminFilter) (AdminPage, error) {
+	return s.adminListFiltered(ctx, p, f, false)
+}
+
+// AdminListByPublicFilter resolves the filter and cursor after authorizing the school.
+func (s *Service) AdminListByPublicFilter(ctx context.Context, p Principal, f AdminFilter) (AdminPage, error) {
+	return s.adminListFiltered(ctx, p, f, true)
+}
+
+func (s *Service) adminListFiltered(ctx context.Context, p Principal, f AdminFilter, public bool) (AdminPage, error) {
 	out := AdminPage{Items: []AdminEntry{}}
 	if !validID(f.SchoolID) || f.Limit < 1 || f.Limit > 100 || (f.Kind != "" && !slices.Contains([]string{"course", "mentor", "reply"}, f.Kind)) || (f.State != "" && !slices.Contains([]string{"pending", "published", "hidden", "deleted"}, f.State)) {
 		return out, ErrInput
@@ -187,11 +209,27 @@ func (s *Service) AdminListFiltered(ctx context.Context, p Principal, f AdminFil
 			return out, ErrInput
 		}
 	}
-	if err := decodeAdminCursor(&f); err != nil {
-		return out, err
+	if !public {
+		if err := decodeAdminCursor(&f, nil); err != nil {
+			return out, err
+		}
 	}
+	// Authorize the supplied school before exposing the resolution result.
 	if _, err := s.authorize(ctx, p, "moderate", f.SchoolID); err != nil {
 		return out, err
+	}
+	if public {
+		resolve := func(id string) (string, error) { return s.ResolvePublicID(ctx, id) }
+		if f.RootID != "" {
+			var err error
+			f.RootID, err = resolve(f.RootID)
+			if err != nil {
+				return out, err
+			}
+		}
+		if err := decodeAdminCursor(&f, resolve); err != nil {
+			return out, err
+		}
 	}
 	if f.TargetID != "" {
 		targetKind := "course"

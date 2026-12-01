@@ -1,7 +1,7 @@
 ---
 type: index
 status: Accepted
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # StuHelper Reviews
@@ -38,6 +38,8 @@ HTTP 路径位于 `/api/v1/reviews`。公共详情、列表、编辑器上下文
 ## 阅读、统计和管理
 
 评分计算、列表选项、追评和个人待办见[评分摘要与评价视图](docs/spec/ui-data.md)。教师评分先算各规范课程均值，再对有样本的课程等权平均。公开统计提供等级、样本量和课程数，达到相应样本门槛时提供绘图比例。学校显示文案继承全局配置，内置默认覆盖八种语言。
+
+社区与本人评价列表、详情通过 `X-Review-Text-Encoding: v1` 选择编码响应。编码覆盖标题、正文、追评和回复预览，由 HTTP 层按每响应 nonce 处理。协议和解码规则见 [OpenAPI](contracts/reviews.openapi.json)。
 
 管理端支持学校范围内的原文及历史读取、`review_requested` 事后复核队列、优质认定与教师归属更正。每次读取详情或历史单独留审计。批量通过每次最多 20 项。本人可显式查询脱敏审核原因。
 

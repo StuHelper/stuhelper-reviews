@@ -203,6 +203,78 @@ func (e DraftViewReferenceState) Valid() bool {
 	}
 }
 
+// Defines values for EncodedReviewDetailEnrollmentStatus.
+const (
+	EncodedReviewDetailEnrollmentStatusEnrolled    EncodedReviewDetailEnrollmentStatus = "enrolled"
+	EncodedReviewDetailEnrollmentStatusNotEnrolled EncodedReviewDetailEnrollmentStatus = "not_enrolled"
+	EncodedReviewDetailEnrollmentStatusUnknown     EncodedReviewDetailEnrollmentStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewDetailEnrollmentStatus enum.
+func (e EncodedReviewDetailEnrollmentStatus) Valid() bool {
+	switch e {
+	case EncodedReviewDetailEnrollmentStatusEnrolled:
+		return true
+	case EncodedReviewDetailEnrollmentStatusNotEnrolled:
+		return true
+	case EncodedReviewDetailEnrollmentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncodedReviewDetailTextEncoding.
+const (
+	EncodedReviewDetailTextEncodingV1 EncodedReviewDetailTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewDetailTextEncoding enum.
+func (e EncodedReviewDetailTextEncoding) Valid() bool {
+	switch e {
+	case EncodedReviewDetailTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncodedReviewItemEnrollmentStatus.
+const (
+	EncodedReviewItemEnrollmentStatusEnrolled    EncodedReviewItemEnrollmentStatus = "enrolled"
+	EncodedReviewItemEnrollmentStatusNotEnrolled EncodedReviewItemEnrollmentStatus = "not_enrolled"
+	EncodedReviewItemEnrollmentStatusUnknown     EncodedReviewItemEnrollmentStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewItemEnrollmentStatus enum.
+func (e EncodedReviewItemEnrollmentStatus) Valid() bool {
+	switch e {
+	case EncodedReviewItemEnrollmentStatusEnrolled:
+		return true
+	case EncodedReviewItemEnrollmentStatusNotEnrolled:
+		return true
+	case EncodedReviewItemEnrollmentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncodedReviewPageTextEncoding.
+const (
+	EncodedReviewPageTextEncodingV1 EncodedReviewPageTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the EncodedReviewPageTextEncoding enum.
+func (e EncodedReviewPageTextEncoding) Valid() bool {
+	switch e {
+	case EncodedReviewPageTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GradeFiveLevelScale.
 const (
 	FiveLevel GradeFiveLevelScale = "five_level"
@@ -703,19 +775,34 @@ func (e ReviewSummaryKind) Valid() bool {
 
 // Defines values for ViewEnrollmentStatus.
 const (
-	Enrolled    ViewEnrollmentStatus = "enrolled"
-	NotEnrolled ViewEnrollmentStatus = "not_enrolled"
-	Unknown     ViewEnrollmentStatus = "unknown"
+	ViewEnrollmentStatusEnrolled    ViewEnrollmentStatus = "enrolled"
+	ViewEnrollmentStatusNotEnrolled ViewEnrollmentStatus = "not_enrolled"
+	ViewEnrollmentStatusUnknown     ViewEnrollmentStatus = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the ViewEnrollmentStatus enum.
 func (e ViewEnrollmentStatus) Valid() bool {
 	switch e {
-	case Enrolled:
+	case ViewEnrollmentStatusEnrolled:
 		return true
-	case NotEnrolled:
+	case ViewEnrollmentStatusNotEnrolled:
 		return true
-	case Unknown:
+	case ViewEnrollmentStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReviewTextEncoding.
+const (
+	ReviewTextEncodingV1 ReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the ReviewTextEncoding enum.
+func (e ReviewTextEncoding) Valid() bool {
+	switch e {
+	case ReviewTextEncodingV1:
 		return true
 	default:
 		return false
@@ -764,6 +851,21 @@ func (e ListReviewsParamsRatingGroup) Valid() bool {
 	case ListReviewsParamsRatingGroupLow:
 		return true
 	case ListReviewsParamsRatingGroupMid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListReviewsParamsXReviewTextEncoding.
+const (
+	ListReviewsParamsXReviewTextEncodingV1 ListReviewsParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the ListReviewsParamsXReviewTextEncoding enum.
+func (e ListReviewsParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case ListReviewsParamsXReviewTextEncodingV1:
 		return true
 	default:
 		return false
@@ -920,6 +1022,36 @@ func (e MyReviewsParamsRatingGroup) Valid() bool {
 	}
 }
 
+// Defines values for MyReviewsParamsXReviewTextEncoding.
+const (
+	MyReviewsParamsXReviewTextEncodingV1 MyReviewsParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the MyReviewsParamsXReviewTextEncoding enum.
+func (e MyReviewsParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case MyReviewsParamsXReviewTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetOwnEntryParamsXReviewTextEncoding.
+const (
+	GetOwnEntryParamsXReviewTextEncodingV1 GetOwnEntryParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the GetOwnEntryParamsXReviewTextEncoding enum.
+func (e GetOwnEntryParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case GetOwnEntryParamsXReviewTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Statistics429JSONResponseBodyCode.
 const (
 	Statistics429JSONResponseBodyCodeRateLimited Statistics429JSONResponseBodyCode = "rate_limited"
@@ -986,6 +1118,21 @@ func (e HeadGetReviewSummariesParamsKind) Valid() bool {
 	}
 }
 
+// Defines values for GetReviewParamsXReviewTextEncoding.
+const (
+	GetReviewParamsXReviewTextEncodingV1 GetReviewParamsXReviewTextEncoding = "v1"
+)
+
+// Valid indicates whether the value is a known member of the GetReviewParamsXReviewTextEncoding enum.
+func (e GetReviewParamsXReviewTextEncoding) Valid() bool {
+	switch e {
+	case GetReviewParamsXReviewTextEncodingV1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetReview429JSONResponseBodyCode.
 const (
 	GetReview429JSONResponseBodyCodeRateLimited GetReview429JSONResponseBodyCode = "rate_limited"
@@ -1029,13 +1176,19 @@ type AdminBatchApproveResponse struct {
 
 // AdminBatchItem defines model for AdminBatchItem.
 type AdminBatchItem struct {
-	ObjectId string `json:"object_id"`
-	Revision int    `json:"revision"`
+	// ObjectId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ObjectId PublicEntryID `json:"object_id"`
+	Revision int           `json:"revision"`
 }
 
 // AdminBatchItemResult defines model for AdminBatchItemResult.
 type AdminBatchItemResult struct {
-	ObjectId string                     `json:"object_id"`
+	// ObjectId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ObjectId PublicEntryID              `json:"object_id"`
 	Revision *int                       `json:"revision,omitempty"`
 	State    *string                    `json:"state,omitempty"`
 	Status   AdminBatchItemResultStatus `json:"status"`
@@ -1053,25 +1206,39 @@ type AdminEntry struct {
 	ChangeReason *string   `json:"change_reason,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 	Featured     *bool     `json:"featured,omitempty"`
-	Id           string    `json:"id"`
-	Input        Input     `json:"input"`
+
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id    PublicEntryID `json:"id"`
+	Input Input         `json:"input"`
 
 	// ModerationReasonCode 面向作者展示的封闭结构化审核原因枚举键，映射前端八语言翻译键，不含管理员内部自由文本备注或举报证据。
 	ModerationReasonCode *ModerationReasonCode `json:"moderation_reason_code,omitempty"`
-	ParentId             *string               `json:"parent_id,omitempty"`
-	PublishedAt          *time.Time            `json:"published_at"`
-	ReviewRequested      *bool                 `json:"review_requested,omitempty"`
-	Revision             int                   `json:"revision"`
-	RootId               string                `json:"root_id"`
-	SchoolId             string                `json:"school_id"`
-	State                string                `json:"state"`
-	UpdatedAt            *time.Time            `json:"updated_at,omitempty"`
+
+	// ParentId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ParentId        *PublicEntryID `json:"parent_id,omitempty"`
+	PublishedAt     *time.Time     `json:"published_at"`
+	ReviewRequested *bool          `json:"review_requested,omitempty"`
+	Revision        int            `json:"revision"`
+
+	// RootId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	RootId    PublicEntryID `json:"root_id"`
+	SchoolId  string        `json:"school_id"`
+	State     string        `json:"state"`
+	UpdatedAt *time.Time    `json:"updated_at,omitempty"`
 }
 
 // AdminPage defines model for AdminPage.
 type AdminPage struct {
 	Items []AdminEntry `json:"items"`
-	Next  string       `json:"next"`
+
+	// Next Continuation token. Pass it unchanged as after.
+	Next string `json:"next"`
 }
 
 // Append defines model for Append.
@@ -1136,13 +1303,13 @@ type Composer struct {
 	Disclosures *[]DisclosureOption `json:"disclosures,omitempty"`
 	Identity    ComposerIdentity    `json:"identity"`
 
-	// OwnDraftId 请求人在当前目标（及所选学期或父回复）下最近保存的既有草稿或未过期撤回草稿 ID，供移动端断点续写。
+	// OwnDraftId Private draft ID. A withdrawn draft uses its review or reply public ID.
 	OwnDraftId *string `json:"own_draft_id,omitempty"`
 
 	// OwnEntryIds 请求人在当前目标（及所选学期或父回复）下已保存的非删除、未过期评价或回复 ID 列表。
-	OwnEntryIds  *[]string     `json:"own_entry_ids,omitempty"`
-	Requirements []Requirement `json:"requirements"`
-	RuleVersion  string        `json:"rule_version"`
+	OwnEntryIds  *[]PublicEntryID `json:"own_entry_ids,omitempty"`
+	Requirements []Requirement    `json:"requirements"`
+	RuleVersion  string           `json:"rule_version"`
 
 	// State Requests without an authenticated session return HTTP 401.
 	State        ComposerState `json:"state"`
@@ -1195,12 +1362,28 @@ type DisclosureOption struct {
 	Value    string        `json:"value"`
 }
 
+// DraftResult defines model for DraftResult.
+type DraftResult struct {
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Id Ordinary draft ID.
+	Id       string `json:"id"`
+	Revision int    `json:"revision"`
+	State    string `json:"state"`
+}
+
 // DraftView A private draft owned by the requester. Withdrawn drafts retain their original expiry. Saving a draft does not publish it.
 type DraftView struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
-	Id        string     `json:"id"`
-	Input     Input      `json:"input"`
-	ParentId  *string    `json:"parent_id,omitempty"`
+
+	// Id Private draft ID. A withdrawn draft uses its review or reply public ID.
+	Id    string `json:"id"`
+	Input Input  `json:"input"`
+
+	// ParentId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ParentId *PublicEntryID `json:"parent_id,omitempty"`
 
 	// ReferenceIds Only associations previously validated by the server under content admission. These IDs may be sent to myReviewsReferences.
 	ReferenceIds []string `json:"reference_ids"`
@@ -1208,8 +1391,12 @@ type DraftView struct {
 	// ReferenceState Historical proof coverage after the latest save. Previously validated associations remain usable after qualification expiry. unavailable means unvalidated associations could not be checked; draft text was saved.
 	ReferenceState DraftViewReferenceState `json:"reference_state"`
 	Revision       int                     `json:"revision"`
-	RootId         *string                 `json:"root_id,omitempty"`
-	Withdrawn      bool                    `json:"withdrawn"`
+
+	// RootId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	RootId    *PublicEntryID `json:"root_id,omitempty"`
+	Withdrawn bool           `json:"withdrawn"`
 }
 
 // DraftViewReferenceState Historical proof coverage after the latest save. Previously validated associations remain usable after qualification expiry. unavailable means unvalidated associations could not be checked; draft text was saved.
@@ -1217,10 +1404,189 @@ type DraftViewReferenceState string
 
 // DraftWrite defines model for DraftWrite.
 type DraftWrite struct {
+	// Id Ordinary draft ID. Omit it to assign an ID. A new caller-chosen ID cannot use the public review and reply ID format. Existing ordinary drafts retain their IDs.
 	Id       *string `json:"id,omitempty"`
 	Input    Input   `json:"input"`
 	Revision int     `json:"revision"`
 }
+
+// EncodedReviewDetail defines model for EncodedReviewDetail.
+type EncodedReviewDetail struct {
+	// Appends 作者在主帖发布的追加追评（按追加时间升序），保留首次正文、评分与教师归属不变。公开视图仅包含已发布追评，无可见追评时省略。
+	Appends *[]ViewAppend `json:"appends,omitempty"`
+
+	// AttributedTeacherIds 课程评价保存的统计归属快照。仅在 include_teacher_ids=true 且有归属时返回。
+	AttributedTeacherIds *[]string `json:"attributed_teacher_ids,omitempty"`
+	Author               Author    `json:"author"`
+
+	// Body Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Body      string `json:"body"`
+	CanEdit   bool   `json:"can_edit"`
+	Downvotes int    `json:"downvotes"`
+
+	// EnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+	EnrollmentStatus *EncodedReviewDetailEnrollmentStatus `json:"enrollment_status,omitempty"`
+	Featured         *bool                                `json:"featured,omitempty"`
+
+	// Grade 作者自愿填写的本人成绩或退课状态，仅用于课程评价。评价公开时随评价展示。
+	Grade *Grade `json:"grade,omitempty"`
+
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id   PublicEntryID `json:"id"`
+	Kind string        `json:"kind"`
+	Mine bool          `json:"mine"`
+
+	// ModerationReasonCode 面向作者展示的封闭结构化审核原因枚举键，映射前端八语言翻译键，不含管理员内部自由文本备注或举报证据。
+	ModerationReasonCode *ModerationReasonCode `json:"moderation_reason_code,omitempty"`
+	MyVote               int                   `json:"my_vote"`
+
+	// Nonce Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root.
+	Nonce *string `json:"nonce,omitempty"`
+
+	// ParentAuthorHandle 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。
+	ParentAuthorHandle *string `json:"parent_author_handle,omitempty"`
+
+	// ParentId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ParentId *PublicEntryID `json:"parent_id,omitempty"`
+
+	// ParentVisible 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。
+	ParentVisible *bool      `json:"parent_visible,omitempty"`
+	PublishedAt   *time.Time `json:"published_at"`
+
+	// Ratings 固定五维评分数组，下标依次为：0=推荐度（recommendation）、1=内容质量（content_quality）、2=课程难度（difficulty）、3=工作量（workload）、4=考核给分（grading）。课程评价发布时各维取 1..5，草稿或非课程评价可为 0。
+	Ratings []int `json:"ratings"`
+
+	// ReplyCount 评价列表中的根评价附带当前请求人可见的已发布回复总数，包括嵌套回复。删除、隐藏、撤回、到期及必需实名授权撤销的回复不计入。本人列表仅在仍有当前内容阅读权限时提供；详情和回复行可省略。 仅 include_reply_preview=true 时返回。
+	ReplyCount *int `json:"reply_count,omitempty"`
+
+	// ReplyPreview 与 reply_count 一起提供，按创建时间升序、ID 升序的最早 3 条可见回复。无回复时为空数组。预览回复不再嵌套预览，使用与回复列表相同的当前匿名、署名与公开标签规则。 仅 include_reply_preview=true 时返回。
+	ReplyPreview *[]EncodedReviewItem `json:"reply_preview,omitempty"`
+	Revision     int                  `json:"revision"`
+
+	// RootId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	RootId   PublicEntryID `json:"root_id"`
+	SchoolId string        `json:"school_id"`
+	State    string        `json:"state"`
+
+	// TargetId  体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。
+	TargetId string `json:"target_id"`
+
+	// TeacherIds 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
+	TeacherIds *TeacherSelection `json:"teacher_ids,omitempty"`
+	TermId     *string           `json:"term_id,omitempty"`
+
+	// TextEncoding Present together with nonce at the response root when encoding is applied.
+	TextEncoding *EncodedReviewDetailTextEncoding `json:"text_encoding,omitempty"`
+
+	// Title Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Title   string `json:"title"`
+	Upvotes int    `json:"upvotes"`
+}
+
+// EncodedReviewDetailEnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+type EncodedReviewDetailEnrollmentStatus string
+
+// EncodedReviewDetailTextEncoding Present together with nonce at the response root when encoding is applied.
+type EncodedReviewDetailTextEncoding string
+
+// EncodedReviewItem defines model for EncodedReviewItem.
+type EncodedReviewItem struct {
+	// Appends 作者在主帖发布的追加追评（按追加时间升序），保留首次正文、评分与教师归属不变。公开视图仅包含已发布追评，无可见追评时省略。
+	Appends *[]ViewAppend `json:"appends,omitempty"`
+
+	// AttributedTeacherIds 课程评价保存的统计归属快照。仅在 include_teacher_ids=true 且有归属时返回。
+	AttributedTeacherIds *[]string `json:"attributed_teacher_ids,omitempty"`
+	Author               Author    `json:"author"`
+
+	// Body Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Body      string `json:"body"`
+	CanEdit   bool   `json:"can_edit"`
+	Downvotes int    `json:"downvotes"`
+
+	// EnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+	EnrollmentStatus *EncodedReviewItemEnrollmentStatus `json:"enrollment_status,omitempty"`
+	Featured         *bool                              `json:"featured,omitempty"`
+
+	// Grade 作者自愿填写的本人成绩或退课状态，仅用于课程评价。评价公开时随评价展示。
+	Grade *Grade `json:"grade,omitempty"`
+
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id   PublicEntryID `json:"id"`
+	Kind string        `json:"kind"`
+	Mine bool          `json:"mine"`
+
+	// ModerationReasonCode 面向作者展示的封闭结构化审核原因枚举键，映射前端八语言翻译键，不含管理员内部自由文本备注或举报证据。
+	ModerationReasonCode *ModerationReasonCode `json:"moderation_reason_code,omitempty"`
+	MyVote               int                   `json:"my_vote"`
+
+	// ParentAuthorHandle 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。
+	ParentAuthorHandle *string `json:"parent_author_handle,omitempty"`
+
+	// ParentId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ParentId *PublicEntryID `json:"parent_id,omitempty"`
+
+	// ParentVisible 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。
+	ParentVisible *bool      `json:"parent_visible,omitempty"`
+	PublishedAt   *time.Time `json:"published_at"`
+
+	// Ratings 固定五维评分数组，下标依次为：0=推荐度（recommendation）、1=内容质量（content_quality）、2=课程难度（difficulty）、3=工作量（workload）、4=考核给分（grading）。课程评价发布时各维取 1..5，草稿或非课程评价可为 0。
+	Ratings []int `json:"ratings"`
+
+	// ReplyCount 评价列表中的根评价附带当前请求人可见的已发布回复总数，包括嵌套回复。删除、隐藏、撤回、到期及必需实名授权撤销的回复不计入。本人列表仅在仍有当前内容阅读权限时提供；详情和回复行可省略。 仅 include_reply_preview=true 时返回。
+	ReplyCount *int `json:"reply_count,omitempty"`
+
+	// ReplyPreview 与 reply_count 一起提供，按创建时间升序、ID 升序的最早 3 条可见回复。无回复时为空数组。预览回复不再嵌套预览，使用与回复列表相同的当前匿名、署名与公开标签规则。 仅 include_reply_preview=true 时返回。
+	ReplyPreview *[]EncodedReviewItem `json:"reply_preview,omitempty"`
+	Revision     int                  `json:"revision"`
+
+	// RootId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	RootId   PublicEntryID `json:"root_id"`
+	SchoolId string        `json:"school_id"`
+	State    string        `json:"state"`
+
+	// TargetId  体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。
+	TargetId string `json:"target_id"`
+
+	// TeacherIds 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
+	TeacherIds *TeacherSelection `json:"teacher_ids,omitempty"`
+	TermId     *string           `json:"term_id,omitempty"`
+
+	// Title Plaintext or unpadded base64url as indicated by text_encoding at the response root.
+	Title   string `json:"title"`
+	Upvotes int    `json:"upvotes"`
+}
+
+// EncodedReviewItemEnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
+type EncodedReviewItemEnrollmentStatus string
+
+// EncodedReviewPage defines model for EncodedReviewPage.
+type EncodedReviewPage struct {
+	Items []EncodedReviewItem `json:"items"`
+
+	// Next Continuation token. Pass it unchanged as after.
+	Next string `json:"next"`
+
+	// Nonce Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root.
+	Nonce *string `json:"nonce,omitempty"`
+
+	// TextEncoding Present together with nonce at the response root when encoding is applied.
+	TextEncoding *EncodedReviewPageTextEncoding `json:"text_encoding,omitempty"`
+}
+
+// EncodedReviewPageTextEncoding Present together with nonce at the response root when encoding is applied.
+type EncodedReviewPageTextEncoding string
 
 // Error defines model for Error.
 type Error struct {
@@ -1296,8 +1662,10 @@ type Input struct {
 	Grade *Grade    `json:"grade,omitempty"`
 	Kind  InputKind `json:"kind"`
 
-	// ParentId 当 kind=reply 保存或发布草稿时绑定的父评价或父回复 ID；课程与导师评价禁止传入。
-	ParentId *string `json:"parent_id,omitempty"`
+	// ParentId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ParentId *PublicEntryID `json:"parent_id,omitempty"`
 
 	// Ratings 固定五维评分数组，下标依次为：0=推荐度（recommendation）、1=内容质量（content_quality）、2=课程难度（difficulty）、3=工作量（workload）、4=考核给分（grading）。课程评价发布时各维取 1..5，草稿或非课程评价可为 0。
 	Ratings []int `json:"ratings"`
@@ -1327,10 +1695,17 @@ type OwnOverview struct {
 
 // OwnVote Caller-owned vote receipt. Does not contain another author's title, body, rating, identity or aggregate counts.
 type OwnVote struct {
-	Id       string        `json:"id"`
-	Kind     string        `json:"kind"`
-	MyVote   OwnVoteMyVote `json:"my_vote"`
-	RootId   string        `json:"root_id"`
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id     PublicEntryID `json:"id"`
+	Kind   string        `json:"kind"`
+	MyVote OwnVoteMyVote `json:"my_vote"`
+
+	// RootId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	RootId   PublicEntryID `json:"root_id"`
 	SchoolId string        `json:"school_id"`
 	TargetId string        `json:"target_id"`
 	TermId   string        `json:"term_id"`
@@ -1342,7 +1717,9 @@ type OwnVoteMyVote int
 // Page defines model for Page.
 type Page struct {
 	Items []View `json:"items"`
-	Next  string `json:"next"`
+
+	// Next Continuation token. Pass it unchanged as after.
+	Next string `json:"next"`
 }
 
 // PendingCourse defines model for PendingCourse.
@@ -1392,6 +1769,11 @@ type Profile struct {
 	Avatar *string `json:"avatar,omitempty"`
 	Name   string  `json:"name"`
 }
+
+// PublicEntryID Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+//
+// Example: D6mP8Qw3Za7N
+type PublicEntryID = string
 
 // PublishDraft defines model for PublishDraft.
 type PublishDraft struct {
@@ -1591,9 +1973,13 @@ type RequirementState string
 // Result defines model for Result.
 type Result struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
-	Id        string     `json:"id"`
-	Revision  int        `json:"revision"`
-	State     string     `json:"state"`
+
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id       PublicEntryID `json:"id"`
+	Revision int           `json:"revision"`
+	State    string        `json:"state"`
 }
 
 // ReviewSummaries defines model for ReviewSummaries.
@@ -1669,9 +2055,13 @@ type View struct {
 
 	// Grade 作者自愿填写的本人成绩或退课状态，仅用于课程评价。评价公开时随评价展示。
 	Grade *Grade `json:"grade,omitempty"`
-	Id    string `json:"id"`
-	Kind  string `json:"kind"`
-	Mine  bool   `json:"mine"`
+
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id   PublicEntryID `json:"id"`
+	Kind string        `json:"kind"`
+	Mine bool          `json:"mine"`
 
 	// ModerationReasonCode 面向作者展示的封闭结构化审核原因枚举键，映射前端八语言翻译键，不含管理员内部自由文本备注或举报证据。
 	ModerationReasonCode *ModerationReasonCode `json:"moderation_reason_code,omitempty"`
@@ -1679,7 +2069,11 @@ type View struct {
 
 	// ParentAuthorHandle 回复所指向父楼层作者的讨论内脱敏标识（如 author 或匿名讨论句柄），根评价或撤回父帖省略。
 	ParentAuthorHandle *string `json:"parent_author_handle,omitempty"`
-	ParentId           *string `json:"parent_id,omitempty"`
+
+	// ParentId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	ParentId *PublicEntryID `json:"parent_id,omitempty"`
 
 	// ParentVisible 回复所指向父楼层当前是否对外公开可见（含认证教师回复实名授权核验），不返回不可见父楼层正文；根评价省略。
 	ParentVisible *bool      `json:"parent_visible,omitempty"`
@@ -1694,9 +2088,13 @@ type View struct {
 	// ReplyPreview 与 reply_count 一起提供，按创建时间升序、ID 升序的最早 3 条可见回复。无回复时为空数组。预览回复不再嵌套预览，使用与回复列表相同的当前匿名、署名与公开标签规则。 仅 include_reply_preview=true 时返回。
 	ReplyPreview *[]View `json:"reply_preview,omitempty"`
 	Revision     int     `json:"revision"`
-	RootId       string  `json:"root_id"`
-	SchoolId     string  `json:"school_id"`
-	State        string  `json:"state"`
+
+	// RootId Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	RootId   PublicEntryID `json:"root_id"`
+	SchoolId string        `json:"school_id"`
+	State    string        `json:"state"`
 
 	// TargetId  体育项目评价继续使用 kind=course，target_id 为 catalog 返回的体育项目 ID。原编号体育课程被隐藏后返回 404。
 	TargetId string `json:"target_id"`
@@ -1711,14 +2109,22 @@ type View struct {
 // ViewEnrollmentStatus Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown.
 type ViewEnrollmentStatus string
 
+// ViewAppend defines model for ViewAppend.
+type ViewAppend = Append
+
+// ReviewTextEncoding defines model for ReviewTextEncoding.
+type ReviewTextEncoding string
+
 // ListReviewsParams defines parameters for ListReviews.
 type ListReviewsParams struct {
-	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
-	TargetId *string `form:"target_id,omitempty" json:"target_id,omitempty"`
-	TermId   *string `form:"term_id,omitempty" json:"term_id,omitempty"`
-	RootId   *string `form:"root_id,omitempty" json:"root_id,omitempty"`
-	After    *string `form:"after,omitempty" json:"after,omitempty"`
-	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Kind     *string        `form:"kind,omitempty" json:"kind,omitempty"`
+	TargetId *string        `form:"target_id,omitempty" json:"target_id,omitempty"`
+	TermId   *string        `form:"term_id,omitempty" json:"term_id,omitempty"`
+	RootId   *PublicEntryID `form:"root_id,omitempty" json:"root_id,omitempty"`
+
+	// After Continuation token returned in next by the preceding page.
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Sort Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending.
 	Sort *ListReviewsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
@@ -1746,6 +2152,14 @@ type ListReviewsParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *ListReviewsParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
 
 // ListReviewsParamsSort defines parameters for ListReviews.
@@ -1753,6 +2167,9 @@ type ListReviewsParamsSort string
 
 // ListReviewsParamsRatingGroup defines parameters for ListReviews.
 type ListReviewsParamsRatingGroup string
+
+// ListReviewsParamsXReviewTextEncoding defines parameters for ListReviews.
+type ListReviewsParamsXReviewTextEncoding string
 
 // ListReviews403JSONResponseBody defines parameters for ListReviews.
 type ListReviews403JSONResponseBody struct {
@@ -1764,12 +2181,14 @@ type ListReviews429JSONResponseBodyCode string
 
 // HeadListReviewsParams defines parameters for HeadListReviews.
 type HeadListReviewsParams struct {
-	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
-	TargetId *string `form:"target_id,omitempty" json:"target_id,omitempty"`
-	TermId   *string `form:"term_id,omitempty" json:"term_id,omitempty"`
-	RootId   *string `form:"root_id,omitempty" json:"root_id,omitempty"`
-	After    *string `form:"after,omitempty" json:"after,omitempty"`
-	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Kind     *string        `form:"kind,omitempty" json:"kind,omitempty"`
+	TargetId *string        `form:"target_id,omitempty" json:"target_id,omitempty"`
+	TermId   *string        `form:"term_id,omitempty" json:"term_id,omitempty"`
+	RootId   *PublicEntryID `form:"root_id,omitempty" json:"root_id,omitempty"`
+
+	// After Continuation token returned in next by the preceding page.
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Sort Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending.
 	Sort *HeadListReviewsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
@@ -1815,17 +2234,19 @@ type ListAdminEntriesParams struct {
 	SchoolId string  `form:"school_id" json:"school_id"`
 	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
 	State    *string `form:"state,omitempty" json:"state,omitempty"`
-	After    *string `form:"after,omitempty" json:"after,omitempty"`
-	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// After Continuation token returned in next by the preceding page.
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Sort 默认按稳定 ID 升序分页；newest/oldest 按创建时间及绑定筛选条件的游标分页。
 	Sort *ListAdminEntriesParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 
 	// ReviewRequested 筛选待人工审核或先发后审复核队列条目（true/false）。
-	ReviewRequested *bool   `form:"review_requested,omitempty" json:"review_requested,omitempty"`
-	TargetId        *string `form:"target_id,omitempty" json:"target_id,omitempty"`
-	RootId          *string `form:"root_id,omitempty" json:"root_id,omitempty"`
-	Featured        *bool   `form:"featured,omitempty" json:"featured,omitempty"`
+	ReviewRequested *bool          `form:"review_requested,omitempty" json:"review_requested,omitempty"`
+	TargetId        *string        `form:"target_id,omitempty" json:"target_id,omitempty"`
+	RootId          *PublicEntryID `form:"root_id,omitempty" json:"root_id,omitempty"`
+	Featured        *bool          `form:"featured,omitempty" json:"featured,omitempty"`
 
 	// IncludeModerationDetails 传入 true 时返回获准查看的审核详情。省略时保留既有响应字段。
 	IncludeModerationDetails *bool `form:"include_moderation_details,omitempty" json:"include_moderation_details,omitempty"`
@@ -1897,10 +2318,10 @@ type DecideReadingCaseParams struct {
 
 // GetComposerParams defines parameters for GetComposer.
 type GetComposerParams struct {
-	Kind     string  `form:"kind" json:"kind"`
-	TargetId string  `form:"target_id" json:"target_id"`
-	TermId   *string `form:"term_id,omitempty" json:"term_id,omitempty"`
-	ParentId *string `form:"parent_id,omitempty" json:"parent_id,omitempty"`
+	Kind     string         `form:"kind" json:"kind"`
+	TargetId string         `form:"target_id" json:"target_id"`
+	TermId   *string        `form:"term_id,omitempty" json:"term_id,omitempty"`
+	ParentId *PublicEntryID `form:"parent_id,omitempty" json:"parent_id,omitempty"`
 
 	// IncludeOwnContext 传入 true 时返回本人的草稿或评价关联。
 	IncludeOwnContext *bool `form:"include_own_context,omitempty" json:"include_own_context,omitempty"`
@@ -1908,6 +2329,7 @@ type GetComposerParams struct {
 
 // MyDraftsParams defines parameters for MyDrafts.
 type MyDraftsParams struct {
+	// After ID of the last draft in the preceding page.
 	After *string `form:"after,omitempty" json:"after,omitempty"`
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -1934,6 +2356,7 @@ type PublishDraftParams struct {
 
 // MyReviewsParams defines parameters for MyReviews.
 type MyReviewsParams struct {
+	// After Continuation token returned in next by the preceding page.
 	After *string `form:"after,omitempty" json:"after,omitempty"`
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -1969,6 +2392,14 @@ type MyReviewsParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *MyReviewsParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
 
 // MyReviewsParamsSort defines parameters for MyReviews.
@@ -1976,6 +2407,9 @@ type MyReviewsParamsSort string
 
 // MyReviewsParamsRatingGroup defines parameters for MyReviews.
 type MyReviewsParamsRatingGroup string
+
+// MyReviewsParamsXReviewTextEncoding defines parameters for MyReviews.
+type MyReviewsParamsXReviewTextEncoding string
 
 // GetOwnEntryParams defines parameters for GetOwnEntry.
 type GetOwnEntryParams struct {
@@ -1990,7 +2424,18 @@ type GetOwnEntryParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *GetOwnEntryParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
+
+// GetOwnEntryParamsXReviewTextEncoding defines parameters for GetOwnEntry.
+type GetOwnEntryParamsXReviewTextEncoding string
 
 // GetOwnReviewOverviewParams defines parameters for GetOwnReviewOverview.
 type GetOwnReviewOverviewParams struct {
@@ -2012,8 +2457,9 @@ type MyReviewsReferencesParams struct {
 
 // MyVotesParams defines parameters for MyVotes.
 type MyVotesParams struct {
-	After *string `form:"after,omitempty" json:"after,omitempty"`
-	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	// After Public ID of the last review or reply in the preceding page.
+	After *PublicEntryID `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int           `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetPresentationParams defines parameters for GetPresentation.
@@ -2087,7 +2533,18 @@ type GetReviewParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+
+	// XReviewTextEncoding Send one v1 value to encode review text in successful community reads, returned as application/vnd.stuhelper.review-text.v1+json. An absent, unsupported or repeated value returns plaintext.
+	// Decode only when the response root has text_encoding=v1 and nonce. Use the same nonce for all nested items, including reply_preview. The encoding discourages casual copying. Access control is enforced separately.
+	// Decode nonce as 16 unpadded base64url bytes. Read four little-endian uint32 words x, y, z, w. Compute FNV-1a-32 of UTF-8(id + ":" + field), with offset 2166136261 and prime 16777619, then XOR the hash into w. If all four words are zero, set x to 1.
+	// For title and body use their own View.id and the corresponding field name. For appends[].body use the append id and the field name append. Apply the same rules to every reply_preview entry.
+	// Each stream word is generated with uint32 operations: t = x XOR (x << 11); (x,y,z) = (y,z,w); w = w XOR (w >>> 19) XOR t XOR (t >>> 8). Stream bytes are emitted from the low byte of w to the high byte.
+	// Decode each field from unpadded base64url, XOR with the generated byte stream starting at its first byte, then decode the result as UTF-8. Empty strings stay empty.
+	XReviewTextEncoding *GetReviewParamsXReviewTextEncoding `json:"X-Review-Text-Encoding,omitempty"`
 }
+
+// GetReviewParamsXReviewTextEncoding defines parameters for GetReview.
+type GetReviewParamsXReviewTextEncoding string
 
 // GetReview403JSONResponseBody defines parameters for GetReview.
 type GetReview403JSONResponseBody struct {
@@ -2792,18 +3249,18 @@ type ClientInterface interface {
 	BatchApproveAdminEntries(ctx context.Context, params *BatchApproveAdminEntriesParams, body BatchApproveAdminEntriesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAdminEntry performs a GET /api/v1/reviews/admin/entries/{id} (the `GetAdminEntry` operationId) request.
-	GetAdminEntry(ctx context.Context, id string, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetAdminEntry(ctx context.Context, id PublicEntryID, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewAttributionWithBody performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request,
 	// with any type of body and a specified content type.
-	PreviewAttributionWithBody(ctx context.Context, id string, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PreviewAttributionWithBody(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PreviewAttribution performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request.
 	// Takes a body of the `application/json` content type.
-	PreviewAttribution(ctx context.Context, id string, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PreviewAttribution(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EntryHistory performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
-	EntryHistory(ctx context.Context, id string, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	EntryHistory(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AdminPresentation performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 	AdminPresentation(ctx context.Context, params *AdminPresentationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -2885,7 +3342,7 @@ type ClientInterface interface {
 	MyReviews(ctx context.Context, params *MyReviewsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOwnEntry performs a GET /api/v1/reviews/me/entries/{id} (the `GetOwnEntry` operationId) request.
-	GetOwnEntry(ctx context.Context, id string, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetOwnEntry(ctx context.Context, id PublicEntryID, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetOwnReviewOverview performs a GET /api/v1/reviews/me/overview (the `GetOwnReviewOverview` operationId) request.
 	//
@@ -2947,32 +3404,32 @@ type ClientInterface interface {
 	// GetReview performs a GET /api/v1/reviews/{id} (the `GetReview` operationId) request.
 	//
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
-	GetReview(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetReview(ctx context.Context, id PublicEntryID, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// HeadGetReview performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
 	//
 	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
-	HeadGetReview(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	HeadGetReview(ctx context.Context, id PublicEntryID, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReviewActionWithBody performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
-	ReviewActionWithBody(ctx context.Context, id string, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ReviewActionWithBody(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReviewAction performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
 	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
-	ReviewAction(ctx context.Context, id string, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ReviewAction(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReplyWithBody performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request,
 	// with any type of body and a specified content type.
-	ReplyWithBody(ctx context.Context, id string, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ReplyWithBody(ctx context.Context, id PublicEntryID, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// Reply performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request.
 	// Takes a body of the `application/json` content type.
-	Reply(ctx context.Context, id string, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	Reply(ctx context.Context, id PublicEntryID, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // ListReviews performs a GET /api/v1/reviews (the `ListReviews` operationId) request.
@@ -3083,7 +3540,7 @@ func (c *Client) BatchApproveAdminEntries(ctx context.Context, params *BatchAppr
 }
 
 // GetAdminEntry performs a GET /api/v1/reviews/admin/entries/{id} (the `GetAdminEntry` operationId) request.
-func (c *Client) GetAdminEntry(ctx context.Context, id string, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) GetAdminEntry(ctx context.Context, id PublicEntryID, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAdminEntryRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
@@ -3097,7 +3554,7 @@ func (c *Client) GetAdminEntry(ctx context.Context, id string, params *GetAdminE
 
 // PreviewAttributionWithBody performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request,
 // with any type of body and a specified content type.
-func (c *Client) PreviewAttributionWithBody(ctx context.Context, id string, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) PreviewAttributionWithBody(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewAttributionRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
 		return nil, err
@@ -3111,7 +3568,7 @@ func (c *Client) PreviewAttributionWithBody(ctx context.Context, id string, para
 
 // PreviewAttribution performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request.
 // Takes a body of the `application/json` content type.
-func (c *Client) PreviewAttribution(ctx context.Context, id string, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) PreviewAttribution(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPreviewAttributionRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
@@ -3124,7 +3581,7 @@ func (c *Client) PreviewAttribution(ctx context.Context, id string, params *Prev
 }
 
 // EntryHistory performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
-func (c *Client) EntryHistory(ctx context.Context, id string, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) EntryHistory(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEntryHistoryRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
@@ -3386,7 +3843,7 @@ func (c *Client) MyReviews(ctx context.Context, params *MyReviewsParams, reqEdit
 }
 
 // GetOwnEntry performs a GET /api/v1/reviews/me/entries/{id} (the `GetOwnEntry` operationId) request.
-func (c *Client) GetOwnEntry(ctx context.Context, id string, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) GetOwnEntry(ctx context.Context, id PublicEntryID, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOwnEntryRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
@@ -3568,7 +4025,7 @@ func (c *Client) HeadGetReviewSummaries(ctx context.Context, params *HeadGetRevi
 // GetReview performs a GET /api/v1/reviews/{id} (the `GetReview` operationId) request.
 //
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
-func (c *Client) GetReview(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) GetReview(ctx context.Context, id PublicEntryID, params *GetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetReviewRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
@@ -3583,7 +4040,7 @@ func (c *Client) GetReview(ctx context.Context, id string, params *GetReviewPara
 // HeadGetReview performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
 //
 // 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
-func (c *Client) HeadGetReview(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) HeadGetReview(ctx context.Context, id PublicEntryID, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewHeadGetReviewRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
@@ -3599,7 +4056,7 @@ func (c *Client) HeadGetReview(ctx context.Context, id string, params *HeadGetRe
 // with any type of body and a specified content type.
 //
 // New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
-func (c *Client) ReviewActionWithBody(ctx context.Context, id string, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) ReviewActionWithBody(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReviewActionRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
 		return nil, err
@@ -3615,7 +4072,7 @@ func (c *Client) ReviewActionWithBody(ctx context.Context, id string, params *Re
 // Takes a body of the `application/json` content type.
 //
 // New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
-func (c *Client) ReviewAction(ctx context.Context, id string, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) ReviewAction(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReviewActionRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
@@ -3629,7 +4086,7 @@ func (c *Client) ReviewAction(ctx context.Context, id string, params *ReviewActi
 
 // ReplyWithBody performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request,
 // with any type of body and a specified content type.
-func (c *Client) ReplyWithBody(ctx context.Context, id string, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) ReplyWithBody(ctx context.Context, id PublicEntryID, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReplyRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
 		return nil, err
@@ -3643,7 +4100,7 @@ func (c *Client) ReplyWithBody(ctx context.Context, id string, params *ReplyPara
 
 // Reply performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request.
 // Takes a body of the `application/json` content type.
-func (c *Client) Reply(ctx context.Context, id string, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) Reply(ctx context.Context, id PublicEntryID, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReplyRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
@@ -3872,6 +4329,21 @@ func NewListReviewsRequest(server string, params *ListReviewsParams) (*http.Requ
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
 	}
 
 	return req, nil
@@ -4388,7 +4860,7 @@ func NewBatchApproveAdminEntriesRequestWithBody(server string, params *BatchAppr
 }
 
 // NewGetAdminEntryRequest constructs an http.Request for the GetAdminEntry method
-func NewGetAdminEntryRequest(server string, id string, params *GetAdminEntryParams) (*http.Request, error) {
+func NewGetAdminEntryRequest(server string, id PublicEntryID, params *GetAdminEntryParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -4461,7 +4933,7 @@ func NewGetAdminEntryRequest(server string, id string, params *GetAdminEntryPara
 }
 
 // NewPreviewAttributionRequest calls the generic PreviewAttribution builder with application/json body
-func NewPreviewAttributionRequest(server string, id string, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody) (*http.Request, error) {
+func NewPreviewAttributionRequest(server string, id PublicEntryID, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -4472,7 +4944,7 @@ func NewPreviewAttributionRequest(server string, id string, params *PreviewAttri
 }
 
 // NewPreviewAttributionRequestWithBody constructs an http.Request for the PreviewAttribution method, with any body, and a specified content type
-func NewPreviewAttributionRequestWithBody(server string, id string, params *PreviewAttributionParams, contentType string, body io.Reader) (*http.Request, error) {
+func NewPreviewAttributionRequestWithBody(server string, id PublicEntryID, params *PreviewAttributionParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -4521,7 +4993,7 @@ func NewPreviewAttributionRequestWithBody(server string, id string, params *Prev
 }
 
 // NewEntryHistoryRequest constructs an http.Request for the EntryHistory method
-func NewEntryHistoryRequest(server string, id string, params *EntryHistoryParams) (*http.Request, error) {
+func NewEntryHistoryRequest(server string, id PublicEntryID, params *EntryHistoryParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -5514,11 +5986,26 @@ func NewMyReviewsRequest(server string, params *MyReviewsParams) (*http.Request,
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
 // NewGetOwnEntryRequest constructs an http.Request for the GetOwnEntry method
-func NewGetOwnEntryRequest(server string, id string, params *GetOwnEntryParams) (*http.Request, error) {
+func NewGetOwnEntryRequest(server string, id PublicEntryID, params *GetOwnEntryParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -5609,6 +6096,21 @@ func NewGetOwnEntryRequest(server string, id string, params *GetOwnEntryParams) 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
 	}
 
 	return req, nil
@@ -6299,7 +6801,7 @@ func NewHeadGetReviewSummariesRequest(server string, params *HeadGetReviewSummar
 }
 
 // NewGetReviewRequest constructs an http.Request for the GetReview method
-func NewGetReviewRequest(server string, id string, params *GetReviewParams) (*http.Request, error) {
+func NewGetReviewRequest(server string, id PublicEntryID, params *GetReviewParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6380,11 +6882,26 @@ func NewGetReviewRequest(server string, id string, params *GetReviewParams) (*ht
 		return nil, err
 	}
 
+	if params != nil {
+
+		if params.XReviewTextEncoding != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Review-Text-Encoding", *params.XReviewTextEncoding, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Review-Text-Encoding", headerParam0)
+		}
+
+	}
+
 	return req, nil
 }
 
 // NewHeadGetReviewRequest constructs an http.Request for the HeadGetReview method
-func NewHeadGetReviewRequest(server string, id string, params *HeadGetReviewParams) (*http.Request, error) {
+func NewHeadGetReviewRequest(server string, id PublicEntryID, params *HeadGetReviewParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6469,7 +6986,7 @@ func NewHeadGetReviewRequest(server string, id string, params *HeadGetReviewPara
 }
 
 // NewReviewActionRequest calls the generic ReviewAction builder with application/json body
-func NewReviewActionRequest(server string, id string, params *ReviewActionParams, body ReviewActionJSONRequestBody) (*http.Request, error) {
+func NewReviewActionRequest(server string, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -6480,7 +6997,7 @@ func NewReviewActionRequest(server string, id string, params *ReviewActionParams
 }
 
 // NewReviewActionRequestWithBody constructs an http.Request for the ReviewAction method, with any body, and a specified content type
-func NewReviewActionRequestWithBody(server string, id string, params *ReviewActionParams, contentType string, body io.Reader) (*http.Request, error) {
+func NewReviewActionRequestWithBody(server string, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6529,7 +7046,7 @@ func NewReviewActionRequestWithBody(server string, id string, params *ReviewActi
 }
 
 // NewReplyRequest calls the generic Reply builder with application/json body
-func NewReplyRequest(server string, id string, params *ReplyParams, body ReplyJSONRequestBody) (*http.Request, error) {
+func NewReplyRequest(server string, id PublicEntryID, params *ReplyParams, body ReplyJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -6540,7 +7057,7 @@ func NewReplyRequest(server string, id string, params *ReplyParams, body ReplyJS
 }
 
 // NewReplyRequestWithBody constructs an http.Request for the Reply method, with any body, and a specified content type
-func NewReplyRequestWithBody(server string, id string, params *ReplyParams, contentType string, body io.Reader) (*http.Request, error) {
+func NewReplyRequestWithBody(server string, id PublicEntryID, params *ReplyParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6682,22 +7199,22 @@ type ClientWithResponsesInterface interface {
 	// GetAdminEntryWithResponse performs a GET /api/v1/reviews/admin/entries/{id} (the `GetAdminEntry` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetAdminEntryWithResponse(ctx context.Context, id string, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*GetAdminEntryResponse, error)
+	GetAdminEntryWithResponse(ctx context.Context, id PublicEntryID, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*GetAdminEntryResponse, error)
 
 	// PreviewAttributionWithBodyWithResponse performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	PreviewAttributionWithBodyWithResponse(ctx context.Context, id string, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error)
+	PreviewAttributionWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error)
 
 	// PreviewAttributionWithResponse performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	PreviewAttributionWithResponse(ctx context.Context, id string, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error)
+	PreviewAttributionWithResponse(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error)
 
 	// EntryHistoryWithResponse performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	EntryHistoryWithResponse(ctx context.Context, id string, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*EntryHistoryResponse, error)
+	EntryHistoryWithResponse(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*EntryHistoryResponse, error)
 
 	// AdminPresentationWithResponse performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 	//
@@ -6805,7 +7322,7 @@ type ClientWithResponsesInterface interface {
 	// GetOwnEntryWithResponse performs a GET /api/v1/reviews/me/entries/{id} (the `GetOwnEntry` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetOwnEntryWithResponse(ctx context.Context, id string, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*GetOwnEntryResponse, error)
+	GetOwnEntryWithResponse(ctx context.Context, id PublicEntryID, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*GetOwnEntryResponse, error)
 
 	// GetOwnReviewOverviewWithResponse performs a GET /api/v1/reviews/me/overview (the `GetOwnReviewOverview` operationId) request.
 	//
@@ -6889,14 +7406,14 @@ type ClientWithResponsesInterface interface {
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	GetReviewWithResponse(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*GetReviewResponse, error)
+	GetReviewWithResponse(ctx context.Context, id PublicEntryID, params *GetReviewParams, reqEditors ...RequestEditorFn) (*GetReviewResponse, error)
 
 	// HeadGetReviewWithResponse performs a HEAD /api/v1/reviews/{id} (the `HeadGetReview` operationId) request.
 	//
 	// 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	HeadGetReviewWithResponse(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*HeadGetReviewResponse, error)
+	HeadGetReviewWithResponse(ctx context.Context, id PublicEntryID, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*HeadGetReviewResponse, error)
 
 	// ReviewActionWithBodyWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 	// with any type of body and a specified content type.
@@ -6904,23 +7421,28 @@ type ClientWithResponsesInterface interface {
 	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
 	//
 	// Returns a wrapper object for the known response body format(s).
-	ReviewActionWithBodyWithResponse(ctx context.Context, id string, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error)
+	ReviewActionWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error)
 
 	// ReviewActionWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
-	ReviewActionWithResponse(ctx context.Context, id string, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error)
+	ReviewActionWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error)
 
 	// ReplyWithBodyWithResponse performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	ReplyWithBodyWithResponse(ctx context.Context, id string, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplyResponse, error)
+	ReplyWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplyResponse, error)
 
 	// ReplyWithResponse performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	ReplyWithResponse(ctx context.Context, id string, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplyResponse, error)
+	ReplyWithResponse(ctx context.Context, id PublicEntryID, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplyResponse, error)
+}
+
+// ListReviewsResponse200Headers the declared response headers of an HTTP 200 response for ListReviews
+type ListReviewsResponse200Headers struct {
+	Vary *string
 }
 
 // ListReviewsResponse429Headers the declared response headers of an HTTP 429 response for ListReviews
@@ -6933,6 +7455,8 @@ type ListReviewsResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Page
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewPage
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -6949,6 +7473,8 @@ type ListReviewsResponse struct {
 	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListReviewsResponse200Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *ListReviewsResponse429Headers
 }
@@ -6956,6 +7482,11 @@ type ListReviewsResponse struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r ListReviewsResponse) GetJSON200() *Page {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r ListReviewsResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewPage {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -8120,7 +8651,7 @@ type SaveDraftResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Result
+	JSON200 *DraftResult
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -8136,7 +8667,7 @@ type SaveDraftResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r SaveDraftResponse) GetJSON200() *Result {
+func (r SaveDraftResponse) GetJSON200() *DraftResult {
 	return r.JSON200
 }
 
@@ -8203,7 +8734,7 @@ type DeleteDraftResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Result
+	JSON200 *DraftResult
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -8219,7 +8750,7 @@ type DeleteDraftResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r DeleteDraftResponse) GetJSON200() *Result {
+func (r DeleteDraftResponse) GetJSON200() *DraftResult {
 	return r.JSON200
 }
 
@@ -8448,11 +8979,18 @@ func (r PublishDraftResponse) ContentType() string {
 	return ""
 }
 
+// MyReviewsResponse200Headers the declared response headers of an HTTP 200 response for MyReviews
+type MyReviewsResponse200Headers struct {
+	Vary *string
+}
+
 type MyReviewsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Page
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewPage
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -8465,11 +9003,18 @@ type MyReviewsResponse struct {
 	JSON409 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *MyReviewsResponse200Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r MyReviewsResponse) GetJSON200() *Page {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r MyReviewsResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewPage {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -8531,11 +9076,18 @@ func (r MyReviewsResponse) ContentType() string {
 	return ""
 }
 
+// GetOwnEntryResponse200Headers the declared response headers of an HTTP 200 response for GetOwnEntry
+type GetOwnEntryResponse200Headers struct {
+	Vary *string
+}
+
 type GetOwnEntryResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *View
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewDetail
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -8548,11 +9100,18 @@ type GetOwnEntryResponse struct {
 	JSON409 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetOwnEntryResponse200Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetOwnEntryResponse) GetJSON200() *View {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r GetOwnEntryResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewDetail {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -9375,6 +9934,11 @@ func (r HeadGetReviewSummariesResponse) ContentType() string {
 	return ""
 }
 
+// GetReviewResponse200Headers the declared response headers of an HTTP 200 response for GetReview
+type GetReviewResponse200Headers struct {
+	Vary *string
+}
+
 // GetReviewResponse429Headers the declared response headers of an HTTP 429 response for GetReview
 type GetReviewResponse429Headers struct {
 	RetryAfter int
@@ -9385,6 +9949,8 @@ type GetReviewResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *View
+	// ApplicationvndStuhelperReviewTextV1JSON200 the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+	ApplicationvndStuhelperReviewTextV1JSON200 *EncodedReviewDetail
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -9401,6 +9967,8 @@ type GetReviewResponse struct {
 	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetReviewResponse200Headers
 	// Headers429 the parsed response headers for an HTTP 429 response
 	Headers429 *GetReviewResponse429Headers
 }
@@ -9408,6 +9976,11 @@ type GetReviewResponse struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetReviewResponse) GetJSON200() *View {
 	return r.JSON200
+}
+
+// GetApplicationvndStuhelperReviewTextV1JSON200 returns the response for an HTTP 200 `application/vnd.stuhelper.review-text.v1+json` response
+func (r GetReviewResponse) GetApplicationvndStuhelperReviewTextV1JSON200() *EncodedReviewDetail {
+	return r.ApplicationvndStuhelperReviewTextV1JSON200
 }
 
 // GetJSON400 returns the response for an HTTP 400 `application/json` response
@@ -9775,7 +10348,7 @@ func (c *ClientWithResponses) BatchApproveAdminEntriesWithResponse(ctx context.C
 // GetAdminEntryWithResponse performs a GET /api/v1/reviews/admin/entries/{id} (the `GetAdminEntry` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetAdminEntryWithResponse(ctx context.Context, id string, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*GetAdminEntryResponse, error) {
+func (c *ClientWithResponses) GetAdminEntryWithResponse(ctx context.Context, id PublicEntryID, params *GetAdminEntryParams, reqEditors ...RequestEditorFn) (*GetAdminEntryResponse, error) {
 	rsp, err := c.GetAdminEntry(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -9787,7 +10360,7 @@ func (c *ClientWithResponses) GetAdminEntryWithResponse(ctx context.Context, id 
 // with any type of body and a specified content type.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) PreviewAttributionWithBodyWithResponse(ctx context.Context, id string, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error) {
+func (c *ClientWithResponses) PreviewAttributionWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error) {
 	rsp, err := c.PreviewAttributionWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -9797,7 +10370,7 @@ func (c *ClientWithResponses) PreviewAttributionWithBodyWithResponse(ctx context
 
 // PreviewAttributionWithResponse performs a POST /api/v1/reviews/admin/entries/{id}/attribution (the `PreviewAttribution` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) PreviewAttributionWithResponse(ctx context.Context, id string, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error) {
+func (c *ClientWithResponses) PreviewAttributionWithResponse(ctx context.Context, id PublicEntryID, params *PreviewAttributionParams, body PreviewAttributionJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewAttributionResponse, error) {
 	rsp, err := c.PreviewAttribution(ctx, id, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -9808,7 +10381,7 @@ func (c *ClientWithResponses) PreviewAttributionWithResponse(ctx context.Context
 // EntryHistoryWithResponse performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) EntryHistoryWithResponse(ctx context.Context, id string, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*EntryHistoryResponse, error) {
+func (c *ClientWithResponses) EntryHistoryWithResponse(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*EntryHistoryResponse, error) {
 	rsp, err := c.EntryHistory(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10024,7 +10597,7 @@ func (c *ClientWithResponses) MyReviewsWithResponse(ctx context.Context, params 
 // GetOwnEntryWithResponse performs a GET /api/v1/reviews/me/entries/{id} (the `GetOwnEntry` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetOwnEntryWithResponse(ctx context.Context, id string, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*GetOwnEntryResponse, error) {
+func (c *ClientWithResponses) GetOwnEntryWithResponse(ctx context.Context, id PublicEntryID, params *GetOwnEntryParams, reqEditors ...RequestEditorFn) (*GetOwnEntryResponse, error) {
 	rsp, err := c.GetOwnEntry(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10180,7 +10753,7 @@ func (c *ClientWithResponses) HeadGetReviewSummariesWithResponse(ctx context.Con
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetReviewWithResponse(ctx context.Context, id string, params *GetReviewParams, reqEditors ...RequestEditorFn) (*GetReviewResponse, error) {
+func (c *ClientWithResponses) GetReviewWithResponse(ctx context.Context, id PublicEntryID, params *GetReviewParams, reqEditors ...RequestEditorFn) (*GetReviewResponse, error) {
 	rsp, err := c.GetReview(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10193,7 +10766,7 @@ func (c *ClientWithResponses) GetReviewWithResponse(ctx context.Context, id stri
 // 和 GET 使用同样的会话、社区准入、读取限制与账号额度，仅返回状态和响应头。.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) HeadGetReviewWithResponse(ctx context.Context, id string, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*HeadGetReviewResponse, error) {
+func (c *ClientWithResponses) HeadGetReviewWithResponse(ctx context.Context, id PublicEntryID, params *HeadGetReviewParams, reqEditors ...RequestEditorFn) (*HeadGetReviewResponse, error) {
 	rsp, err := c.HeadGetReview(ctx, id, params, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10207,7 +10780,7 @@ func (c *ClientWithResponses) HeadGetReviewWithResponse(ctx context.Context, id 
 // New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ReviewActionWithBodyWithResponse(ctx context.Context, id string, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error) {
+func (c *ClientWithResponses) ReviewActionWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error) {
 	rsp, err := c.ReviewActionWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10219,7 +10792,7 @@ func (c *ClientWithResponses) ReviewActionWithBodyWithResponse(ctx context.Conte
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
-func (c *ClientWithResponses) ReviewActionWithResponse(ctx context.Context, id string, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error) {
+func (c *ClientWithResponses) ReviewActionWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error) {
 	rsp, err := c.ReviewAction(ctx, id, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10231,7 +10804,7 @@ func (c *ClientWithResponses) ReviewActionWithResponse(ctx context.Context, id s
 // with any type of body and a specified content type.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ReplyWithBodyWithResponse(ctx context.Context, id string, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplyResponse, error) {
+func (c *ClientWithResponses) ReplyWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *ReplyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplyResponse, error) {
 	rsp, err := c.ReplyWithBody(ctx, id, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10241,7 +10814,7 @@ func (c *ClientWithResponses) ReplyWithBodyWithResponse(ctx context.Context, id 
 
 // ReplyWithResponse performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ReplyWithResponse(ctx context.Context, id string, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplyResponse, error) {
+func (c *ClientWithResponses) ReplyWithResponse(ctx context.Context, id PublicEntryID, params *ReplyParams, body ReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplyResponse, error) {
 	rsp, err := c.Reply(ctx, id, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -10263,12 +10836,19 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest Page
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -10324,6 +10904,16 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 	}
 
 	switch {
+	case rsp.StatusCode == 200:
+		var headers ListReviewsResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	case rsp.StatusCode == 429:
 		var headers ListReviewsResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
@@ -11239,7 +11829,7 @@ func ParseSaveDraftResponse(rsp *http.Response) (*SaveDraftResponse, error) {
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Result
+		var dest DraftResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -11307,7 +11897,7 @@ func ParseDeleteDraftResponse(rsp *http.Response) (*DeleteDraftResponse, error) 
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Result
+		var dest DraftResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -11510,12 +12100,19 @@ func ParseMyReviewsResponse(rsp *http.Response) (*MyReviewsResponse, error) {
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest Page
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -11559,6 +12156,19 @@ func ParseMyReviewsResponse(rsp *http.Response) (*MyReviewsResponse, error) {
 		}
 		response.JSON503 = &dest
 
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers MyReviewsResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil
@@ -11578,12 +12188,19 @@ func ParseGetOwnEntryResponse(rsp *http.Response) (*GetOwnEntryResponse, error) 
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest View
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -11627,6 +12244,19 @@ func ParseGetOwnEntryResponse(rsp *http.Response) (*GetOwnEntryResponse, error) 
 		}
 		response.JSON503 = &dest
 
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetOwnEntryResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	}
 
 	return response, nil
@@ -12271,12 +12901,19 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 	}
 
 	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+	case rsp.Header.Get("Content-Type") == "application/json" && rsp.StatusCode == 200:
 		var dest View
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case rsp.Header.Get("Content-Type") == "application/vnd.stuhelper.review-text.v1+json" && rsp.StatusCode == 200:
+		var dest EncodedReviewDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationvndStuhelperReviewTextV1JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest Error
@@ -12332,6 +12969,16 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 	}
 
 	switch {
+	case rsp.StatusCode == 200:
+		var headers GetReviewResponse200Headers
+		if values := rsp.Header.Values("Vary"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Vary", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Vary = &value
+		}
+		response.Headers200 = &headers
 	case rsp.StatusCode == 429:
 		var headers GetReviewResponse429Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {

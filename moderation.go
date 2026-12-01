@@ -246,6 +246,26 @@ func (s *Service) Apply(ctx context.Context, p Principal, d Decision) (Result, e
 }
 
 func (s *Service) BatchApprove(ctx context.Context, p Principal, key string, req AdminBatchApproveRequest) (AdminBatchApproveResponse, error) {
+	return s.batchApprove(ctx, p, key, req, false)
+}
+
+// BatchApprovePublic accepts public evaluation and reply IDs for Admin HTTP.
+func (s *Service) BatchApprovePublic(ctx context.Context, p Principal, key string, req AdminBatchApproveRequest) (AdminBatchApproveResponse, error) {
+	out, err := s.batchApprove(ctx, p, key, req, true)
+	if err != nil {
+		return out, err
+	}
+	if len(out.Items) != len(req.Items) {
+		return AdminBatchApproveResponse{}, ErrUnavailable
+	}
+	out.Items = slices.Clone(out.Items)
+	for i := range out.Items {
+		out.Items[i].ObjectID = req.Items[i].ObjectID
+	}
+	return out, nil
+}
+
+func (s *Service) batchApprove(ctx context.Context, p Principal, key string, req AdminBatchApproveRequest, public bool) (AdminBatchApproveResponse, error) {
 	out := AdminBatchApproveResponse{Items: []AdminBatchItemResult{}}
 	if p.Subject == "" {
 		return out, ErrForbidden
@@ -253,9 +273,13 @@ func (s *Service) BatchApprove(ctx context.Context, p Principal, key string, req
 	if !ValidIdempotencyKey(key) || !validID(req.SchoolID) || strings.TrimSpace(req.Reason) == "" || !textOK(req.Reason, 2000) || len(req.Items) < 1 || len(req.Items) > 20 {
 		return out, ErrInput
 	}
+	validObjectID := validID
+	if public {
+		validObjectID = ValidPublicID
+	}
 	seen := make(map[string]bool, len(req.Items))
 	for _, item := range req.Items {
-		if !validID(item.ObjectID) || item.Revision < 1 || seen[item.ObjectID] {
+		if !validObjectID(item.ObjectID) || item.Revision < 1 || seen[item.ObjectID] {
 			return out, ErrInput
 		}
 		seen[item.ObjectID] = true
@@ -266,24 +290,58 @@ func (s *Service) BatchApprove(ctx context.Context, p Principal, key string, req
 	}
 	rk := hash([]string{p.Subject, "batch_approve", req.SchoolID, key})
 	h := hash(req)
+	if public {
+		// Hash the submitted identifiers so an unassigned code stays not_found
+		// on replay even if a later write happens to allocate it.
+		h = hash([]any{"public_entry_ids", req})
+	}
 	err = s.Repo.Transaction(ctx, func(t Transaction) error {
 		if e := t.Lock(rk); e != nil {
 			return e
 		}
 		now := s.now()
 		oldReplay, e := t.Replay(rk)
-		if e == nil && now.Before(oldReplay.Until) {
-			if oldReplay.Digest != h || oldReplay.Batch == nil {
+		if e != nil && !errors.Is(e, ErrNotFound) {
+			return e
+		}
+		hasReplay := e == nil && now.Before(oldReplay.Until)
+		if hasReplay && oldReplay.Digest == h {
+			if oldReplay.Batch == nil {
 				return ErrConflict
 			}
 			out = *oldReplay.Batch
 			return nil
 		}
-		if e != nil && !errors.Is(e, ErrNotFound) {
-			return e
+		items := req.Items
+		if public {
+			publicIDs := make([]string, len(items))
+			for i, item := range items {
+				publicIDs[i] = item.ObjectID
+			}
+			keys, err := t.EntryKeysByPublicIDs(publicIDs)
+			if err != nil {
+				return err
+			}
+			items = slices.Clone(items)
+			for i, id := range publicIDs {
+				items[i].ObjectID = keys[id]
+			}
 		}
-		roots := make([]string, 0, len(req.Items))
-		for _, item := range req.Items {
+		if hasReplay {
+			// Receipts from before cutover use the internal item IDs.
+			legacy := req
+			legacy.Items = items
+			if !public || oldReplay.Digest != hash(legacy) || oldReplay.Batch == nil {
+				return ErrConflict
+			}
+			out = *oldReplay.Batch
+			return nil
+		}
+		roots := make([]string, 0, len(items))
+		for _, item := range items {
+			if item.ObjectID == "" {
+				continue
+			}
 			entry, err := t.Entry(item.ObjectID)
 			if err == nil {
 				roots = append(roots, entry.RootID)
@@ -298,9 +356,13 @@ func (s *Service) BatchApprove(ctx context.Context, p Principal, key string, req
 				return err
 			}
 		}
-		approved := make([]Entry, 0, len(req.Items))
-		results := make([]AdminBatchItemResult, 0, len(req.Items))
-		for _, item := range req.Items {
+		approved := make([]Entry, 0, len(items))
+		results := make([]AdminBatchItemResult, 0, len(items))
+		for _, item := range items {
+			if item.ObjectID == "" {
+				results = append(results, AdminBatchItemResult{Status: "not_found"})
+				continue
+			}
 			entry, err := t.Entry(item.ObjectID)
 			if errors.Is(err, ErrNotFound) {
 				results = append(results, AdminBatchItemResult{ObjectID: item.ObjectID, Status: "not_found"})

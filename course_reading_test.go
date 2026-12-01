@@ -17,6 +17,7 @@ func TestCourseReadingGatesAllPublicationPaths(t *testing.T) {
 	ctx := t.Context()
 	content := input("course", "autumn", 4)
 	existing := create(t, f, "existing", content)
+	existingID := publicEntryID(t, f.service, existing.ID)
 	withdrawn, err := f.service.Action(ctx, student, existing.ID, "withdraw-for-faq",
 		r.Action{Action: "withdraw", Revision: existing.Revision})
 	if err != nil {
@@ -64,7 +65,7 @@ func TestCourseReadingGatesAllPublicationPaths(t *testing.T) {
 		send("/api/v1/reviews", "faq-create", content, expectCreate)
 		send("/api/v1/reviews/me/drafts/"+draft.ID+"/publish", "faq-publish",
 			r.PublishDraft{Revision: draft.Revision, Input: content}, expectUpdate)
-		send("/api/v1/reviews/"+existing.ID+"/actions", "faq-republish",
+		send("/api/v1/reviews/"+existingID+"/actions", "faq-republish",
 			r.Action{Action: "republish", Revision: withdrawn.Revision, Input: &content}, expectUpdate)
 	}
 	submit(http.StatusConflict, http.StatusConflict)
@@ -88,6 +89,7 @@ func TestCommunityReadQuotaUsesTheAuthenticatedAccount(t *testing.T) {
 	f := fixture(t)
 	ctx := t.Context()
 	entry := create(t, f, "quota-review", input("course", "autumn", 4))
+	entryID := publicEntryID(t, f.service, entry.ID)
 	remaining := map[string]int{student.Subject: 1, "reader": 1}
 	handler := httpapi.Handler{
 		Service: f.service,
@@ -114,11 +116,11 @@ func TestCommunityReadQuotaUsesTheAuthenticatedAccount(t *testing.T) {
 		}
 	}
 	send("", "/api/v1/reviews", http.StatusUnauthorized)
-	send(student.Subject, "/api/v1/reviews/"+entry.ID, http.StatusOK)
+	send(student.Subject, "/api/v1/reviews/"+entryID, http.StatusOK)
 	send(student.Subject, "/api/v1/reviews?limit=1", http.StatusTooManyRequests)
 	send(student.Subject, "/api/v1/reviews/statistics", http.StatusTooManyRequests)
 	send(student.Subject, "/api/v1/reviews/summaries", http.StatusTooManyRequests)
-	send("reader", "/api/v1/reviews/"+entry.ID, http.StatusOK)
+	send("reader", "/api/v1/reviews/"+entryID, http.StatusOK)
 	if _, counted := remaining[""]; counted {
 		t.Fatal("anonymous traffic consumed the account quota")
 	}

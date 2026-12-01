@@ -49,6 +49,15 @@ specifications:
   - docs/spec/ui-data.md
 # 规格场景对应的 Go 测试。scripts/check-module.mjs 核对每个函数引用。
 scenario_tests:
+  ACAD-45:
+    - public_ids_http_test.go#TestReviewHTTPPublicIDs
+    - public_admin_draft_ids_test.go#TestHTTPAdminAndDraftsUseReviewPublicIDs
+  ACAD-46:
+    - public_ids_test.go#TestReviewPublicIDCollisionAndConcurrentReplay
+  ACAD-47:
+    - public_ids_test.go#TestReviewPublicIDMigrationPreservesLegacyReferences
+  ACAD-48:
+    - moderation_queue_test.go#TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove
   REVREAD-01:
     - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
   REVREAD-02:
@@ -61,6 +70,9 @@ scenario_tests:
     - reading_access_test.go#TestReadingExpiryAndRetention
   REVREAD-07:
     - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
+  REVIEWENC-01:
+    - text_encoding_test.go#TestCommunityReviewTextEncodingHTTP
+    - contract_test.go#TestOpenAPISchemasHTTPContractAndDecisionParity
   REVIEWFAQ-01:
     - course_reading_test.go#TestCourseReadingGatesAllPublicationPaths
   REVIEWFAQ-04:
