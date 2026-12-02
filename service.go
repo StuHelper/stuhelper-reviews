@@ -948,22 +948,15 @@ func (s *Service) statsPage(ctx context.Context, kind, target string, from, unti
 	if !slices.Contains([]string{"course", "teacher"}, kind) || !validID(target) || from != nil && until != nil && !from.Before(*until) {
 		return out, ErrInput
 	}
-	ids, err := s.equivalentIDs(ctx, kind, target)
-	if err != nil {
-		return out, err
-	}
-	var rows []Aggregate
-	err = s.Repo.Transaction(ctx, func(t Transaction) error {
-		var e error
-		rows, e = t.Aggregates(kind, ids, school, from, until, s.now())
-		return e
+	catalog, _ := s.Catalog.(SummaryCatalog)
+	rows, err := s.readSummaryRows(ctx, catalog, SummaryQuery{
+		Kind: kind, SchoolID: school, Targets: []string{target}, From: from, Until: until, Now: s.now(),
 	})
 	if err != nil {
 		return out, err
 	}
-	rows, err = s.canonicalAggregates(ctx, rows)
-	if err != nil {
-		return out, err
+	if len(rows) > 1000 {
+		return out, ErrUnavailable
 	}
 	var sums [5]float64
 	var samples, courses [5]int
@@ -971,20 +964,20 @@ func (s *Service) statsPage(ctx context.Context, kind, target string, from, unti
 		if row.CourseID > after && len(out.Courses) <= limit {
 			item := CourseStatistic{CourseID: row.CourseID}
 			for i := range 5 {
-				item.Dimensions[i].Samples = row.Counts[i]
+				item.Dimensions[i].Samples = int(row.Counts[i])
 				if row.Counts[i] > 0 {
 					item.Dimensions[i].Courses = 1
 				}
-				if row.Counts[i] >= s.Config.MinSamples && row.Counts[i] > 0 {
-					item.Dimensions[i].setMean(row.Sums[i] / float64(row.Counts[i]))
+				if row.Counts[i] >= int64(s.Config.MinSamples) {
+					item.Dimensions[i].setMean(float64(row.Sums[i]) / float64(row.Counts[i]))
 				}
 			}
 			out.Courses = append(out.Courses, item)
 		}
 		for i := range 5 {
 			if row.Counts[i] > 0 {
-				sums[i] += row.Sums[i] / float64(row.Counts[i])
-				samples[i] += row.Counts[i]
+				sums[i] += float64(row.Sums[i]) / float64(row.Counts[i])
+				samples[i] += int(row.Counts[i])
 				courses[i]++
 			}
 		}

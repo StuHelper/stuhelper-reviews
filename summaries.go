@@ -96,8 +96,11 @@ type SummaryCatalog interface {
 	SummaryTargets(context.Context, string, []string) (map[string]SummaryReference, error)
 	SummaryAliases(context.Context, string, string) (map[string]string, error)
 }
+type SummaryReferenceIDs struct{ Course, Term string }
+
 type SummaryTransaction interface {
 	SummaryAggregates(SummaryQuery) ([]SummaryAggregate, error)
+	SummaryReferenceIDs(SummaryQuery) ([]SummaryReferenceIDs, error)
 	OwnReviewOverview(string, time.Time) (OwnOverview, error)
 	PendingReviewCourses(string, []PendingCourse, map[string]string, map[string]string, time.Time) (PendingCourses, error)
 }
@@ -107,17 +110,11 @@ type SummaryQuery struct {
 	Targets, ExpandedTargets                  []string
 	Charts                                    bool
 	Now                                       time.Time
+	From, Until                               *time.Time
 	CourseAliases, TargetAliases, TermAliases map[string]string
 }
 
 func validSummaryKind(kind string) bool { return kind == "course" || kind == "teacher" }
-func canonicalSummaryID(aliases map[string]string, id string) string {
-	if canonical := aliases[id]; canonical != "" {
-		return canonical
-	}
-	return id
-}
-
 func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, ids []string, charts bool) (ReviewSummaries, error) {
 	out := ReviewSummaries{Items: []ReviewSummary{}, Policy: s.Config.Recommendations, GeneratedAt: s.now()}
 	school, err := s.contentScope(ctx, p, "")
@@ -210,16 +207,27 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 		return nil, ErrUnavailable
 	}
 	query := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, Charts: charts, Now: s.now()}
-	targeted := len(targets) > 0
+	rows, err := s.readSummaryRows(ctx, port, query)
+	if err != nil {
+		return nil, err
+	}
+	return s.foldSummaries(ctx, port, kind, school, rows, charts)
+}
+
+func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, query SummaryQuery) ([]SummaryAggregate, error) {
+	kind, school, targets := query.Kind, query.SchoolID, query.Targets
 	var err error
-	if targeted {
-		query.TargetAliases, err = s.requestedAliases(ctx, port, school, kind, targets)
+	if len(targets) > 0 {
+		query.TargetAliases, err = s.summaryTargetAliases(ctx, port, school, kind, targets)
 		if err != nil {
 			return nil, err
 		}
 		query.ExpandedTargets = append(slices.Clone(targets), slices.Collect(maps.Keys(query.TargetAliases))...)
 		if kind == "course" {
 			query.CourseAliases = query.TargetAliases
+		}
+		if err := s.resolveSummaryReferences(ctx, port, &query); err != nil {
+			return nil, err
 		}
 	} else {
 		query.CourseAliases, err = s.catalogSummaryAliases(ctx, port, school, "course")
@@ -233,7 +241,7 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 				return nil, err
 			}
 		}
-		if charts {
+		if query.Charts {
 			query.TermAliases, err = s.catalogSummaryAliases(ctx, port, school, "term")
 			if err != nil {
 				return nil, err
@@ -250,23 +258,10 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 		rows, err = reader.SummaryAggregates(query)
 		return err
 	})
-	if err != nil {
-		return nil, err
-	}
-	if targeted && kind == "teacher" {
-		if err = s.canonicalizeSummaryRows(ctx, port, school, "course", rows); err != nil {
-			return nil, err
-		}
-	}
-	if targeted && charts {
-		if err = s.canonicalizeSummaryRows(ctx, port, school, "term", rows); err != nil {
-			return nil, err
-		}
-	}
-	return s.foldSummaries(ctx, port, kind, school, rows, charts, targeted && kind == "teacher")
+	return rows, err
 }
 
-func (s *Service) requestedAliases(ctx context.Context, port SummaryCatalog, school, kind string, targets []string) (map[string]string, error) {
+func (s *Service) summaryTargetAliases(ctx context.Context, port SummaryCatalog, school, kind string, targets []string) (map[string]string, error) {
 	out := map[string]string{}
 	if batch, ok := s.Catalog.(interface {
 		SummaryTargetAliases(context.Context, string, string, []string) (map[string][]string, error)
@@ -314,7 +309,10 @@ func (s *Service) requestedAliases(ctx context.Context, port SummaryCatalog, sch
 		}
 		return out, nil
 	}
-	// Older adapters expose only the school alias map. Keep just this request's targets.
+	if port == nil {
+		return out, nil
+	}
+	// Keep only aliases that belong to the requested targets.
 	aliases, err := s.catalogSummaryAliases(ctx, port, school, kind)
 	if err != nil {
 		return nil, err
@@ -327,25 +325,56 @@ func (s *Service) requestedAliases(ctx context.Context, port SummaryCatalog, sch
 	return out, nil
 }
 
-// Resolve course and term IDs only after the repository has filtered and
-// aggregated the requested targets. Historical IDs absent from catalog stay distinct.
-func (s *Service) canonicalizeSummaryRows(ctx context.Context, port SummaryCatalog, school, kind string, rows []SummaryAggregate) error {
-	ids := make([]string, 0, len(rows))
-	for _, row := range rows {
-		id := row.CourseID
-		if kind == "term" {
-			id = row.TermID
+func (s *Service) resolveSummaryReferences(ctx context.Context, port SummaryCatalog, q *SummaryQuery) error {
+	if q.Kind != "teacher" && !q.Charts {
+		return nil
+	}
+	var refs []SummaryReferenceIDs
+	err := s.Repo.Transaction(ctx, func(tx Transaction) error {
+		reader, ok := tx.(SummaryTransaction)
+		if !ok {
+			return ErrUnavailable
 		}
-		if id != "" {
-			ids = append(ids, id)
+		var err error
+		refs, err = reader.SummaryReferenceIDs(*q)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	courses, terms := map[string]bool{}, map[string]bool{}
+	for _, ref := range refs {
+		if ref.Course != "" {
+			courses[ref.Course] = true
+		}
+		if ref.Term != "" {
+			terms[ref.Term] = true
 		}
 	}
-	slices.Sort(ids)
+	if port != nil {
+		if q.Kind == "teacher" {
+			if q.CourseAliases, err = s.scopedSummaryAliases(ctx, port, q.SchoolID, "course", courses); err != nil {
+				return err
+			}
+		}
+		q.TermAliases, err = s.scopedSummaryAliases(ctx, port, q.SchoolID, "term", terms)
+		return err
+	}
+	if catalog, ok := s.Catalog.(ReferenceCatalog); ok && len(courses) > 0 {
+		ids := slices.Sorted(maps.Keys(courses))
+		q.CourseAliases, err = s.catalogCanonicalCourses(ctx, catalog, ids)
+	}
+	return err
+}
+
+// Unknown historical references retain their original keys. Only send the
+// distinct, already scoped course and term IDs to the catalog.
+func (s *Service) scopedSummaryAliases(ctx context.Context, port SummaryCatalog, school, kind string, ids map[string]bool) (map[string]string, error) {
 	aliases := map[string]string{}
-	for batch := range slices.Chunk(slices.Compact(ids), 100) {
+	for batch := range slices.Chunk(slices.Sorted(maps.Keys(ids)), 100) {
 		refs, err := s.catalogSummaryTargets(ctx, port, kind, batch)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, id := range batch {
 			ref, ok := refs[id]
@@ -353,36 +382,19 @@ func (s *Service) canonicalizeSummaryRows(ctx context.Context, port SummaryCatal
 				continue
 			}
 			if ref.ID != id || ref.Kind != kind || ref.SchoolID != school || ref.CanonicalID != "" && !validID(ref.CanonicalID) {
-				return ErrUnavailable
+				return nil, ErrUnavailable
 			}
-			aliases[id] = ref.CanonicalID
+			if ref.CanonicalID != "" && ref.CanonicalID != id {
+				aliases[id] = ref.CanonicalID
+			}
 		}
 	}
-	for i := range rows {
-		if kind == "term" {
-			rows[i].TermID = canonicalSummaryID(aliases, rows[i].TermID)
-		} else {
-			rows[i].CourseID = canonicalSummaryID(aliases, rows[i].CourseID)
-		}
-	}
-	return nil
+	return aliases, nil
 }
 
 type summaryAccumulator struct {
 	courses map[string]SummaryAggregate
 	terms   map[string]map[string]SummaryAggregate
-}
-
-func addSummary(a, b SummaryAggregate) SummaryAggregate {
-	a.ReviewCount += b.ReviewCount
-	for dimension := range 5 {
-		a.Sums[dimension] += b.Sums[dimension]
-		a.Counts[dimension] += b.Counts[dimension]
-		for level := range 5 {
-			a.Histogram[dimension][level] += b.Histogram[dimension][level]
-		}
-	}
-	return a
 }
 
 func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bool) ReviewSummary {
@@ -431,8 +443,8 @@ func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bo
 	return out
 }
 
-func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kind, school string, rows []SummaryAggregate, charts, mergeCourses bool) ([]ReviewSummary, error) {
-	if !charts && !mergeCourses {
+func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kind, school string, rows []SummaryAggregate, charts bool) ([]ReviewSummary, error) {
+	if !charts {
 		// Repository groups by canonical target/course with an empty term, so
 		// each row is one course's complete aggregate. Group contiguous targets
 		// without allocating per-target maps or unused chart distributions.
@@ -458,13 +470,14 @@ func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kin
 			group = &summaryAccumulator{courses: map[string]SummaryAggregate{}, terms: map[string]map[string]SummaryAggregate{}}
 			grouped[row.TargetID] = group
 		}
-		group.courses[row.CourseID] = addSummary(group.courses[row.CourseID], row)
-		if charts {
+		if row.TermID == "" {
+			group.courses[row.CourseID] = row
+		} else {
 			if group.terms[row.TermID] == nil {
 				group.terms[row.TermID] = map[string]SummaryAggregate{}
 				termIDs = append(termIDs, row.TermID)
 			}
-			group.terms[row.TermID][row.CourseID] = addSummary(group.terms[row.TermID][row.CourseID], row)
+			group.terms[row.TermID][row.CourseID] = row
 		}
 	}
 	termNames := map[string]SummaryReference{}
@@ -482,27 +495,23 @@ func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kin
 	}
 	out := make([]ReviewSummary, 0, len(grouped))
 	for id, group := range grouped {
-		summary := s.summarizeCourses(maps.Values(group.courses), charts)
+		summary := s.summarizeCourses(maps.Values(group.courses), true)
 		summary.TargetID, summary.Kind = id, kind
-		if !charts {
-			summary.Distribution = nil
-		} else {
-			summary.Terms = []TermSummary{}
-			for termID, courses := range group.terms {
-				v := s.summarizeCourses(maps.Values(courses), false)
-				name := ""
-				if term := termNames[termID]; term.Kind == "term" && term.SchoolID == school {
-					name = term.Name
-				}
-				summary.Terms = append(summary.Terms, TermSummary{TermOrderKey: termNames[termID].TermOrderKey, TermID: termID, TermName: name, ReviewCount: v.ReviewCount, Dimensions: v.Dimensions, Recommendation: v.Recommendation})
+		summary.Terms = []TermSummary{}
+		for termID, courses := range group.terms {
+			v := s.summarizeCourses(maps.Values(courses), false)
+			name := ""
+			if term := termNames[termID]; term.Kind == "term" && term.SchoolID == school {
+				name = term.Name
 			}
-			slices.SortFunc(summary.Terms, func(a, b TermSummary) int {
-				if a.TermOrderKey != b.TermOrderKey {
-					return b.TermOrderKey - a.TermOrderKey
-				}
-				return strings.Compare(a.TermID, b.TermID)
-			})
+			summary.Terms = append(summary.Terms, TermSummary{TermOrderKey: termNames[termID].TermOrderKey, TermID: termID, TermName: name, ReviewCount: v.ReviewCount, Dimensions: v.Dimensions, Recommendation: v.Recommendation})
 		}
+		slices.SortFunc(summary.Terms, func(a, b TermSummary) int {
+			if a.TermOrderKey != b.TermOrderKey {
+				return b.TermOrderKey - a.TermOrderKey
+			}
+			return strings.Compare(a.TermID, b.TermID)
+		})
 		out = append(out, summary)
 	}
 	slices.SortFunc(out, func(a, b ReviewSummary) int { return strings.Compare(a.TargetID, b.TargetID) })

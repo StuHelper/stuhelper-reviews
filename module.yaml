@@ -51,6 +51,8 @@ specifications:
 scenario_tests:
   ACAD-07:
     - audit_interactions_test.go#TestConcurrentVoteAndReplyUseSameDiscussionLockOrder
+  ACAD-42:
+    - summary_samples_test.go#TestLatestRatingSampleUsesCanonicalCourseAndTeacherAttribution
   ACAD-45:
     - public_ids_http_test.go#TestReviewHTTPPublicIDs
     - public_admin_draft_ids_test.go#TestHTTPAdminAndDraftsUseReviewPublicIDs

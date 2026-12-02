@@ -72,7 +72,7 @@ func TestUISummariesVisibleSamplesTermsTeacherWeightsAndAliases(t *testing.T) {
 	f, port := uiReviewFixture(t)
 	ctx := context.Background()
 	for i := 0; i < 3; i++ {
-		create(t, f, fmt.Sprintf("a-%d", i), input("a-course", "autumn", 5))
+		createAs(t, f, r.Principal{Subject: fmt.Sprintf("author-%d", i)}, "high", input("a-course", "autumn", 5))
 	}
 	low := create(t, f, "b-one", input("b-course", "spring", 1))
 	port.aliases["teacher"] = map[string]string{"teacher-b": "teacher-a", "teacher-c": "teacher-a"}
@@ -126,13 +126,13 @@ func TestUISummaryPolicyBoundariesAndCurrentAuthorization(t *testing.T) {
 	f, port := uiReviewFixture(t)
 	ctx := context.Background()
 	create(t, f, "one", input("course", "autumn", 5))
-	create(t, f, "two", input("course", "autumn", 4))
+	createAs(t, f, r.Principal{Subject: "student-two"}, "two", input("course", "autumn", 4))
 	got, err := f.service.ReadSummaries(ctx, student, "course", []string{"course"}, true)
 	if err != nil || got.Items[0].Recommendation != "unrated" || got.Items[0].Dimensions[0].Level != 0 || got.Items[0].Distribution[0].Weights != [5]int{} {
 		t.Fatal("small sample graded", got, err)
 	}
-	create(t, f, "three", input("course", "autumn", 4))
-	create(t, f, "four", input("course", "autumn", 5))
+	createAs(t, f, r.Principal{Subject: "student-three"}, "three", input("course", "autumn", 4))
+	createAs(t, f, r.Principal{Subject: "student-four"}, "four", input("course", "autumn", 5))
 	got, err = f.service.ReadSummaries(ctx, student, "course", []string{"course"}, false)
 	if err != nil || got.Items[0].Recommendation != "strongly_recommended" {
 		t.Fatal("4.5 threshold", got, err)
@@ -500,7 +500,12 @@ func TestTeacherSummaryBindsOnlyRequestedAliases(t *testing.T) {
 		if charts && (len(result.Items[0].Terms) != 1 || result.Items[0].Terms[0].TermID != "autumn") {
 			t.Fatal(result)
 		}
-		if len(rec.seen.TargetAliases) != 1 || len(rec.seen.CourseAliases) != 0 || len(rec.seen.TermAliases) != 0 {
+		wantTermAliases := 0
+		if charts {
+			wantTermAliases = 1
+		}
+		if len(rec.seen.TargetAliases) != 1 || !reflect.DeepEqual(rec.seen.CourseAliases, map[string]string{"old-course": "new-course"}) ||
+			len(rec.seen.TermAliases) != wantTermAliases {
 			t.Error("bound unrelated alias dictionaries to targeted SQL")
 		}
 	}

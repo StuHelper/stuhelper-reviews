@@ -8,6 +8,48 @@ import (
 	r "github.com/StuHelper/stuhelper-reviews"
 )
 
+// SummaryReferenceIDs returns only distinct identifiers. The service resolves
+// them with Catalog before SQL chooses one sample per canonical attribution.
+func (t *transaction) SummaryReferenceIDs(q r.SummaryQuery) ([]r.SummaryReferenceIDs, error) {
+	course, term := "''::text", "''::text"
+	if q.Kind == "teacher" {
+		course = "e.target_id"
+	}
+	if q.Charts {
+		term = "e.term_id"
+	}
+	predicate, args := summaryScope(q)
+	rows, err := t.tx.QueryContext(t.ctx, "SELECT DISTINCT "+course+","+term+" FROM reviews.entries e"+predicate+" LIMIT 10001", args...)
+	if err != nil {
+		return nil, safe(err)
+	}
+	defer rows.Close()
+	out := []r.SummaryReferenceIDs{}
+	for rows.Next() {
+		var refs r.SummaryReferenceIDs
+		if err = rows.Scan(&refs.Course, &refs.Term); err != nil {
+			return nil, safe(err)
+		}
+		if len(out) == 10000 {
+			return nil, r.ErrUnavailable
+		}
+		out = append(out, refs)
+	}
+	return out, safe(rows.Err())
+}
+
+func summaryScope(q r.SummaryQuery) (string, []any) {
+	target := `e.target_id=ANY($2::text[])`
+	if q.Kind == "teacher" {
+		target = `e.data->'teacher_ids' ?| $2::text[]`
+	}
+	return ` WHERE e.school_id=$1 AND e.kind='course' AND e.id=e.root_id AND e.state='published'
+ AND (e.expires_at IS NULL OR e.expires_at>$3)
+ AND ($4::timestamptz IS NULL OR e.first_published_at >= $4)
+ AND ($5::timestamptz IS NULL OR e.first_published_at < $5)
+ AND ($2::text[] IS NULL OR ` + target + `)`, []any{q.SchoolID, q.ExpandedTargets, q.Now, q.From, q.Until}
+}
+
 func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate, error) {
 	courseAliases, err := json.Marshal(q.CourseAliases)
 	if err != nil {
@@ -21,51 +63,37 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
 	if err != nil {
 		return nil, r.ErrInput
 	}
-	// Reference maps came from catalog's public port. This SQL never reads a
-	// catalog table. DISTINCT removes alias/canonical duplicates per attribution.
-	target := `COALESCE($5::jsonb->>e.target_id,e.target_id)`
-	join := ""
-	if q.Kind == "teacher" {
-		target = "teachers.id"
-		join = ` CROSS JOIN LATERAL (SELECT DISTINCT COALESCE($6::jsonb->>value,value) AS id FROM jsonb_array_elements_text(e.data->'teacher_ids')) teachers`
-	}
-	term := `''::text`
-	if q.Charts {
-		term = `COALESCE($7::jsonb->>e.term_id,e.term_id)`
-	}
 	columns := []string{"target", "course", "term", "count(*)"}
 	for dimension := range 5 {
 		v := fmt.Sprintf("(ratings->>%d)::integer", dimension)
-		columns = append(columns, "COALESCE(sum("+v+"),0)", "count(*) FILTER(WHERE "+v+">0)")
-		for level := 1; level <= 5; level++ {
-			if q.Charts {
-				columns = append(columns, fmt.Sprintf("count(*) FILTER(WHERE %s=%d)", v, level))
+		columns = append(columns, "COALESCE(sum("+v+") FILTER(WHERE sample=1),0)", "count(*) FILTER(WHERE sample=1 AND "+v+">0)")
+		if q.Charts {
+			for level := 1; level <= 5; level++ {
+				columns = append(columns, fmt.Sprintf("count(*) FILTER(WHERE sample=1 AND %s=%d)", v, level))
 			}
 		}
 	}
-	// Bind all maps even when a branch does not need them, keeping typed
-	// parameters valid with both pgx's simple and extended protocols.
-	args := []any{q.SchoolID, q.Targets, q.Charts, q.Now, string(courseAliases), string(targetAliases), string(termAliases)}
-	filter := ` AND ($2::text[] IS NULL OR ` + target + `=ANY($2))`
-	if len(q.Targets) > 0 {
-		expanded := q.ExpandedTargets
-		if len(expanded) == 0 {
-			expanded = q.Targets
-		}
-		args = append(args, expanded)
-		if q.Kind == "teacher" {
-			filter = ` AND e.data->'teacher_ids' ?| $8::text[] AND teachers.id=ANY($2::text[])`
-		} else {
-			filter = ` AND e.target_id=ANY($8::text[]) AND ` + target + `=ANY($2::text[])`
-		}
+	predicate, args := summaryScope(q)
+	args = append(args, string(courseAliases), string(targetAliases), string(termAliases), q.Targets, q.Charts)
+	attribution := `SELECT source.course AS target`
+	if q.Kind == "teacher" {
+		// Equivalent teacher IDs in an old row describe a single attribution.
+		attribution = `SELECT DISTINCT COALESCE(refs.teacher->>id,id) AS target
+ FROM jsonb_array_elements_text(source.teacher_ids) AS ids(id)`
 	}
-	query := `WITH reference_maps AS (SELECT $5::jsonb AS course,$6::jsonb AS teacher,$7::jsonb AS term), source AS (
- SELECT ` + target + ` AS target,COALESCE($5::jsonb->>e.target_id,e.target_id) AS course,` + term + ` AS term,
- e.data->'input'->'ratings' AS ratings
- FROM reviews.entries e` + join + `
- WHERE e.school_id=$1 AND e.kind='course' AND e.id=e.root_id AND e.state='published'
- AND (e.expires_at IS NULL OR e.expires_at>$4)` + filter + ` AND $3::boolean IN (true,false)
- ) SELECT ` + strings.Join(columns, ",") + ` FROM source GROUP BY target,course,term ORDER BY target,course,term LIMIT 100001`
+	query := `WITH refs AS (SELECT $6::jsonb AS course,$7::jsonb AS teacher,$8::jsonb AS term), source AS (
+ SELECT e.id,e.owner,e.first_published_at,e.created_at,e.data->'teacher_ids' AS teacher_ids,
+ COALESCE(refs.course->>e.target_id, NULLIF(e.data->>'activity_target_id',''), e.target_id) AS course,
+ COALESCE(refs.term->>e.term_id,e.term_id) AS term, e.data->'input'->'ratings' AS ratings
+ FROM reviews.entries e CROSS JOIN refs` + predicate + `
+ ), ranked AS (
+ SELECT attribution.target,source.course,period.term,source.ratings,
+ row_number() OVER (PARTITION BY attribution.target,source.course,period.term,source.owner
+ ORDER BY source.first_published_at DESC NULLS LAST,source.created_at DESC,source.id COLLATE "C" DESC) AS sample
+ FROM source CROSS JOIN refs CROSS JOIN LATERAL (` + attribution + `) attribution
+ CROSS JOIN LATERAL (SELECT ''::text AS term UNION ALL SELECT source.term WHERE $10::boolean AND source.term<>'') period
+ WHERE $9::text[] IS NULL OR attribution.target=ANY($9)
+ ) SELECT ` + strings.Join(columns, ",") + ` FROM ranked GROUP BY target,course,term ORDER BY target,course,term LIMIT 100001`
 	rows, err := t.tx.QueryContext(t.ctx, query, args...)
 	if err != nil {
 		return nil, safe(err)
