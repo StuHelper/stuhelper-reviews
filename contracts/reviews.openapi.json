@@ -4344,7 +4344,7 @@
     "/api/v1/reviews/courses/{course_id}/teacher-notes": {
       "get": {
         "operationId": "listCourseTeacherNotes",
-        "description": "通过当前课程和社区准入读取可公开的任课教师说明。",
+        "description": "通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。",
         "responses": {
           "200": {
             "description": "Success",
@@ -4377,11 +4377,21 @@
             }
           },
           "403": {
-            "description": "Not permitted",
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomationRequestRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReadingSuspended"
+                    }
+                  ]
                 }
               }
             }
@@ -4403,6 +4413,38 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            }
+          },
+          "429": {
+            "description": "账号读额度用尽。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
           }

@@ -1043,6 +1043,21 @@ func (e ListReadingCasesParamsStage) Valid() bool {
 	}
 }
 
+// Defines values for ListCourseTeacherNotes429JSONResponseBodyCode.
+const (
+	ListCourseTeacherNotes429JSONResponseBodyCodeRateLimited ListCourseTeacherNotes429JSONResponseBodyCode = "rate_limited"
+)
+
+// Valid indicates whether the value is a known member of the ListCourseTeacherNotes429JSONResponseBodyCode enum.
+func (e ListCourseTeacherNotes429JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case ListCourseTeacherNotes429JSONResponseBodyCodeRateLimited:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MyReviewsParamsSort.
 const (
 	MyReviewsParamsSortId          MyReviewsParamsSort = "id"
@@ -2484,6 +2499,14 @@ type DeleteOwnCourseTeacherNoteParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// ListCourseTeacherNotes403JSONResponseBody defines parameters for ListCourseTeacherNotes.
+type ListCourseTeacherNotes403JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ListCourseTeacherNotes429JSONResponseBodyCode defines parameters for ListCourseTeacherNotes.
+type ListCourseTeacherNotes429JSONResponseBodyCode string
+
 // SaveOwnCourseTeacherNoteParams defines parameters for SaveOwnCourseTeacherNote.
 type SaveOwnCourseTeacherNoteParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
@@ -3103,6 +3126,94 @@ func (t *ListReviews403JSONResponseBody) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsError returns the union data inside the ListCourseTeacherNotes403JSONResponseBody as a Error
+func (t ListCourseTeacherNotes403JSONResponseBody) AsError() (Error, error) {
+	var body Error
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromError overwrites any union data inside the ListCourseTeacherNotes403JSONResponseBody as the provided Error
+func (t *ListCourseTeacherNotes403JSONResponseBody) FromError(v Error) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeError performs a merge with any union data inside the ListCourseTeacherNotes403JSONResponseBody, using the provided Error
+func (t *ListCourseTeacherNotes403JSONResponseBody) MergeError(v Error) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAutomationRequestRejected returns the union data inside the ListCourseTeacherNotes403JSONResponseBody as a AutomationRequestRejected
+func (t ListCourseTeacherNotes403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
+	var body AutomationRequestRejected
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAutomationRequestRejected overwrites any union data inside the ListCourseTeacherNotes403JSONResponseBody as the provided AutomationRequestRejected
+func (t *ListCourseTeacherNotes403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAutomationRequestRejected performs a merge with any union data inside the ListCourseTeacherNotes403JSONResponseBody, using the provided AutomationRequestRejected
+func (t *ListCourseTeacherNotes403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReadingSuspended returns the union data inside the ListCourseTeacherNotes403JSONResponseBody as a ReadingSuspended
+func (t ListCourseTeacherNotes403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
+	var body ReadingSuspended
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReadingSuspended overwrites any union data inside the ListCourseTeacherNotes403JSONResponseBody as the provided ReadingSuspended
+func (t *ListCourseTeacherNotes403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeReadingSuspended performs a merge with any union data inside the ListCourseTeacherNotes403JSONResponseBody, using the provided ReadingSuspended
+func (t *ListCourseTeacherNotes403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ListCourseTeacherNotes403JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ListCourseTeacherNotes403JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsError returns the union data inside the Statistics403JSONResponseBody as a Error
 func (t Statistics403JSONResponseBody) AsError() (Error, error) {
 	var body Error
@@ -3544,7 +3655,7 @@ type ClientInterface interface {
 
 	// ListCourseTeacherNotes performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
 	//
-	// 通过当前课程和社区准入读取可公开的任课教师说明。.
+	// 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
 	ListCourseTeacherNotes(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SaveOwnCourseTeacherNoteWithBody performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
@@ -4004,7 +4115,7 @@ func (c *Client) DeleteOwnCourseTeacherNote(ctx context.Context, courseId string
 
 // ListCourseTeacherNotes performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
 //
-// 通过当前课程和社区准入读取可公开的任课教师说明。.
+// 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
 func (c *Client) ListCourseTeacherNotes(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListCourseTeacherNotesRequest(c.Server, courseId)
 	if err != nil {
@@ -7774,7 +7885,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListCourseTeacherNotesWithResponse performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
 	//
-	// 通过当前课程和社区准入读取可公开的任课教师说明。.
+	// 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error)
@@ -9167,6 +9278,11 @@ func (r DeleteOwnCourseTeacherNoteResponse) ContentType() string {
 	return ""
 }
 
+// ListCourseTeacherNotesResponse429Headers the declared response headers of an HTTP 429 response for ListCourseTeacherNotes
+type ListCourseTeacherNotesResponse429Headers struct {
+	RetryAfter int
+}
+
 type ListCourseTeacherNotesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9177,11 +9293,17 @@ type ListCourseTeacherNotesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
+	JSON403 *ListCourseTeacherNotes403JSONResponseBody
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *struct {
+		Code ListCourseTeacherNotes429JSONResponseBodyCode `json:"code"`
+	}
 	// JSON503 the response for an HTTP 503 `application/json` response
 	JSON503 *Error
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListCourseTeacherNotesResponse429Headers
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -9200,13 +9322,20 @@ func (r ListCourseTeacherNotesResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListCourseTeacherNotesResponse) GetJSON403() *Error {
+func (r ListCourseTeacherNotesResponse) GetJSON403() *ListCourseTeacherNotes403JSONResponseBody {
 	return r.JSON403
 }
 
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r ListCourseTeacherNotesResponse) GetJSON404() *Error {
 	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON429() *struct {
+	Code ListCourseTeacherNotes429JSONResponseBodyCode `json:"code"`
+} {
+	return r.JSON429
 }
 
 // GetJSON503 returns the response for an HTTP 503 `application/json` response
@@ -11277,7 +11406,7 @@ func (c *ClientWithResponses) DeleteOwnCourseTeacherNoteWithResponse(ctx context
 
 // ListCourseTeacherNotesWithResponse performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
 //
-// 通过当前课程和社区准入读取可公开的任课教师说明。.
+// 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error) {
@@ -12673,7 +12802,7 @@ func ParseListCourseTeacherNotesResponse(rsp *http.Response) (*ListCourseTeacher
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
+		var dest ListCourseTeacherNotes403JSONResponseBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -12686,6 +12815,15 @@ func ParseListCourseTeacherNotesResponse(rsp *http.Response) (*ListCourseTeacher
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest struct {
+			Code ListCourseTeacherNotes429JSONResponseBodyCode `json:"code"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -12693,6 +12831,19 @@ func ParseListCourseTeacherNotesResponse(rsp *http.Response) (*ListCourseTeacher
 		}
 		response.JSON503 = &dest
 
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListCourseTeacherNotesResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = value
+		}
+		response.Headers429 = &headers
 	}
 
 	return response, nil

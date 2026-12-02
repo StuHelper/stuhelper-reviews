@@ -33,10 +33,6 @@ func (s *Service) catalogTarget(ctx context.Context, kind, id string) (Target, e
 	return s.catalogTargetFor(ctx, "catalog_target", kind, id)
 }
 
-func (s *Service) catalogEvidence(ctx context.Context, p Principal, course, term string) ([]Evidence, error) {
-	return s.catalogEvidenceFor(ctx, "catalog_evidence", p, course, term)
-}
-
 func (s *Service) catalogHasTaught(ctx context.Context, port TeachingCatalog, teachers []string, course string) (bool, error) {
 	callCtx, cancel := s.externalCtx(ctx)
 	defer cancel()

@@ -466,7 +466,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 通过当前课程和社区准入读取可公开的任课教师说明。 */
+        /** @description 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。 */
         get: operations["listCourseTeacherNotes"];
         /** @description 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。 */
         put: operations["saveOwnCourseTeacherNote"];
@@ -4135,13 +4135,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not permitted */
+            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
                 };
             };
             /** @description Not found */
@@ -4151,6 +4151,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 账号读额度用尽。 */
+            429: {
+                headers: {
+                    /** @description 当前固定窗口的剩余秒数，向上取整。 */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "rate_limited";
+                    };
                 };
             };
             /** @description Required dependency unavailable */

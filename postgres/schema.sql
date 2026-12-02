@@ -52,6 +52,14 @@ BEGIN
 END $$;
 CREATE OR REPLACE TRIGGER sync_entry_upvotes AFTER INSERT OR UPDATE OR DELETE ON reviews.votes FOR EACH ROW EXECUTE FUNCTION reviews.sync_entry_upvotes();
 CREATE TABLE IF NOT EXISTS reviews.drafts(id text PRIMARY KEY, owner text NOT NULL, data jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS reviews.teacher_notes (
+ school_id text NOT NULL, course_id text NOT NULL, owner text NOT NULL, teacher_id text NOT NULL,
+ revision bigint NOT NULL CHECK(revision>0), assessment text NOT NULL, references_text text NOT NULL,
+ office_hours text NOT NULL, updated_at timestamptz NOT NULL, deleted boolean NOT NULL,
+ PRIMARY KEY(school_id,course_id,owner),
+ CHECK(deleted=(assessment='' AND references_text='' AND office_hours=''))
+);
+CREATE INDEX IF NOT EXISTS teacher_notes_by_owner ON reviews.teacher_notes(owner);
 CREATE INDEX IF NOT EXISTS reviews_drafts_owner ON reviews.drafts(owner,id);
 CREATE TABLE IF NOT EXISTS reviews.replays(key text PRIMARY KEY, object_id text NOT NULL, owner text NOT NULL DEFAULT '', expires_at timestamptz, data jsonb NOT NULL);
 ALTER TABLE reviews.replays ADD COLUMN IF NOT EXISTS owner text NOT NULL DEFAULT '';

@@ -75,6 +75,10 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
 	}
 	predicate, args := summaryScope(q)
 	args = append(args, string(courseAliases), string(targetAliases), string(termAliases), q.Targets, q.Charts)
+	for _, method := range q.AssessmentMethods {
+		args = append(args, method)
+		columns = append(columns, fmt.Sprintf("count(*) FILTER(WHERE term='' AND assessment_method=$%d)", len(args)))
+	}
 	attribution := `SELECT source.course AS target`
 	if q.Kind == "teacher" {
 		// Equivalent teacher IDs in an old row describe a single attribution.
@@ -84,10 +88,11 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
 	query := `WITH refs AS (SELECT $6::jsonb AS course,$7::jsonb AS teacher,$8::jsonb AS term), source AS (
  SELECT e.id,e.owner,e.first_published_at,e.created_at,e.data->'teacher_ids' AS teacher_ids,
  COALESCE(refs.course->>e.target_id, NULLIF(e.data->>'activity_target_id',''), e.target_id) AS course,
- COALESCE(refs.term->>e.term_id,e.term_id) AS term, e.data->'input'->'ratings' AS ratings
+ COALESCE(refs.term->>e.term_id,e.term_id) AS term, e.data->'input'->'ratings' AS ratings,
+ e.data->'input'->>'assessment_method' AS assessment_method
  FROM reviews.entries e CROSS JOIN refs` + predicate + `
  ), ranked AS (
- SELECT attribution.target,source.course,period.term,source.ratings,
+ SELECT attribution.target,source.course,period.term,source.ratings,source.assessment_method,
  row_number() OVER (PARTITION BY attribution.target,source.course,period.term,source.owner
  ORDER BY source.first_published_at DESC NULLS LAST,source.created_at DESC,source.id COLLATE "C" DESC) AS sample
  FROM source CROSS JOIN refs CROSS JOIN LATERAL (` + attribution + `) attribution
@@ -110,6 +115,9 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
 				fields = append(fields, &value.Histogram[dimension][level])
 			}
 		}
+	}
+	for i := range q.AssessmentMethods {
+		fields = append(fields, &value.Assessments[i])
 	}
 	for rows.Next() {
 		if err = rows.Scan(fields...); err != nil {

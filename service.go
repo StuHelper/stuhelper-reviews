@@ -105,6 +105,9 @@ func validate(in Input, draft bool) error {
 	if !slices.Contains([]string{"course", "mentor", "reply"}, in.Kind) {
 		return inputFieldErr("invalid_kind", "kind")
 	}
+	if in.AssessmentMethod != "" && (in.Kind != "course" || !slices.Contains(assessmentMethods[:], in.AssessmentMethod)) {
+		return inputFieldErr("invalid_assessment_method", "assessment_method")
+	}
 	if !validID(in.TargetID) {
 		return inputFieldErr("invalid_target_id", "target_id")
 	}

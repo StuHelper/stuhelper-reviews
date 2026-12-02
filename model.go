@@ -98,17 +98,18 @@ type Profiles interface {
 }
 
 type Input struct {
-	Disclosures []string `json:"disclosures,omitempty"`
-	Kind        string   `json:"kind"`
-	TargetID    string   `json:"target_id"`
-	ParentID    string   `json:"parent_id,omitempty"`
-	TermID      string   `json:"term_id,omitempty"`
-	TeacherIDs  []string `json:"teacher_ids,omitempty"`
-	Grade       *Grade   `json:"grade,omitempty"`
-	Title       string   `json:"title"`
-	Body        string   `json:"body"`
-	Ratings     [5]int   `json:"ratings"`
-	Signed      bool     `json:"signed"`
+	AssessmentMethod AssessmentMethod `json:"assessment_method,omitempty"`
+	Disclosures      []string         `json:"disclosures,omitempty"`
+	Kind             string           `json:"kind"`
+	TargetID         string           `json:"target_id"`
+	ParentID         string           `json:"parent_id,omitempty"`
+	TermID           string           `json:"term_id,omitempty"`
+	TeacherIDs       []string         `json:"teacher_ids,omitempty"`
+	Grade            *Grade           `json:"grade,omitempty"`
+	Title            string           `json:"title"`
+	Body             string           `json:"body"`
+	Ratings          [5]int           `json:"ratings"`
+	Signed           bool             `json:"signed"`
 }
 
 // Entry is a private persistence model. Public responses always use View.
@@ -164,36 +165,37 @@ type Author struct {
 	Profile     *Profile           `json:"profile,omitempty"`
 }
 type View struct {
-	EnrollmentStatus     string     `json:"enrollment_status,omitempty"`
-	Appends              []Append   `json:"appends,omitempty"`
-	ModerationReasonCode string     `json:"moderation_reason_code,omitempty"`
-	ReplyCount           *int       `json:"reply_count,omitempty"`
-	ReplyPreview         *[]View    `json:"reply_preview,omitempty"`
-	Featured             bool       `json:"featured,omitempty"`
-	CanEdit              bool       `json:"can_edit"`
-	State                string     `json:"state"`
-	ID                   string     `json:"id"`
-	RootID               string     `json:"root_id"`
-	ParentID             string     `json:"parent_id,omitempty"`
-	Kind                 string     `json:"kind"`
-	SchoolID             string     `json:"school_id"`
-	TargetID             string     `json:"target_id"`
-	TermID               string     `json:"term_id,omitempty"`
-	TeacherIDs           []string   `json:"teacher_ids,omitempty"`
-	AttributedTeacherIDs []string   `json:"attributed_teacher_ids,omitempty"`
-	Grade                *Grade     `json:"grade,omitempty"`
-	Title                string     `json:"title"`
-	Body                 string     `json:"body"`
-	Ratings              [5]int     `json:"ratings"`
-	Author               Author     `json:"author"`
-	Revision             int64      `json:"revision"`
-	PublishedAt          *time.Time `json:"published_at"`
-	Upvotes              int        `json:"upvotes"`
-	Downvotes            int        `json:"downvotes"`
-	MyVote               int        `json:"my_vote"`
-	Mine                 bool       `json:"mine"`
-	ParentAuthorHandle   string     `json:"parent_author_handle,omitempty"`
-	ParentVisible        *bool      `json:"parent_visible,omitempty"`
+	AssessmentMethod     AssessmentMethod `json:"assessment_method,omitempty"`
+	EnrollmentStatus     string           `json:"enrollment_status,omitempty"`
+	Appends              []Append         `json:"appends,omitempty"`
+	ModerationReasonCode string           `json:"moderation_reason_code,omitempty"`
+	ReplyCount           *int             `json:"reply_count,omitempty"`
+	ReplyPreview         *[]View          `json:"reply_preview,omitempty"`
+	Featured             bool             `json:"featured,omitempty"`
+	CanEdit              bool             `json:"can_edit"`
+	State                string           `json:"state"`
+	ID                   string           `json:"id"`
+	RootID               string           `json:"root_id"`
+	ParentID             string           `json:"parent_id,omitempty"`
+	Kind                 string           `json:"kind"`
+	SchoolID             string           `json:"school_id"`
+	TargetID             string           `json:"target_id"`
+	TermID               string           `json:"term_id,omitempty"`
+	TeacherIDs           []string         `json:"teacher_ids,omitempty"`
+	AttributedTeacherIDs []string         `json:"attributed_teacher_ids,omitempty"`
+	Grade                *Grade           `json:"grade,omitempty"`
+	Title                string           `json:"title"`
+	Body                 string           `json:"body"`
+	Ratings              [5]int           `json:"ratings"`
+	Author               Author           `json:"author"`
+	Revision             int64            `json:"revision"`
+	PublishedAt          *time.Time       `json:"published_at"`
+	Upvotes              int              `json:"upvotes"`
+	Downvotes            int              `json:"downvotes"`
+	MyVote               int              `json:"my_vote"`
+	Mine                 bool             `json:"mine"`
+	ParentAuthorHandle   string           `json:"parent_author_handle,omitempty"`
+	ParentVisible        *bool            `json:"parent_visible,omitempty"`
 }
 type Result struct {
 	ID        string     `json:"id"`
@@ -343,6 +345,7 @@ type Replay struct {
 	Until                time.Time
 	ObjectID             string
 	Batch                *AdminBatchApproveResponse `json:"batch,omitempty"`
+	TeacherNote          *TeacherNoteRecord         `json:"teacher_note,omitempty"`
 }
 type Event struct {
 	Reason                             string `json:"-"`

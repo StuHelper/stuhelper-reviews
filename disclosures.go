@@ -51,6 +51,7 @@ func validDisclosureKeys(keys []string) bool {
 
 type disclosureContext struct {
 	options            []DisclosureOption
+	teachers           []string
 	teacher, ownCourse bool
 }
 
@@ -83,6 +84,7 @@ func (s *Service) disclosureContext(ctx context.Context, p Principal, school, co
 				return out, ErrUnavailable
 			}
 		}
+		out.teachers = facts.TeacherIDs
 		if reply && course != "" {
 			catalog, ok := s.Catalog.(TeachingCatalog)
 			if !ok {

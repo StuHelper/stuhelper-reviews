@@ -53,6 +53,10 @@ scenario_tests:
     - audit_interactions_test.go#TestConcurrentVoteAndReplyUseSameDiscussionLockOrder
   ACAD-42:
     - summary_samples_test.go#TestLatestRatingSampleUsesCanonicalCourseAndTeacherAttribution
+  ACAD-43:
+    - assessment_method_test.go#TestAssessmentMethodUsesExplicitTagsOnVisibleCourseReviews
+  ACAD-44:
+    - teacher_notes_test.go#TestCourseTeacherNoteRequiresTeachingAndCurrentDisclosure
   ACAD-45:
     - public_ids_http_test.go#TestReviewHTTPPublicIDs
     - public_admin_draft_ids_test.go#TestHTTPAdminAndDraftsUseReviewPublicIDs

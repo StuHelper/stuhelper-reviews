@@ -64,14 +64,20 @@ type TermSummary struct {
 	Dimensions     [5]Band `json:"dimensions"`
 	Recommendation string  `json:"recommendation"`
 }
+type AssessmentMethodCount struct {
+	Method AssessmentMethod `json:"method"`
+	Count  int              `json:"count"`
+}
+
 type ReviewSummary struct {
-	TargetID       string               `json:"target_id"`
-	Kind           string               `json:"kind"`
-	ReviewCount    int                  `json:"review_count"`
-	Dimensions     [5]Band              `json:"dimensions"`
-	Recommendation string               `json:"recommendation"`
-	Distribution   []RatingDistribution `json:"distribution,omitempty"`
-	Terms          []TermSummary        `json:"terms,omitempty"`
+	AssessmentMethods []AssessmentMethodCount `json:"assessment_methods,omitempty"`
+	TargetID          string                  `json:"target_id"`
+	Kind              string                  `json:"kind"`
+	ReviewCount       int                     `json:"review_count"`
+	Dimensions        [5]Band                 `json:"dimensions"`
+	Recommendation    string                  `json:"recommendation"`
+	Distribution      []RatingDistribution    `json:"distribution,omitempty"`
+	Terms             []TermSummary           `json:"terms,omitempty"`
 }
 type ReviewSummaries struct {
 	Items       []ReviewSummary      `json:"items"`
@@ -86,6 +92,7 @@ type SummaryAggregate struct {
 	ReviewCount                int64
 	Sums, Counts               [5]int64
 	Histogram                  [5][5]int64
+	Assessments                [len(assessmentMethods)]int64
 }
 type SummaryReference struct {
 	TermOrderKey                          int
@@ -112,6 +119,7 @@ type SummaryQuery struct {
 	Now                                       time.Time
 	From, Until                               *time.Time
 	CourseAliases, TargetAliases, TermAliases map[string]string
+	AssessmentMethods                         []AssessmentMethod
 }
 
 func validSummaryKind(kind string) bool { return kind == "course" || kind == "teacher" }
@@ -207,6 +215,9 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 		return nil, ErrUnavailable
 	}
 	query := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, Charts: charts, Now: s.now()}
+	if kind == "course" && len(targets) > 0 {
+		query.AssessmentMethods = assessmentMethods[:]
+	}
 	rows, err := s.readSummaryRows(ctx, port, query)
 	if err != nil {
 		return nil, err
@@ -401,8 +412,12 @@ func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bo
 	out := ReviewSummary{Recommendation: "unrated"}
 	var means [5]float64
 	var histogram [5][5]int64
+	var assessments [len(assessmentMethods)]int64
 	for course := range courses {
 		out.ReviewCount += int(course.ReviewCount)
+		for i, count := range course.Assessments {
+			assessments[i] += count
+		}
 		for dimension := range 5 {
 			if course.Counts[dimension] > 0 {
 				means[dimension] += float64(course.Sums[dimension]) / float64(course.Counts[dimension])
@@ -414,6 +429,11 @@ func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bo
 					histogram[dimension][level] += course.Histogram[dimension][level]
 				}
 			}
+		}
+	}
+	for i, count := range assessments {
+		if count > 0 {
+			out.AssessmentMethods = append(out.AssessmentMethods, AssessmentMethodCount{assessmentMethods[i], int(count)})
 		}
 	}
 	if charts {

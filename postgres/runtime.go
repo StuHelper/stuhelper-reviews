@@ -22,6 +22,10 @@ func (r *Repository) CheckRuntime(ctx context.Context) error {
      OR has_any_column_privilege(current_user, relation, 'UPDATE')
  )
  OR NOT has_table_privilege(current_user,'reviews.entry_public_ids','SELECT')
+ OR EXISTS (
+  SELECT 1 FROM (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) AS required(privilege)
+  WHERE NOT has_table_privilege(current_user,'reviews.teacher_notes',privilege)
+ )
  OR has_any_column_privilege(current_user,'reviews.entry_public_ids','INSERT')
  OR EXISTS(SELECT 1 FROM pg_namespace WHERE nspname NOT IN ('reviews','public','information_schema') AND nspname NOT LIKE 'pg_%' AND has_schema_privilege(current_user,oid,'USAGE'))
  OR NOT EXISTS (SELECT 1 FROM reviews.activity_retention WHERE singleton AND time_zone=$1)
