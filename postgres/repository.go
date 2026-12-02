@@ -289,17 +289,11 @@ func (t *transaction) SetVote(id, subject string, v int, at time.Time) error {
 		return reviews.NewErrorDetail(reviews.ErrForbidden, "account_closed", "", nil)
 	}
 	if v == 0 {
-		_, e := t.tx.ExecContext(t.ctx, `DELETE FROM reviews.votes WHERE id=$1 AND subject=$2`, id, subject)
-		if e != nil {
-			return safe(e)
-		}
-		entry, e := t.Entry(id)
-		if e != nil {
-			return e
-		}
-		return t.refreshActivity(entry.RootID, at)
+		var removed int
+		e = t.tx.QueryRowContext(t.ctx, `DELETE FROM reviews.votes WHERE id=$1 AND subject=$2 RETURNING value`, id, subject).Scan(&removed)
+	} else {
+		_, e = t.tx.ExecContext(t.ctx, `INSERT INTO reviews.votes(id,subject,value,created_at) VALUES($1,$2,$3,$4) ON CONFLICT(id,subject) DO UPDATE SET value=excluded.value`, id, subject, v, at)
 	}
-	_, e = t.tx.ExecContext(t.ctx, `INSERT INTO reviews.votes(id,subject,value,created_at) VALUES($1,$2,$3,$4) ON CONFLICT(id,subject) DO UPDATE SET value=excluded.value`, id, subject, v, at)
 	if e != nil {
 		return safe(e)
 	}

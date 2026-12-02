@@ -197,8 +197,8 @@ type View struct {
 }
 type Result struct {
 	ID        string     `json:"id"`
-	State     string     `json:"state"`
-	Revision  int64      `json:"revision"`
+	State     string     `json:"state,omitempty"`
+	Revision  int64      `json:"revision,omitempty"`
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 type Action struct {

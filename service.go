@@ -253,7 +253,7 @@ func replay(t Transaction, key, digest string, now time.Time) (Result, bool, err
 	}
 	return r.Result, true, nil
 }
-func (s *Service) record(t Transaction, key, digest, action string, p Principal, e Entry) error {
+func (s *Service) record(t Transaction, key, digest, action string, p Principal, e Entry, response Result) error {
 	reason := ""
 	actor := "anonymous"
 	if action == "moderated" {
@@ -263,8 +263,22 @@ func (s *Service) record(t Transaction, key, digest, action string, p Principal,
 	if err := t.Event(Event{ID: key, Type: "reviews." + action + ".v1", Reason: reason, Subject: "entry/" + e.ID, SchoolID: e.SchoolID, Actor: actor, Revision: e.Revision, At: s.now()}); err != nil {
 		return err
 	}
-	return t.SaveReplay(key, Replay{Owner: p.Subject, Digest: digest, Result: result(e), Until: s.now().Add(24 * time.Hour), ObjectID: e.ID})
+	return t.SaveReplay(key, Replay{Owner: p.Subject, Digest: digest, Result: response, Until: s.now().Add(24 * time.Hour), ObjectID: e.ID})
 }
+func lockOpenOwner(t Transaction, owner string) error {
+	if err := t.Lock("closure-owner:" + owner); err != nil {
+		return err
+	}
+	closed, err := t.ClosedOwners([]string{owner})
+	if err != nil {
+		return err
+	}
+	if closed[owner] {
+		return forbiddenErr("account_closed", "")
+	}
+	return nil
+}
+
 func (s *Service) Create(ctx context.Context, p Principal, key string, in Input) (Result, error) {
 	return s.create(ctx, p, key, in, "", 0)
 }
@@ -361,12 +375,11 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 	if err = s.checkCourseReading(ctx, p, in.Kind); err != nil {
 		return out, err
 	}
-	entry := Entry{EnrollmentStatus: target.enrollmentStatus, ActivityTargetID: target.ID, ChangeOrigin: "author", ID: rk, RootID: rk, Owner: p.Subject, SchoolID: target.SchoolID, Input: in, TeacherIDs: ids, Evidence: evidence, Revision: 1, CreatedAt: now, UpdatedAt: now, RuleVersion: g.RuleVersion}
+	entry := Entry{EnrollmentStatus: target.enrollmentStatus, ActivityTargetID: target.ID, ChangeOrigin: "author", ID: rk, RootID: rk, Owner: p.Subject, SchoolID: target.SchoolID, Input: in, TeacherIDs: ids, Evidence: evidence, Revision: 1, RuleVersion: g.RuleVersion}
 	state, err := s.check(ctx, entry)
 	if err != nil {
 		return out, err
 	}
-	applyModerationOutcome(&entry, state, now)
 	err = s.Repo.Transaction(ctx, func(t Transaction) error {
 		if draftID != "" {
 			if e := t.Lock("draft:" + draftID); e != nil {
@@ -376,16 +389,10 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 		if e := t.Lock(rk); e != nil {
 			return e
 		}
-		if e := t.Lock("closure-owner:" + p.Subject); e != nil {
+		if e := lockOpenOwner(t, p.Subject); e != nil {
 			return e
 		}
-		closed, e := t.ClosedOwners([]string{p.Subject})
-		if e != nil {
-			return e
-		}
-		if closed[p.Subject] {
-			return forbiddenErr("account_closed", "")
-		}
+		now := s.now()
 		cached, ok, e := replay(t, rk, h, now)
 		if e != nil {
 			return e
@@ -413,17 +420,17 @@ func (s *Service) create(ctx context.Context, p Principal, key string, in Input,
 		} else if !errors.Is(e, ErrNotFound) {
 			return e
 		}
+		publishedAt := s.now()
+		entry.CreatedAt, entry.UpdatedAt = publishedAt, publishedAt
+		applyModerationOutcome(&entry, state, publishedAt)
 		if e = t.SaveEntry(entry); e != nil {
 			return e
 		}
 		if e = t.SaveIdentity(Identity{RootID: entry.ID, Subject: p.Subject, Handle: "author", Signed: in.Signed}); e != nil {
 			return e
 		}
-		if e = s.record(t, rk, h, "created", p, entry); e != nil {
-			return e
-		}
 		out = result(entry)
-		return nil
+		return s.record(t, rk, h, "created", p, entry, out)
 	})
 	return out, err
 }
@@ -582,15 +589,8 @@ func (s *Service) publishReply(ctx context.Context, p Principal, parent, key str
 		if base.SchoolID != root.SchoolID {
 			return ErrConflict
 		}
-		if e = t.Lock("closure-owner:" + p.Subject); e != nil {
+		if e = lockOpenOwner(t, p.Subject); e != nil {
 			return e
-		}
-		closed, e := t.ClosedOwners([]string{p.Subject})
-		if e != nil {
-			return e
-		}
-		if closed[p.Subject] {
-			return forbiddenErr("account_closed", "")
 		}
 		if base.Revision != parentRevision {
 			return revisionConflictErr(base.Revision)
@@ -620,11 +620,8 @@ func (s *Service) publishReply(ctx context.Context, p Principal, parent, key str
 				return e
 			}
 		}
-		if e = s.record(t, rk, h, "replied", p, entry); e != nil {
-			return e
-		}
 		out = result(entry)
-		return nil
+		return s.record(t, rk, h, "replied", p, entry, out)
 	})
 	return out, err
 }
@@ -671,6 +668,7 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 	if in.Action == "vote" && (in.Vote < -1 || in.Vote > 1) {
 		return out, inputFieldErr("invalid_vote", "vote")
 	}
+	removeVote := in.Action == "vote" && in.Vote == 0
 	rk := hash([]string{p.Subject, in.Action, id, key})
 	h := hash(in)
 	var preEntry Entry
@@ -683,6 +681,9 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 		}
 		if ok {
 			out = cached
+			if removeVote {
+				out = Result{ID: cached.ID}
+			}
 			replayed = true
 			return nil
 		}
@@ -727,7 +728,7 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 	if err != nil || replayed {
 		return out, err
 	}
-	if in.Action == "vote" && in.Vote != 0 {
+	if in.Action == "vote" && !removeVote {
 		if err := s.requirePublicDisclosure(ctx, id); err != nil {
 			return out, err
 		}
@@ -784,22 +785,15 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 		if e := t.Lock(rk); e != nil {
 			return e
 		}
-		if e := t.Lock("closure-owner:" + p.Subject); e != nil {
-			return e
-		}
-		closed, e := t.ClosedOwners([]string{p.Subject})
-		if e != nil {
-			return e
-		}
-		if closed[p.Subject] {
-			return forbiddenErr("account_closed", "")
-		}
 		cached, ok, e := replay(t, rk, h, s.now())
 		if e != nil {
 			return e
 		}
 		if ok {
 			out = cached
+			if removeVote {
+				out = Result{ID: cached.ID}
+			}
 			return nil
 		}
 		entry, e := t.Entry(id)
@@ -809,6 +803,10 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 		if e = t.Lock(entry.RootID); e != nil {
 			return e
 		}
+		// Discussion locks precede owner locks for replies, votes, appends and moderation.
+		if e = lockOpenOwner(t, p.Subject); e != nil {
+			return e
+		}
 		entry, e = t.Entry(id)
 		if e != nil {
 			return e
@@ -816,7 +814,7 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 		if in.Action == "vote" {
 			// Removal only affects this caller's row and must survive qualification
 			// expiry, hidden content and unavailable external facts.
-			if in.Vote != 0 {
+			if !removeVote {
 				if entry.SchoolID != preEntry.SchoolID {
 					return ErrConflict
 				}
@@ -827,11 +825,11 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 			if e = t.SetVote(id, p.Subject, in.Vote, s.now()); e != nil {
 				return e
 			}
-			if e = s.record(t, rk, h, "voted", p, entry); e != nil {
-				return e
-			}
 			out = result(entry)
-			return nil
+			if removeVote {
+				out = Result{ID: entry.ID}
+			}
+			return s.record(t, rk, h, "voted", p, entry, out)
 		}
 		if entry.Owner != p.Subject {
 			return ErrNotFound
@@ -859,11 +857,8 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 			if e = t.SaveEntry(entry); e != nil {
 				return e
 			}
-			if e = s.record(t, rk, h, "draft_saved", p, entry); e != nil {
-				return e
-			}
 			out = result(entry)
-			return nil
+			return s.record(t, rk, h, "draft_saved", p, entry, out)
 		}
 		if in.Action == "republish" {
 			if entry.State != "withdrawn" {
@@ -894,11 +889,8 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 				return e
 			}
 		}
-		if e = s.record(t, rk, h, in.Action, p, entry); e != nil {
-			return e
-		}
 		out = result(entry)
-		return nil
+		return s.record(t, rk, h, in.Action, p, entry, out)
 	})
 	return out, err
 }
@@ -945,11 +937,8 @@ func (s *Service) commitRepublish(t Transaction, p Principal, e Entry, key, dige
 	if err = t.SaveEntry(e); err != nil {
 		return err
 	}
-	if err = s.record(t, key, digest, "republished", p, e); err != nil {
-		return err
-	}
 	*out = result(e)
-	return nil
+	return s.record(t, key, digest, "republished", p, e, *out)
 }
 func (s *Service) statsPage(ctx context.Context, kind, target string, from, until *time.Time, after string, limit int, school string) (Statistics, error) {
 	out := Statistics{From: from, Until: until, Courses: []CourseStatistic{}}

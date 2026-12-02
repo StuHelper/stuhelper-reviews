@@ -2084,6 +2084,11 @@ type Result struct {
 	State    string        `json:"state"`
 }
 
+// ReviewActionResult defines model for ReviewActionResult.
+type ReviewActionResult struct {
+	union json.RawMessage
+}
+
 // ReviewSummaries defines model for ReviewSummaries.
 type ReviewSummaries struct {
 	GeneratedAt time.Time            `json:"generated_at"`
@@ -2250,6 +2255,14 @@ type ViewEnrollmentStatus string
 
 // ViewAppend defines model for ViewAppend.
 type ViewAppend = Append
+
+// VoteCancellationReceipt 本人投票取消成功的回执，仅含原评价短码。
+type VoteCancellationReceipt struct {
+	// Id Case-sensitive public ID of a review or reply. Preserve the spelling exactly. Legacy internal IDs are not accepted.
+	//
+	// Example: D6mP8Qw3Za7N
+	Id PublicEntryID `json:"id"`
+}
 
 // ReviewTextEncoding defines model for ReviewTextEncoding.
 type ReviewTextEncoding string
@@ -2940,6 +2953,68 @@ func (t *ReadingSuspended) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsResult returns the union data inside the ReviewActionResult as a Result
+func (t ReviewActionResult) AsResult() (Result, error) {
+	var body Result
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResult overwrites any union data inside the ReviewActionResult as the provided Result
+func (t *ReviewActionResult) FromResult(v Result) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResult performs a merge with any union data inside the ReviewActionResult, using the provided Result
+func (t *ReviewActionResult) MergeResult(v Result) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsVoteCancellationReceipt returns the union data inside the ReviewActionResult as a VoteCancellationReceipt
+func (t ReviewActionResult) AsVoteCancellationReceipt() (VoteCancellationReceipt, error) {
+	var body VoteCancellationReceipt
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromVoteCancellationReceipt overwrites any union data inside the ReviewActionResult as the provided VoteCancellationReceipt
+func (t *ReviewActionResult) FromVoteCancellationReceipt(v VoteCancellationReceipt) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeVoteCancellationReceipt performs a merge with any union data inside the ReviewActionResult, using the provided VoteCancellationReceipt
+func (t *ReviewActionResult) MergeVoteCancellationReceipt(v VoteCancellationReceipt) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ReviewActionResult) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ReviewActionResult) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsError returns the union data inside the ListReviews403JSONResponseBody as a Error
 func (t ListReviews403JSONResponseBody) AsError() (Error, error) {
 	var body Error
@@ -3598,13 +3673,13 @@ type ClientInterface interface {
 	// ReviewActionWithBody performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+	// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 	ReviewActionWithBody(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReviewAction performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+	// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 	ReviewAction(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReplyWithBody performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request,
@@ -4318,7 +4393,7 @@ func (c *Client) HeadGetReview(ctx context.Context, id PublicEntryID, params *He
 // ReviewActionWithBody performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 // with any type of body and a specified content type.
 //
-// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 func (c *Client) ReviewActionWithBody(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReviewActionRequestWithBody(c.Server, id, params, contentType, body)
 	if err != nil {
@@ -4334,7 +4409,7 @@ func (c *Client) ReviewActionWithBody(ctx context.Context, id PublicEntryID, par
 // ReviewAction performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 func (c *Client) ReviewAction(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewReviewActionRequest(c.Server, id, params, body)
 	if err != nil {
@@ -7870,7 +7945,7 @@ type ClientWithResponsesInterface interface {
 	// ReviewActionWithBodyWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+	// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ReviewActionWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error)
@@ -7878,7 +7953,7 @@ type ClientWithResponsesInterface interface {
 	// ReviewActionWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+	// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 	ReviewActionWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error)
 
 	// ReplyWithBodyWithResponse performs a POST /api/v1/reviews/{id}/replies (the `Reply` operationId) request,
@@ -10781,7 +10856,7 @@ type ReviewActionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Result
+	JSON200 *ReviewActionResult
 	// JSON400 the response for an HTTP 400 `application/json` response
 	JSON400 *Error
 	// JSON401 the response for an HTTP 401 `application/json` response
@@ -10797,7 +10872,7 @@ type ReviewActionResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ReviewActionResponse) GetJSON200() *Result {
+func (r ReviewActionResponse) GetJSON200() *ReviewActionResult {
 	return r.JSON200
 }
 
@@ -11529,7 +11604,7 @@ func (c *ClientWithResponses) HeadGetReviewWithResponse(ctx context.Context, id 
 // ReviewActionWithBodyWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request,
 // with any type of body and a specified content type.
 //
-// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ReviewActionWithBodyWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error) {
@@ -11543,7 +11618,7 @@ func (c *ClientWithResponses) ReviewActionWithBodyWithResponse(ctx context.Conte
 // ReviewActionWithResponse performs a POST /api/v1/reviews/{id}/actions (the `ReviewAction` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。
+// 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。.
 func (c *ClientWithResponses) ReviewActionWithResponse(ctx context.Context, id PublicEntryID, params *ReviewActionParams, body ReviewActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewActionResponse, error) {
 	rsp, err := c.ReviewAction(ctx, id, params, body, reqEditors...)
 	if err != nil {
@@ -13983,7 +14058,7 @@ func ParseReviewActionResponse(rsp *http.Response) (*ReviewActionResponse, error
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest Result
+		var dest ReviewActionResult
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

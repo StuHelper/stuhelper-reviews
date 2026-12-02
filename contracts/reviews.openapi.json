@@ -862,7 +862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/ReviewActionResult"
                 }
               }
             }
@@ -963,7 +963,7 @@
             }
           }
         ],
-        "description": "New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。"
+        "description": "新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。"
       }
     },
     "/api/v1/reviews/{id}/replies": {
@@ -7148,6 +7148,29 @@
           "can_edit"
         ],
         "description": "课程主页的任课教师独立说明。仅当前具备实名披露授权的历史任课教师可以创建和维护本人说明。"
+      },
+      "VoteCancellationReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PublicEntryID"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "description": "本人投票取消成功的回执，仅含原评价短码。"
+      },
+      "ReviewActionResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Result"
+          },
+          {
+            "$ref": "#/components/schemas/VoteCancellationReceipt"
+          }
+        ]
       }
     }
   }

@@ -50,7 +50,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。 */
+        /** @description 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。 */
         post: operations["reviewAction"];
         delete?: never;
         options?: never;
@@ -1172,6 +1172,11 @@ export interface components {
             items: components["schemas"]["TeacherNote"][];
             can_edit: boolean;
         };
+        /** @description 本人投票取消成功的回执，仅含原评价短码。 */
+        VoteCancellationReceipt: {
+            id: components["schemas"]["PublicEntryID"];
+        };
+        ReviewActionResult: components["schemas"]["Result"] | components["schemas"]["VoteCancellationReceipt"];
     };
     responses: never;
     parameters: {
@@ -1704,7 +1709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Result"];
+                    "application/json": components["schemas"]["ReviewActionResult"];
                 };
             };
             /** @description Invalid input */
