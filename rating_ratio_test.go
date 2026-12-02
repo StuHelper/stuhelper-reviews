@@ -17,14 +17,14 @@ func TestRatingRatioHTTP(t *testing.T) {
 	for i, ratings := range [][5]int{{5, 1, 1, 4, 3}, {5, 1, 2, 4, 3}, {5, 1, 2, 3, 3}} {
 		in := input("a-course", "autumn", 5)
 		in.Ratings = ratings
-		create(t, f, fmt.Sprintf("autumn-%d", i), in)
+		createAs(t, f, r.Principal{Subject: fmt.Sprintf("author-%d", i)}, "autumn", in)
 	}
 	in := input("b-course", "spring", 1)
 	in.Ratings = [5]int{1, 5, 3, 2, 4}
 	create(t, f, "spring", in)
 	in.TermID = "autumn"
 	in.Ratings[2] = 4
-	create(t, f, "autumn-b", in)
+	createAs(t, f, r.Principal{Subject: "another-author"}, "autumn-b", in)
 
 	h := httpapi.Handler{Service: f.service, Authenticate: func(*http.Request) (r.Principal, error) { return student, nil }}.Routes()
 	get := func(path string, out any) {

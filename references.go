@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
 )
 
 // Catalog owns aliases; reviews keeps its immutable publication evidence and
@@ -33,41 +32,6 @@ func (s *Service) equivalentIDs(ctx context.Context, kind, id string) ([]string,
 	}
 	return ids, nil
 }
-func (s *Service) canonicalAggregates(ctx context.Context, rows []Aggregate) ([]Aggregate, error) {
-	port, ok := s.Catalog.(ReferenceCatalog)
-	if !ok || len(rows) == 0 {
-		return rows, nil
-	}
-	ids := []string{}
-	for _, row := range rows {
-		ids = append(ids, row.CourseID)
-	}
-	mapping, err := s.catalogCanonicalCourses(ctx, port, ids)
-	if err != nil {
-		return nil, err
-	}
-	grouped := map[string]Aggregate{}
-	for _, row := range rows {
-		id := mapping[row.CourseID]
-		if !validID(id) {
-			return nil, ErrUnavailable
-		}
-		value := grouped[id]
-		value.CourseID = id
-		for i := range 5 {
-			value.Sums[i] += row.Sums[i]
-			value.Counts[i] += row.Counts[i]
-		}
-		grouped[id] = value
-	}
-	out := []Aggregate{}
-	for _, row := range grouped {
-		out = append(out, row)
-	}
-	slices.SortFunc(out, func(a, b Aggregate) int { return strings.Compare(a.CourseID, b.CourseID) })
-	return out, nil
-}
-
 func (s *Service) selectedTeachers(ctx context.Context, selected, teachers []string) ([]string, error) {
 	if len(selected) == 0 {
 		if len(teachers) > maxSelectedTeachers {

@@ -1,6 +1,9 @@
 package reviews_test
 
 import (
+	"errors"
+
+	r "github.com/StuHelper/stuhelper-reviews"
 	"github.com/jackc/pgx/v5"
 	"testing"
 	"time"
@@ -45,5 +48,48 @@ func TestClosedOwnerExpiresOnlyAfterRecordedCompletion(t *testing.T) {
 	var retained int
 	if err := ownerDB.QueryRowContext(ctx, "SELECT count(*) FROM reviews.closed_owners WHERE owner IN ('current','incomplete')").Scan(&retained); err != nil || retained != 2 {
 		t.Fatalf("current markers: %d %v", retained, err)
+	}
+}
+
+func TestClosedTeacherReplyStopsBeingPublicBeforeAndAfterMarkerPruning(t *testing.T) {
+	f := fixture(t)
+	repo, migration := database(t)
+	f.service.Repo = repo
+	root := create(t, f, "closure-root", input("course", "spring", 3))
+	f.service.Disclosures = factsFor(f, true)
+	ctx := t.Context()
+	teacher := r.Principal{Subject: "teacher-account"}
+	reader := r.Principal{Subject: "reader"}
+	reply, err := f.service.Reply(ctx, teacher, root.ID, "teacher-reply", r.Input{
+		Kind: "reply", TargetID: "course", Body: "Instructor reply", Disclosures: []string{"real_name", "teacher"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.Get(ctx, reader, reply.ID); err != nil {
+		t.Fatal(err)
+	}
+	const closure = "11111111-1111-4111-8111-111111111111"
+	if err := f.service.AnonymizeOwner(ctx, teacher.Subject, closure); err != nil {
+		t.Fatal(err)
+	}
+	assertHidden := func() {
+		t.Helper()
+		if _, err := f.service.Get(ctx, reader, reply.ID); !errors.Is(err, r.ErrNotFound) {
+			t.Errorf("closed teacher reply exposed by detail: %v", err)
+		}
+		roots, err := f.service.List(ctx, reader, r.Filter{Kind: "course", Limit: 10, IncludeReplyPreview: true})
+		if err != nil || len(roots.Items) != 1 || roots.Items[0].ReplyCount == nil || *roots.Items[0].ReplyCount != 0 ||
+			roots.Items[0].ReplyPreview == nil || len(*roots.Items[0].ReplyPreview) != 0 {
+			t.Errorf("closed teacher reply exposed by preview/count: %+v %v", roots, err)
+		}
+	}
+	assertHidden()
+	execReading(t, migration, `UPDATE reviews.closed_owners SET closure_completed_at=now()-interval '13 months' WHERE owner=$1`, teacher.Subject)
+	execReading(t, migration, `SELECT reviews.prune_closure_markers(1)`)
+	assertHidden()
+	var state string
+	if err := migration.QueryRowContext(ctx, `SELECT state FROM reviews.entries WHERE id=$1`, reply.ID).Scan(&state); err != nil || state != "hidden" {
+		t.Errorf("reply did not retain a hidden entry: %s %v", state, err)
 	}
 }

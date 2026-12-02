@@ -254,7 +254,7 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 		if w.Code != wantStatus {
 			t.Fatalf("%s (%s) status=%d want=%d body=%s", opKey, actualPath, w.Code, wantStatus, w.Body.String())
 		}
-		if method == http.MethodHead {
+		if method == http.MethodHead || wantStatus == http.StatusNoContent {
 			if w.Body.Len() != 0 {
 				t.Fatalf("%s returned a body", opKey)
 			}
@@ -378,7 +378,7 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	const appealPath = "/api/v1/reviews/me/reading-cases/"
 	const casesPath = "/api/v1/reviews/admin/reading-cases"
 	seedPriorReadingHits(t, repo.DB, student.Subject)
-	state, caseCreated, err := repo.RecordReadingHit(ctx, student.Subject, "unit", "")
+	state, caseCreated, err := repo.RecordReadingHit(ctx, student.Subject, "unit")
 	if err != nil || !caseCreated {
 		t.Fatalf("seed reading case: %+v %v", state, err)
 	}
@@ -393,6 +393,17 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	callAndValidate(admin, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "owner-decision", permanent, http.StatusOK)
 	decision := r.ReadingDecision{Action: "lift", ExpectedRevision: 3, Reason: "Verified"}
 	callAndValidate(admin, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "contract-decision", decision, http.StatusOK)
+
+	const notesPath = "/api/v1/reviews/courses/{course_id}/teacher-notes"
+	const notes = "/api/v1/reviews/courses/course/teacher-notes"
+	teacher := r.Principal{Subject: "teacher-account"}
+	f.service.Disclosures = courseNoteFacts{teacher.Subject: factsFor(f, true)}
+	callAndValidate(teacher, "GET", notesPath, notes, "", nil, http.StatusOK)
+	callAndValidate(teacher, "PUT", notesPath, notes, "contract-note", r.TeacherNoteInput{
+		TeacherNoteText: r.TeacherNoteText{Assessment: "Written exam", References: "Course textbook"},
+	}, http.StatusOK)
+	callAndValidate(student, "GET", notesPath, notes, "", nil, http.StatusOK)
+	callAndValidate(teacher, "DELETE", notesPath, notes, "contract-note-delete", map[string]int64{"revision": 1}, http.StatusNoContent)
 
 	// Exercise every OpenAPI operation through a successful HTTP response.
 	pathsMap := specDoc["paths"].(map[string]any)

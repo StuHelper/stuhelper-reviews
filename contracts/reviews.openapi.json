@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "StuHelper Reviews",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "servers": [
     {
@@ -862,7 +862,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/ReviewActionResult"
                 }
               }
             }
@@ -963,7 +963,7 @@
             }
           }
         ],
-        "description": "New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。"
+        "description": "新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。"
       }
     },
     "/api/v1/reviews/{id}/replies": {
@@ -3874,7 +3874,7 @@
     "/api/v1/reviews/me/reading-restriction": {
       "get": {
         "operationId": "getOwnReadingRestriction",
-        "description": "读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。",
+        "description": "读取本人最新处置及已保存的最小申诉回执。",
         "tags": [
           "reviews"
         ],
@@ -3884,7 +3884,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadingState"
+                  "$ref": "#/components/schemas/ReadingRestriction"
                 }
               }
             }
@@ -4340,6 +4340,346 @@
           }
         }
       }
+    },
+    "/api/v1/reviews/courses/{course_id}/teacher-notes": {
+      "get": {
+        "operationId": "listCourseTeacherNotes",
+        "description": "通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherNotes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "普通授权拒绝、自动化请求拒绝或账号禁读。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AutomationRequestRejected"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReadingSuspended"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "账号读额度用尽。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "rate_limited"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "当前固定窗口的剩余秒数，向上取整。"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "saveOwnCourseTeacherNote",
+        "description": "历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherNote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "修订号或幂等键发生冲突。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherNoteInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOwnCourseTeacherNote",
+        "description": "移除本人的课程说明。",
+        "responses": {
+          "204": {
+            "description": "已移除本人说明。"
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "修订号或幂等键发生冲突。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherNoteRemoval"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4460,6 +4800,9 @@
               "$ref": "#/components/schemas/DisclosureKey"
             },
             "description": "Only field names. Values are obtained from current authoritative, authorized facts. Defaults to no disclosure."
+          },
+          "assessment_method": {
+            "$ref": "#/components/schemas/AssessmentMethod"
           }
         },
         "required": [
@@ -4728,6 +5071,9 @@
               "unknown"
             ],
             "description": "Present on course reviews. Snapshot at publication. An authorized complete read with no match yields not_enrolled. Missing authorization, an incomplete or failed source read, and historical reviews yield unknown."
+          },
+          "assessment_method": {
+            "$ref": "#/components/schemas/AssessmentMethod"
           }
         },
         "required": [
@@ -5806,6 +6152,14 @@
               "$ref": "#/components/schemas/TermSummary"
             },
             "maxItems": 100
+          },
+          "assessment_methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentMethodCount"
+            },
+            "maxItems": 5,
+            "description": "课程当前可见评价所选考核方式的出现次数。未选择的评价不计入，教师摘要省略。"
           }
         },
         "required": [
@@ -6657,6 +7011,206 @@
                 "description": "Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root."
               }
             }
+          }
+        ]
+      },
+      "AssessmentMethod": {
+        "type": "string",
+        "enum": [
+          "closed_book",
+          "open_book",
+          "project_or_paper",
+          "presentation",
+          "mixed"
+        ],
+        "description": "可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。"
+      },
+      "AssessmentMethodCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/AssessmentMethod"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "method",
+          "count"
+        ]
+      },
+      "ReadingRestriction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "temporary",
+              "permanent"
+            ]
+          },
+          "case_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "临时禁读的 UTC 结束时间。其他状态省略此字段。"
+          },
+          "appeal_path": {
+            "type": "string",
+            "description": "允许提交本人案件申诉时提供的同源 API 路径。"
+          },
+          "case_stage": {
+            "type": "string",
+            "enum": [
+              "awaiting_review",
+              "appealed",
+              "resolved"
+            ]
+          },
+          "appeal": {
+            "$ref": "#/components/schemas/ReadingAppealReceipt"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "description": "本人最新处置摘要。优先显示当前有效处置，否则显示最近案件。申诉可提交时提供 appeal_path。"
+      },
+      "TeacherNoteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "assessment": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "references": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "office_hours": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "revision",
+          "assessment",
+          "references",
+          "office_hours"
+        ],
+        "description": "列表中本人课程说明的当前修订号，首次保存用 0。至少填写一项。"
+      },
+      "TeacherNoteRemoval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "TeacherNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "assessment": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "references": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "office_hours": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "teacher_id": {
+            "type": "string"
+          },
+          "teacher_name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mine": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "assessment",
+          "references",
+          "office_hours",
+          "teacher_id",
+          "teacher_name",
+          "updated_at",
+          "mine"
+        ]
+      },
+      "TeacherNotes": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherNote"
+            }
+          },
+          "can_edit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "can_edit"
+        ],
+        "description": "课程主页的任课教师独立说明。仅当前具备实名披露授权的历史任课教师可以创建和维护本人说明。"
+      },
+      "VoteCancellationReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/PublicEntryID"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "description": "本人投票取消成功的回执，仅含原评价短码。"
+      },
+      "ReviewActionResult": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Result"
+          },
+          {
+            "$ref": "#/components/schemas/VoteCancellationReceipt"
           }
         ]
       }

@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"net/netip"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -25,6 +24,12 @@ type ReadingState struct {
 	CaseID     string     `json:"case_id,omitempty"`
 	Until      *time.Time `json:"until,omitempty"`
 	AppealPath string     `json:"appeal_path,omitempty"`
+}
+
+type ReadingRestriction struct {
+	ReadingState
+	CaseStage string                `json:"case_stage,omitempty"`
+	Appeal    *ReadingAppealReceipt `json:"appeal,omitempty"`
 }
 
 func (s *ReadingState) SetAppealPath() {
@@ -98,10 +103,10 @@ type ReadingDecision struct {
 // ReadingAccessRepository owns shared quota, evidence, cases, and audited writes.
 type ReadingAccessRepository interface {
 	CurrentReadingState(context.Context, string) (ReadingState, error)
-	LastExpiredReadingCase(context.Context, string) (string, error)
+	OwnReadingRestriction(context.Context, string) (ReadingRestriction, error)
 	TakeReadingQuota(context.Context, string, int) (int, error)
 	RecordReadingCoverage(context.Context, string, string, string) error
-	RecordReadingHit(context.Context, string, string, string) (ReadingState, bool, error)
+	RecordReadingHit(context.Context, string, string) (ReadingState, bool, error)
 	ListReadingCases(context.Context, string, string, string, int) (ReadingCasePage, error)
 	InspectReadingCase(context.Context, string, string) (ReadingCase, error)
 	MakeReadingDecision(context.Context, string, string, string, ReadingDecision) (ReadingCase, error)
@@ -146,7 +151,7 @@ type ReadingAccessResult struct {
 	CollectCoverage bool
 }
 
-func (s *ReadingAccessService) Check(ctx context.Context, p Principal, script bool, address netip.Addr) (ReadingAccessResult, error) {
+func (s *ReadingAccessService) Check(ctx context.Context, p Principal, script bool) (ReadingAccessResult, error) {
 	var result ReadingAccessResult
 	if p.Subject == "" {
 		return result, ErrUnauthenticated
@@ -167,11 +172,7 @@ func (s *ReadingAccessService) Check(ctx context.Context, p Principal, script bo
 			result.ScriptRejected = true
 		}
 		if s.collect(ctx) {
-			network := ""
-			if address.IsValid() && address.Zone() == "" {
-				network = s.evidenceDigest("network", address.Unmap().String())
-			}
-			state, created, err := s.repo.RecordReadingHit(ctx, p.Subject, s.settings.EvidenceVersion, network)
+			state, created, err := s.repo.RecordReadingHit(ctx, p.Subject, s.settings.EvidenceVersion)
 			switch {
 			case err != nil:
 				s.storeFailure()
@@ -212,24 +213,22 @@ func (s *ReadingAccessService) ObserveDetail(ctx context.Context, p Principal, v
 	if view.Mine || !validID(view.ID) || !s.collect(ctx) {
 		return
 	}
-	if err := s.repo.RecordReadingCoverage(ctx, p.Subject, s.settings.EvidenceVersion, s.evidenceDigest("detail", p.Subject+"\x00"+view.ID)); err != nil {
+	if err := s.repo.RecordReadingCoverage(ctx, p.Subject, s.settings.EvidenceVersion, s.detailDigest(p.Subject, view.ID)); err != nil {
 		s.storeFailure()
 	}
 }
 
-func (s *ReadingAccessService) evidenceDigest(purpose, value string) string {
+func (s *ReadingAccessService) detailDigest(subject, entryID string) string {
 	mac := hmac.New(sha256.New, s.settings.EvidenceKey)
-	mac.Write([]byte("reviews/reading-access/" + purpose + "\x00" + s.settings.EvidenceVersion + "\x00" + value))
+	mac.Write([]byte("reviews/reading-access/detail\x00" + s.settings.EvidenceVersion + "\x00" + subject + "\x00" + entryID))
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-func (s *ReadingAccessService) Current(ctx context.Context, p Principal) (ReadingState, error) {
-	state, err := s.repo.CurrentReadingState(ctx, p.Subject)
-	if err == nil && state.State == "clear" {
-		state.CaseID, err = s.repo.LastExpiredReadingCase(ctx, p.Subject)
+func (s *ReadingAccessService) Current(ctx context.Context, p Principal) (ReadingRestriction, error) {
+	if p.Subject == "" {
+		return ReadingRestriction{}, ErrUnauthenticated
 	}
-	state.SetAppealPath()
-	return state, err
+	return s.repo.OwnReadingRestriction(ctx, p.Subject)
 }
 
 func (s *ReadingAccessService) Appeal(ctx context.Context, p Principal, id, key, message string) (ReadingAppealReceipt, error) {

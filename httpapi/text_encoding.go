@@ -42,35 +42,39 @@ func newReviewTextEncoding() reviewTextEncoding {
 	}
 }
 
-func wantsReviewTextEncoding(w http.ResponseWriter, r *http.Request) bool {
+func respondReviewText(w http.ResponseWriter, r *http.Request, plaintext any, err error, encode func(*reviewTextEncoding) any) {
 	w.Header().Add("Vary", reviewTextEncodingHeader)
 	values := r.Header.Values(reviewTextEncodingHeader)
-	return r.Method == http.MethodGet && len(values) == 1 && values[0] == reviewTextEncodingV1
+	if err != nil || len(values) != 1 || values[0] != reviewTextEncodingV1 {
+		respond(w, plaintext, err)
+		return
+	}
+	if r.Method == http.MethodHead {
+		w.Header().Set("Content-Type", reviewTextEncodingMedia)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	encoding := newReviewTextEncoding()
+	writeJSON(w, reviewTextEncodingMedia, encode(&encoding))
 }
 
 func respondReviewPage(w http.ResponseWriter, r *http.Request, page reviews.Page, err error) {
-	if !wantsReviewTextEncoding(w, r) || err != nil {
-		respond(w, page, err)
-		return
-	}
-	encoding := newReviewTextEncoding()
-	page.Items = encoding.views(page.Items)
-	writeJSON(w, reviewTextEncodingMedia, struct {
-		reviews.Page
-		reviewTextEncoding
-	}{page, encoding})
+	respondReviewText(w, r, page, err, func(encoding *reviewTextEncoding) any {
+		page.Items = encoding.views(page.Items)
+		return struct {
+			reviews.Page
+			reviewTextEncoding
+		}{page, *encoding}
+	})
 }
 
 func respondReviewView(w http.ResponseWriter, r *http.Request, view reviews.View, err error) {
-	if !wantsReviewTextEncoding(w, r) || err != nil {
-		respond(w, view, err)
-		return
-	}
-	encoding := newReviewTextEncoding()
-	writeJSON(w, reviewTextEncodingMedia, struct {
-		reviews.View
-		reviewTextEncoding
-	}{encoding.view(view), encoding})
+	respondReviewText(w, r, view, err, func(encoding *reviewTextEncoding) any {
+		return struct {
+			reviews.View
+			reviewTextEncoding
+		}{encoding.view(view), *encoding}
+	})
 }
 
 func (e *reviewTextEncoding) views(views []reviews.View) []reviews.View {

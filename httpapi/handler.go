@@ -8,7 +8,6 @@ import (
 	"io"
 	"mime"
 	"net/http"
-	"net/netip"
 
 	"strconv"
 	"strings"
@@ -24,13 +23,9 @@ type Handler struct {
 	Service      *reviews.Service
 	Authenticate Authenticate
 	// PublicOrigin is the trusted browser origin when a reverse proxy terminates TLS.
-	PublicOrigin string
-	OnDiagnostic reviews.DiagnosticHook
-	// AllowCommunityRead applies the host's account-based quota to community reads.
-	AllowCommunityRead func(reviews.Principal) bool
-	ReadingAccess      *reviews.ReadingAccessService
-	// ReadingNetworkAddress is supplied only by a trusted deployment ingress.
-	ReadingNetworkAddress func(*http.Request) netip.Addr
+	PublicOrigin  string
+	OnDiagnostic  reviews.DiagnosticHook
+	ReadingAccess *reviews.ReadingAccessService
 }
 
 type responseTracker struct {
@@ -66,6 +61,9 @@ func (h Handler) Routes() http.Handler {
 	m := http.NewServeMux()
 	h.managementRoutes(m)
 	h.readingRoutes(m)
+	m.HandleFunc("GET "+teacherNotesPath, h.listTeacherNotes)
+	m.HandleFunc("PUT "+teacherNotesPath, h.saveTeacherNote)
+	m.HandleFunc("DELETE "+teacherNotesPath, h.deleteTeacherNote)
 	m.HandleFunc("GET /api/v1/reviews/summaries", h.summaries)
 	m.HandleFunc("GET /api/v1/reviews/me/overview", h.overview)
 	m.HandleFunc("GET /api/v1/reviews", h.list)
@@ -250,14 +248,7 @@ func (h Handler) communityReader(w http.ResponseWriter, r *http.Request) (review
 	if h.ReadingAccess != nil {
 		return p, h.checkReadingAccess(w, r, p)
 	}
-	if h.AllowCommunityRead == nil || h.AllowCommunityRead(p) {
-		return p, ok
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Retry-After", "60")
-	w.WriteHeader(http.StatusTooManyRequests)
-	_ = json.NewEncoder(w).Encode(errorResponse{Code: "rate_limited"})
-	return p, false
+	return p, true
 }
 
 func (h Handler) admitCommunityLookup(w http.ResponseWriter, r *http.Request, p reviews.Principal) bool {

@@ -236,11 +236,8 @@ func (s *Service) Apply(ctx context.Context, p Principal, d Decision) (Result, e
 		if e = t.SaveEntry(entry); e != nil {
 			return e
 		}
-		if e = s.record(t, rk, h, "moderated", p, entry); e != nil {
-			return e
-		}
 		out = result(entry)
-		return nil
+		return s.record(t, rk, h, "moderated", p, entry, out)
 	})
 	return out, err
 }

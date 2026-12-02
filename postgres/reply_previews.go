@@ -35,7 +35,6 @@ func (t *transaction) ReplyPreviews(roots []string, viewer string, now time.Time
 	}
 	predicate := replyVisible + ` AND ($2::text IS NOT NULL)
  AND (NOT COALESCE((e.data->>'teacher_reply')::boolean,false) OR e.owner=$2
- OR EXISTS(SELECT 1 FROM reviews.closed_owners c WHERE c.owner=e.owner)
  OR EXISTS(SELECT 1 FROM jsonb_array_elements($4::jsonb) allowed
  WHERE allowed->>'RootID'=e.root_id AND allowed->>'Owner'=e.owner))`
 	rows, err := t.tx.QueryContext(t.ctx, `SELECT e.root_id,count(*)`+predicate+` GROUP BY e.root_id`, roots, viewer, now, string(raw))
