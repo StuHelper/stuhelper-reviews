@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/netip"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -38,7 +37,6 @@ func TestReadingPolicyRoutesAndFalsePositives(t *testing.T) {
 		Authenticate: func(req *http.Request) (r.Principal, error) {
 			return r.Principal{Subject: req.Header.Get("X-Fixture-Account")}, nil
 		},
-		ReadingNetworkAddress: func(*http.Request) netip.Addr { return netip.MustParseAddr("192.0.2.42") },
 	}.Routes()
 	request := func(method, path, owner, ua string, status int, code string) *httptest.ResponseRecorder {
 		t.Helper()
@@ -47,7 +45,6 @@ func TestReadingPolicyRoutesAndFalsePositives(t *testing.T) {
 		if ua != "" {
 			req.Header.Set("User-Agent", ua)
 		}
-		req.Header.Set("X-Forwarded-For", "192.0.2.60")
 		req.Header.Set("X-Devtools", "true")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
@@ -139,7 +136,7 @@ func TestReadingCaseConcurrentThirdHitAndAppeals(t *testing.T) {
 	ctx := context.Background()
 	seedPriorReadingHits(t, db, "reader")
 	execReading(t, db, `ALTER TABLE reviews.outbox ADD CONSTRAINT stop_reading_event CHECK (data->>'type'<>'reviews.reading_case_changed.v1')`)
-	if state, created, err := repo.RecordReadingHit(ctx, "reader", "unit", ""); err == nil || created || state.State != "clear" {
+	if state, created, err := repo.RecordReadingHit(ctx, "reader", "unit"); err == nil || created || state.State != "clear" {
 		t.Fatalf("outbox failure did not roll back: %+v %v %v", state, created, err)
 	}
 	assertReadingCount(t, db, `SELECT count(*) FROM reviews.reading_cases`, 0)
@@ -148,7 +145,7 @@ func TestReadingCaseConcurrentThirdHitAndAppeals(t *testing.T) {
 	execReading(t, db, `ALTER TABLE reviews.outbox DROP CONSTRAINT stop_reading_event`)
 	var created atomic.Int32
 	parallelReading(t, 24, func(int) error {
-		state, first, err := repo.RecordReadingHit(ctx, "reader", "unit", "redacted")
+		state, first, err := repo.RecordReadingHit(ctx, "reader", "unit")
 		if first {
 			created.Add(1)
 		}
@@ -203,7 +200,7 @@ func TestReadingCaseConcurrentThirdHitAndAppeals(t *testing.T) {
 	if err != nil || clear.State != "clear" {
 		t.Fatalf("lift not visible to other instance: %+v %v", clear, err)
 	}
-	_, createdAgain, err := other.RecordReadingHit(ctx, "reader", "unit", "")
+	_, createdAgain, err := other.RecordReadingHit(ctx, "reader", "unit")
 	if err != nil || createdAgain {
 		t.Fatalf("old evidence reactivated after a lift: %v %v", createdAgain, err)
 	}
@@ -217,9 +214,9 @@ func TestReadingExpiryAndRetention(t *testing.T) {
  ('resolved','another',2,'clear',NULL,now()-interval '200 days',now()-interval '181 days',now()-interval '181 days'),
  ('appealed','third',2,'temporary',now()-interval '150 days',now()-interval '151 days',now(),NULL)`)
 	execReading(t, db, `INSERT INTO reviews.reading_appeals VALUES ('receipt','appealed','key','appeal',now()-interval '200 days')`)
-	execReading(t, db, `INSERT INTO reviews.reading_evidence(owner,window_start,recorded_at,coverage,key_version,network_digest,case_id) VALUES
- ('third',now()-interval '150 days',now()-interval '150 days',60,'unit','','appealed'),
- ('reader',now()-interval '31 days',now()-interval '31 days',60,'unit','','expired')`)
+	execReading(t, db, `INSERT INTO reviews.reading_evidence(owner,window_start,recorded_at,coverage,key_version,case_id) VALUES
+ ('third',now()-interval '150 days',now()-interval '150 days',60,'unit','appealed'),
+ ('reader',now()-interval '31 days',now()-interval '31 days',60,'unit','expired')`)
 	state, err := repo.CurrentReadingState(ctx, "reader")
 	if err != nil || state.State != "clear" {
 		t.Fatalf("expired restriction still active: %+v %v", state, err)
@@ -235,8 +232,8 @@ func TestReadingExpiryAndRetention(t *testing.T) {
 
 func seedPriorReadingHits(t *testing.T, db *sql.DB, owner string) {
 	t.Helper()
-	execReading(t, db, `INSERT INTO reviews.reading_evidence(owner,window_start,recorded_at,coverage,key_version,network_digest)
- SELECT $1,now()-i*interval '5 minutes',now()-i*interval '5 minutes'-interval '10 minutes',60,'unit',''
+	execReading(t, db, `INSERT INTO reviews.reading_evidence(owner,window_start,recorded_at,coverage,key_version)
+ SELECT $1,now()-i*interval '5 minutes',now()-i*interval '5 minutes'-interval '10 minutes',60,'unit'
  FROM generate_series(1,2) AS old(i)`, owner)
 	execReading(t, db, `INSERT INTO reviews.reading_coverage(owner,window_start,key_version,object_digest)
  SELECT $1,date_bin(interval '1 minute',now(),timestamp with time zone '2000-01-01 UTC'),'unit',i::text FROM generate_series(1,60) AS seen(i)`, owner)

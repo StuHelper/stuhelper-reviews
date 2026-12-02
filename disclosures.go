@@ -209,7 +209,7 @@ func (s *Service) requirePublicDisclosure(ctx context.Context, id string) error 
 			return err
 		}
 		if closed[entry.Owner] {
-			return nil
+			return ErrNotFound
 		}
 		_, public := s.disclosed(ctx, entry)
 		if !public {

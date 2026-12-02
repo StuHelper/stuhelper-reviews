@@ -385,7 +385,7 @@ type Transaction interface {
 	DiscoveryCurrent(string, []string, time.Time) ([]DiscoveryDocument, error)
 	ActivityDisclosureCandidates([]string) ([]Entry, error)
 	ClosedOwners([]string) (map[string]bool, error)
-	CloseOwner(string, string) error
+	CloseOwner(string, string, time.Time) error
 	OwnedReferences(string, []string, time.Time) ([]string, error)
 	History(string, int64, int) ([]Entry, error)
 	Presentation(string) (Presentation, error)

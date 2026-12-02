@@ -378,7 +378,7 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	const appealPath = "/api/v1/reviews/me/reading-cases/"
 	const casesPath = "/api/v1/reviews/admin/reading-cases"
 	seedPriorReadingHits(t, repo.DB, student.Subject)
-	state, caseCreated, err := repo.RecordReadingHit(ctx, student.Subject, "unit", "")
+	state, caseCreated, err := repo.RecordReadingHit(ctx, student.Subject, "unit")
 	if err != nil || !caseCreated {
 		t.Fatalf("seed reading case: %+v %v", state, err)
 	}

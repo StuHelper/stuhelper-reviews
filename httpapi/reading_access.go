@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -30,11 +29,7 @@ func (h Handler) checkReadingAccess(w http.ResponseWriter, req *http.Request, p 
 
 	ua := req.Header.Values("User-Agent")
 	script := len(ua) == 1 && scriptAgent.MatchString(strings.TrimSpace(ua[0]))
-	var address netip.Addr
-	if script && h.ReadingNetworkAddress != nil {
-		address = h.ReadingNetworkAddress(req)
-	}
-	result, err := h.ReadingAccess.Check(ctx, p, script, address)
+	result, err := h.ReadingAccess.Check(ctx, p, script)
 	if err != nil {
 		respond(w, nil, err)
 		return false

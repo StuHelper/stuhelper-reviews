@@ -1,6 +1,11 @@
 package postgres
 
-import r "github.com/StuHelper/stuhelper-reviews"
+import (
+	"slices"
+	"time"
+
+	r "github.com/StuHelper/stuhelper-reviews"
+)
 
 func (t *transaction) ClosedOwners(owners []string) (map[string]bool, error) {
 	rows, e := t.tx.QueryContext(t.ctx, `SELECT owner FROM reviews.closed_owners WHERE owner=ANY($1)`, owners)
@@ -18,7 +23,7 @@ func (t *transaction) ClosedOwners(owners []string) (map[string]bool, error) {
 	}
 	return out, safe(rows.Err())
 }
-func (t *transaction) CloseOwner(owner, id string) error {
+func (t *transaction) CloseOwner(owner, id string, now time.Time) error {
 	t.metricsChanged = true
 	if e := t.Lock("closure-owner:" + owner); e != nil {
 		return e
@@ -53,6 +58,25 @@ func (t *transaction) CloseOwner(owner, id string) error {
 			return e
 		}
 	}
+	teacherReplies, e := list[r.Entry](t, `SELECT data FROM reviews.entries WHERE owner=$1
+ AND kind='reply' AND state IN ('pending','published') AND data->>'teacher_reply'='true' ORDER BY id`, owner)
+	if e != nil {
+		return e
+	}
+	for i := range teacherReplies {
+		entry := &teacherReplies[i]
+		entry.State = "hidden"
+		entry.UpdatedAt = now
+		entry.ChangeOrigin = "closure"
+		entry.ChangeReason = ""
+		entry.ReviewRequested = false
+		entry.Revision++
+	}
+	// Author writes share this account lock. Refresh the affected discussion
+	// counts with the same persistence path used by moderation.
+	if e = t.SaveEntryBatch(teacherReplies); e != nil {
+		return e
+	}
 	if _, e = t.tx.ExecContext(t.ctx, `UPDATE reviews.identities SET data=jsonb_set(data,'{Signed}','false') WHERE subject=$1 AND COALESCE((data->>'Signed')::boolean,false)`, owner); e != nil {
 		return safe(e)
 	}
@@ -70,17 +94,22 @@ func (t *transaction) closedEntry(e *r.Entry) error {
 	if err != nil {
 		return err
 	}
-	if !closed[e.Owner] {
-		return nil
+	if closed[e.Owner] {
+		var exists bool
+		if err = t.tx.QueryRowContext(t.ctx, `SELECT EXISTS(SELECT 1 FROM reviews.entries WHERE id=$1)`, e.ID).Scan(&exists); err != nil {
+			return safe(err)
+		}
+		if !exists || e.ChangeOrigin == "author" {
+			return r.NewErrorDetail(r.ErrForbidden, "account_closed", "", nil)
+		}
+		e.Input.Signed = false
+		e.Input.Disclosures = nil
 	}
-	var exists bool
-	if err = t.tx.QueryRowContext(t.ctx, `SELECT EXISTS(SELECT 1 FROM reviews.entries WHERE id=$1)`, e.ID).Scan(&exists); err != nil {
-		return safe(err)
+	// Closure erases these selections. A later moderation action cannot
+	// restore a teacher reply whose required disclosures were removed.
+	if e.TeacherReply && e.State == "published" &&
+		(!slices.Contains(e.Input.Disclosures, "real_name") || !slices.Contains(e.Input.Disclosures, "teacher")) {
+		return r.NewErrorDetail(r.ErrConflict, "teacher_disclosure_required", "disclosures", nil)
 	}
-	if !exists || e.ChangeOrigin == "author" {
-		return r.NewErrorDetail(r.ErrForbidden, "account_closed", "", nil)
-	}
-	e.Input.Signed = false
-	e.Input.Disclosures = nil
 	return nil
 }

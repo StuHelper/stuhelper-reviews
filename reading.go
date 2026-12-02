@@ -176,7 +176,7 @@ func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own 
 	s.prefetchDisclosureFacts(ctx, disclosureEntries)
 	for _, entry := range entries {
 		var labels []DisclosureOption
-		public := true
+		public := !entry.TeacherReply
 		if !closed[entry.Owner] {
 			labels, public = s.disclosed(ctx, entry)
 		}
@@ -217,8 +217,11 @@ func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own 
 				}
 			} else {
 				parentVisible := visible(parent.Entry, s.now())
-				if parentVisible && !parent.Closed && parent.Entry.TeacherReply {
-					_, parentVisible = s.disclosed(ctx, parent.Entry)
+				if parentVisible && parent.Entry.TeacherReply {
+					parentVisible = false
+					if !parent.Closed {
+						_, parentVisible = s.disclosed(ctx, parent.Entry)
+					}
 				}
 				v.ParentVisible = &parentVisible
 				if parent.Entry.State != "withdrawn" {
