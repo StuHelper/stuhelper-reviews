@@ -92,6 +92,33 @@ func (e AppendState) Valid() bool {
 	}
 }
 
+// Defines values for AssessmentMethod.
+const (
+	AssessmentMethodClosedBook     AssessmentMethod = "closed_book"
+	AssessmentMethodMixed          AssessmentMethod = "mixed"
+	AssessmentMethodOpenBook       AssessmentMethod = "open_book"
+	AssessmentMethodPresentation   AssessmentMethod = "presentation"
+	AssessmentMethodProjectOrPaper AssessmentMethod = "project_or_paper"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentMethod enum.
+func (e AssessmentMethod) Valid() bool {
+	switch e {
+	case AssessmentMethodClosedBook:
+		return true
+	case AssessmentMethodMixed:
+		return true
+	case AssessmentMethodOpenBook:
+		return true
+	case AssessmentMethodPresentation:
+		return true
+	case AssessmentMethodProjectOrPaper:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AutomationRequestRejectedCode.
 const (
 	AutomationRequestRejectedCodeAutomationRequestRejected AutomationRequestRejectedCode = "automation_request_rejected"
@@ -581,6 +608,48 @@ const (
 func (e ReadingEvidenceSummarySignal) Valid() bool {
 	switch e {
 	case UnusualDetailCoverage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingRestrictionCaseStage.
+const (
+	ReadingRestrictionCaseStageAppealed       ReadingRestrictionCaseStage = "appealed"
+	ReadingRestrictionCaseStageAwaitingReview ReadingRestrictionCaseStage = "awaiting_review"
+	ReadingRestrictionCaseStageResolved       ReadingRestrictionCaseStage = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the ReadingRestrictionCaseStage enum.
+func (e ReadingRestrictionCaseStage) Valid() bool {
+	switch e {
+	case ReadingRestrictionCaseStageAppealed:
+		return true
+	case ReadingRestrictionCaseStageAwaitingReview:
+		return true
+	case ReadingRestrictionCaseStageResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadingRestrictionState.
+const (
+	ReadingRestrictionStateClear     ReadingRestrictionState = "clear"
+	ReadingRestrictionStatePermanent ReadingRestrictionState = "permanent"
+	ReadingRestrictionStateTemporary ReadingRestrictionState = "temporary"
+)
+
+// Valid indicates whether the value is a known member of the ReadingRestrictionState enum.
+func (e ReadingRestrictionState) Valid() bool {
+	switch e {
+	case ReadingRestrictionStateClear:
+		return true
+	case ReadingRestrictionStatePermanent:
+		return true
+	case ReadingRestrictionStateTemporary:
 		return true
 	default:
 		return false
@@ -1255,6 +1324,17 @@ type Append struct {
 // AppendState defines model for Append.State.
 type AppendState string
 
+// AssessmentMethod 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
+type AssessmentMethod string
+
+// AssessmentMethodCount defines model for AssessmentMethodCount.
+type AssessmentMethodCount struct {
+	Count int `json:"count"`
+
+	// Method 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
+	Method AssessmentMethod `json:"method"`
+}
+
 // AttributionInput defines model for AttributionInput.
 type AttributionInput struct {
 	// TeacherIds 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
@@ -1653,7 +1733,9 @@ type GradeWithdrawnScale string
 
 // Input defines model for Input.
 type Input struct {
-	Body string `json:"body"`
+	// AssessmentMethod 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
+	AssessmentMethod *AssessmentMethod `json:"assessment_method,omitempty"`
+	Body             string            `json:"body"`
 
 	// Disclosures Only field names. Values are obtained from current authoritative, authorized facts. Defaults to no disclosure.
 	Disclosures *[]DisclosureKey `json:"disclosures,omitempty"`
@@ -1877,6 +1959,26 @@ type ReadingEvidenceSummary struct {
 // ReadingEvidenceSummarySignal defines model for ReadingEvidenceSummary.Signal.
 type ReadingEvidenceSummarySignal string
 
+// ReadingRestriction 本人最新处置摘要。优先显示当前有效处置，否则显示最近案件。申诉可提交时提供 appeal_path。
+type ReadingRestriction struct {
+	Appeal *ReadingAppealReceipt `json:"appeal,omitempty"`
+
+	// AppealPath 允许提交本人案件申诉时提供的同源 API 路径。
+	AppealPath *string                      `json:"appeal_path,omitempty"`
+	CaseId     *string                      `json:"case_id,omitempty"`
+	CaseStage  *ReadingRestrictionCaseStage `json:"case_stage,omitempty"`
+	State      ReadingRestrictionState      `json:"state"`
+
+	// Until 临时禁读的 UTC 结束时间。其他状态省略此字段。
+	Until *time.Time `json:"until,omitempty"`
+}
+
+// ReadingRestrictionCaseStage defines model for ReadingRestriction.CaseStage.
+type ReadingRestrictionCaseStage string
+
+// ReadingRestrictionState defines model for ReadingRestriction.State.
+type ReadingRestrictionState string
+
 // ReadingState defines model for ReadingState.
 type ReadingState struct {
 	// AppealPath 同源申诉 API 路径。已到期且仍可申诉的最近临时处置可在 clear 状态下返回此字段及 case_id。
@@ -1991,6 +2093,9 @@ type ReviewSummaries struct {
 
 // ReviewSummary defines model for ReviewSummary.
 type ReviewSummary struct {
+	// AssessmentMethods 课程当前可见评价所选考核方式的出现次数。未选择的评价不计入，教师摘要省略。
+	AssessmentMethods *[]AssessmentMethodCount `json:"assessment_methods,omitempty"`
+
 	// Dimensions 五维统计等级，下标固定为：0=推荐度、1=内容质量、2=课程难度、3=工作量、4=考核给分。
 	Dimensions []Band `json:"dimensions"`
 
@@ -2019,6 +2124,37 @@ type Statistics struct {
 	Until      *time.Time `json:"until"`
 }
 
+// TeacherNote defines model for TeacherNote.
+type TeacherNote struct {
+	Assessment  string    `json:"assessment"`
+	Mine        bool      `json:"mine"`
+	OfficeHours string    `json:"office_hours"`
+	References  string    `json:"references"`
+	Revision    int       `json:"revision"`
+	TeacherId   string    `json:"teacher_id"`
+	TeacherName string    `json:"teacher_name"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// TeacherNoteInput 列表中本人课程说明的当前修订号，首次保存用 0。至少填写一项。
+type TeacherNoteInput struct {
+	Assessment  string `json:"assessment"`
+	OfficeHours string `json:"office_hours"`
+	References  string `json:"references"`
+	Revision    int    `json:"revision"`
+}
+
+// TeacherNoteRemoval defines model for TeacherNoteRemoval.
+type TeacherNoteRemoval struct {
+	Revision int `json:"revision"`
+}
+
+// TeacherNotes 课程主页的任课教师独立说明。仅当前具备实名披露授权的历史任课教师可以创建和维护本人说明。
+type TeacherNotes struct {
+	CanEdit bool          `json:"can_edit"`
+	Items   []TeacherNote `json:"items"`
+}
+
 // TeacherSelection 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
 type TeacherSelection = []string
 
@@ -2041,6 +2177,9 @@ type TermSummary struct {
 type View struct {
 	// Appends 作者在主帖发布的追加追评（按追加时间升序），保留首次正文、评分与教师归属不变。公开视图仅包含已发布追评，无可见追评时省略。
 	Appends *[]Append `json:"appends,omitempty"`
+
+	// AssessmentMethod 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
+	AssessmentMethod *AssessmentMethod `json:"assessment_method,omitempty"`
 
 	// AttributedTeacherIds 课程评价保存的统计归属快照。仅在 include_teacher_ids=true 且有归属时返回。
 	AttributedTeacherIds *[]string `json:"attributed_teacher_ids,omitempty"`
@@ -2327,6 +2466,16 @@ type GetComposerParams struct {
 	IncludeOwnContext *bool `form:"include_own_context,omitempty" json:"include_own_context,omitempty"`
 }
 
+// DeleteOwnCourseTeacherNoteParams defines parameters for DeleteOwnCourseTeacherNote.
+type DeleteOwnCourseTeacherNoteParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// SaveOwnCourseTeacherNoteParams defines parameters for SaveOwnCourseTeacherNote.
+type SaveOwnCourseTeacherNoteParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // MyDraftsParams defines parameters for MyDrafts.
 type MyDraftsParams struct {
 	// After ID of the last draft in the preceding page.
@@ -2590,6 +2739,12 @@ type SavePresentationJSONRequestBody = Presentation
 
 // DecideReadingCaseJSONRequestBody defines body for DecideReadingCase for application/json ContentType.
 type DecideReadingCaseJSONRequestBody = ReadingDecisionRequest
+
+// DeleteOwnCourseTeacherNoteJSONRequestBody defines body for DeleteOwnCourseTeacherNote for application/json ContentType.
+type DeleteOwnCourseTeacherNoteJSONRequestBody = TeacherNoteRemoval
+
+// SaveOwnCourseTeacherNoteJSONRequestBody defines body for SaveOwnCourseTeacherNote for application/json ContentType.
+type SaveOwnCourseTeacherNoteJSONRequestBody = TeacherNoteInput
 
 // SaveDraftJSONRequestBody defines body for SaveDraft for application/json ContentType.
 type SaveDraftJSONRequestBody = DraftWrite
@@ -3300,6 +3455,35 @@ type ClientInterface interface {
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
 	GetComposer(ctx context.Context, params *GetComposerParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteOwnCourseTeacherNoteWithBody performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 移除本人的课程说明。.
+	DeleteOwnCourseTeacherNoteWithBody(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteOwnCourseTeacherNote performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// 移除本人的课程说明。.
+	DeleteOwnCourseTeacherNote(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, body DeleteOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListCourseTeacherNotes performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
+	//
+	// 通过当前课程和社区准入读取可公开的任课教师说明。.
+	ListCourseTeacherNotes(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveOwnCourseTeacherNoteWithBody performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+	SaveOwnCourseTeacherNoteWithBody(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveOwnCourseTeacherNote performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+	SaveOwnCourseTeacherNote(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, body SaveOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// MyDrafts performs a GET /api/v1/reviews/me/drafts (the `MyDrafts` operationId) request.
 	MyDrafts(ctx context.Context, params *MyDraftsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -3363,7 +3547,7 @@ type ClientInterface interface {
 
 	// GetOwnReadingRestriction performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
 	//
-	// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+	// 读取本人最新处置及已保存的最小申诉回执。.
 	GetOwnReadingRestriction(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// MyReviewsReferences performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
@@ -3711,6 +3895,85 @@ func (c *Client) GetComposer(ctx context.Context, params *GetComposerParams, req
 	return c.Client.Do(req)
 }
 
+// DeleteOwnCourseTeacherNoteWithBody performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request,
+// with any type of body and a specified content type.
+//
+// 移除本人的课程说明。.
+func (c *Client) DeleteOwnCourseTeacherNoteWithBody(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteOwnCourseTeacherNoteRequestWithBody(c.Server, courseId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteOwnCourseTeacherNote performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// 移除本人的课程说明。.
+func (c *Client) DeleteOwnCourseTeacherNote(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, body DeleteOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteOwnCourseTeacherNoteRequest(c.Server, courseId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListCourseTeacherNotes performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
+//
+// 通过当前课程和社区准入读取可公开的任课教师说明。.
+func (c *Client) ListCourseTeacherNotes(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListCourseTeacherNotesRequest(c.Server, courseId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveOwnCourseTeacherNoteWithBody performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
+// with any type of body and a specified content type.
+//
+// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+func (c *Client) SaveOwnCourseTeacherNoteWithBody(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveOwnCourseTeacherNoteRequestWithBody(c.Server, courseId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveOwnCourseTeacherNote performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+func (c *Client) SaveOwnCourseTeacherNote(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, body SaveOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveOwnCourseTeacherNoteRequest(c.Server, courseId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // MyDrafts performs a GET /api/v1/reviews/me/drafts (the `MyDrafts` operationId) request.
 func (c *Client) MyDrafts(ctx context.Context, params *MyDraftsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewMyDraftsRequest(c.Server, params)
@@ -3904,7 +4167,7 @@ func (c *Client) SubmitReadingAppeal(ctx context.Context, id string, params *Sub
 
 // GetOwnReadingRestriction performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
 //
-// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+// 读取本人最新处置及已保存的最小申诉回执。.
 func (c *Client) GetOwnReadingRestriction(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOwnReadingRestrictionRequest(c.Server)
 	if err != nil {
@@ -5489,6 +5752,160 @@ func NewGetComposerRequest(server string, params *GetComposerParams) (*http.Requ
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteOwnCourseTeacherNoteRequest calls the generic DeleteOwnCourseTeacherNote builder with application/json body
+func NewDeleteOwnCourseTeacherNoteRequest(server string, courseId string, params *DeleteOwnCourseTeacherNoteParams, body DeleteOwnCourseTeacherNoteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDeleteOwnCourseTeacherNoteRequestWithBody(server, courseId, params, "application/json", bodyReader)
+}
+
+// NewDeleteOwnCourseTeacherNoteRequestWithBody constructs an http.Request for the DeleteOwnCourseTeacherNote method, with any body, and a specified content type
+func NewDeleteOwnCourseTeacherNoteRequestWithBody(server string, courseId string, params *DeleteOwnCourseTeacherNoteParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "course_id", courseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/courses/%s/teacher-notes", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListCourseTeacherNotesRequest constructs an http.Request for the ListCourseTeacherNotes method
+func NewListCourseTeacherNotesRequest(server string, courseId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "course_id", courseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/courses/%s/teacher-notes", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSaveOwnCourseTeacherNoteRequest calls the generic SaveOwnCourseTeacherNote builder with application/json body
+func NewSaveOwnCourseTeacherNoteRequest(server string, courseId string, params *SaveOwnCourseTeacherNoteParams, body SaveOwnCourseTeacherNoteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSaveOwnCourseTeacherNoteRequestWithBody(server, courseId, params, "application/json", bodyReader)
+}
+
+// NewSaveOwnCourseTeacherNoteRequestWithBody constructs an http.Request for the SaveOwnCourseTeacherNote method, with any body, and a specified content type
+func NewSaveOwnCourseTeacherNoteRequestWithBody(server string, courseId string, params *SaveOwnCourseTeacherNoteParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "course_id", courseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/courses/%s/teacher-notes", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
 	}
 
 	return req, nil
@@ -7266,6 +7683,41 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetComposerWithResponse(ctx context.Context, params *GetComposerParams, reqEditors ...RequestEditorFn) (*GetComposerResponse, error)
 
+	// DeleteOwnCourseTeacherNoteWithBodyWithResponse performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 移除本人的课程说明。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteOwnCourseTeacherNoteWithBodyWithResponse(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteOwnCourseTeacherNoteResponse, error)
+
+	// DeleteOwnCourseTeacherNoteWithResponse performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// 移除本人的课程说明。.
+	DeleteOwnCourseTeacherNoteWithResponse(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, body DeleteOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteOwnCourseTeacherNoteResponse, error)
+
+	// ListCourseTeacherNotesWithResponse performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
+	//
+	// 通过当前课程和社区准入读取可公开的任课教师说明。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error)
+
+	// SaveOwnCourseTeacherNoteWithBodyWithResponse performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SaveOwnCourseTeacherNoteWithBodyWithResponse(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveOwnCourseTeacherNoteResponse, error)
+
+	// SaveOwnCourseTeacherNoteWithResponse performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+	SaveOwnCourseTeacherNoteWithResponse(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, body SaveOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveOwnCourseTeacherNoteResponse, error)
+
 	// MyDraftsWithResponse performs a GET /api/v1/reviews/me/drafts (the `MyDrafts` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7347,7 +7799,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetOwnReadingRestrictionWithResponse performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
 	//
-	// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+	// 读取本人最新处置及已保存的最小申诉回执。.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetOwnReadingRestrictionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOwnReadingRestrictionResponse, error)
@@ -8564,6 +9016,241 @@ func (r GetComposerResponse) ContentType() string {
 	return ""
 }
 
+type DeleteOwnCourseTeacherNoteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteOwnCourseTeacherNoteResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteOwnCourseTeacherNoteResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteOwnCourseTeacherNoteResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteOwnCourseTeacherNoteResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteOwnCourseTeacherNoteResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DeleteOwnCourseTeacherNoteResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteOwnCourseTeacherNoteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteOwnCourseTeacherNoteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteOwnCourseTeacherNoteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteOwnCourseTeacherNoteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListCourseTeacherNotesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TeacherNotes
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON200() *TeacherNotes {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListCourseTeacherNotesResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListCourseTeacherNotesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListCourseTeacherNotesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListCourseTeacherNotesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListCourseTeacherNotesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SaveOwnCourseTeacherNoteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TeacherNote
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON200() *TeacherNote {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SaveOwnCourseTeacherNoteResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SaveOwnCourseTeacherNoteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SaveOwnCourseTeacherNoteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SaveOwnCourseTeacherNoteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SaveOwnCourseTeacherNoteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type MyDraftsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9343,7 +10030,7 @@ type GetOwnReadingRestrictionResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ReadingState
+	JSON200 *ReadingRestriction
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
@@ -9353,7 +10040,7 @@ type GetOwnReadingRestrictionResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetOwnReadingRestrictionResponse) GetJSON200() *ReadingState {
+func (r GetOwnReadingRestrictionResponse) GetJSON200() *ReadingRestriction {
 	return r.JSON200
 }
 
@@ -10487,6 +11174,71 @@ func (c *ClientWithResponses) GetComposerWithResponse(ctx context.Context, param
 	return ParseGetComposerResponse(rsp)
 }
 
+// DeleteOwnCourseTeacherNoteWithBodyWithResponse performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request,
+// with any type of body and a specified content type.
+//
+// 移除本人的课程说明。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteOwnCourseTeacherNoteWithBodyWithResponse(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteOwnCourseTeacherNoteResponse, error) {
+	rsp, err := c.DeleteOwnCourseTeacherNoteWithBody(ctx, courseId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteOwnCourseTeacherNoteResponse(rsp)
+}
+
+// DeleteOwnCourseTeacherNoteWithResponse performs a DELETE /api/v1/reviews/courses/{course_id}/teacher-notes (the `DeleteOwnCourseTeacherNote` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// 移除本人的课程说明。.
+func (c *ClientWithResponses) DeleteOwnCourseTeacherNoteWithResponse(ctx context.Context, courseId string, params *DeleteOwnCourseTeacherNoteParams, body DeleteOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteOwnCourseTeacherNoteResponse, error) {
+	rsp, err := c.DeleteOwnCourseTeacherNote(ctx, courseId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteOwnCourseTeacherNoteResponse(rsp)
+}
+
+// ListCourseTeacherNotesWithResponse performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
+//
+// 通过当前课程和社区准入读取可公开的任课教师说明。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error) {
+	rsp, err := c.ListCourseTeacherNotes(ctx, courseId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListCourseTeacherNotesResponse(rsp)
+}
+
+// SaveOwnCourseTeacherNoteWithBodyWithResponse performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
+// with any type of body and a specified content type.
+//
+// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SaveOwnCourseTeacherNoteWithBodyWithResponse(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveOwnCourseTeacherNoteResponse, error) {
+	rsp, err := c.SaveOwnCourseTeacherNoteWithBody(ctx, courseId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveOwnCourseTeacherNoteResponse(rsp)
+}
+
+// SaveOwnCourseTeacherNoteWithResponse performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。.
+func (c *ClientWithResponses) SaveOwnCourseTeacherNoteWithResponse(ctx context.Context, courseId string, params *SaveOwnCourseTeacherNoteParams, body SaveOwnCourseTeacherNoteJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveOwnCourseTeacherNoteResponse, error) {
+	rsp, err := c.SaveOwnCourseTeacherNote(ctx, courseId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveOwnCourseTeacherNoteResponse(rsp)
+}
+
 // MyDraftsWithResponse performs a GET /api/v1/reviews/me/drafts (the `MyDrafts` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -10646,7 +11398,7 @@ func (c *ClientWithResponses) SubmitReadingAppealWithResponse(ctx context.Contex
 
 // GetOwnReadingRestrictionWithResponse performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
 //
-// 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。.
+// 读取本人最新处置及已保存的最小申诉回执。.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetOwnReadingRestrictionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOwnReadingRestrictionResponse, error) {
@@ -11746,6 +12498,199 @@ func ParseGetComposerResponse(rsp *http.Response) (*GetComposerResponse, error) 
 	return response, nil
 }
 
+// ParseDeleteOwnCourseTeacherNoteResponse parses an HTTP response from a DeleteOwnCourseTeacherNoteWithResponse call
+func ParseDeleteOwnCourseTeacherNoteResponse(rsp *http.Response) (*DeleteOwnCourseTeacherNoteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteOwnCourseTeacherNoteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListCourseTeacherNotesResponse parses an HTTP response from a ListCourseTeacherNotesWithResponse call
+func ParseListCourseTeacherNotesResponse(rsp *http.Response) (*ListCourseTeacherNotesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListCourseTeacherNotesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TeacherNotes
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSaveOwnCourseTeacherNoteResponse parses an HTTP response from a SaveOwnCourseTeacherNoteWithResponse call
+func ParseSaveOwnCourseTeacherNoteResponse(rsp *http.Response) (*SaveOwnCourseTeacherNoteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SaveOwnCourseTeacherNoteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TeacherNote
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseMyDraftsResponse parses an HTTP response from a MyDraftsWithResponse call
 func ParseMyDraftsResponse(rsp *http.Response) (*MyDraftsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -12413,7 +13358,7 @@ func ParseGetOwnReadingRestrictionResponse(rsp *http.Response) (*GetOwnReadingRe
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ReadingState
+		var dest ReadingRestriction
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
