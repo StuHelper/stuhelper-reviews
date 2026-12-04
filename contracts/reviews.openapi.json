@@ -5200,11 +5200,6 @@
           "school_id": {
             "type": "string"
           },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
           "items": {
             "type": "array",
             "minItems": 1,
@@ -5216,9 +5211,9 @@
         },
         "required": [
           "school_id",
-          "reason",
           "items"
-        ]
+        ],
+        "description": "批量通过待审评价和回复。服务端按条记录操作者、时间、通过动作及对象。"
       },
       "AdminBatchItemResult": {
         "type": "object",

@@ -267,7 +267,7 @@ func (s *Service) batchApprove(ctx context.Context, p Principal, key string, req
 	if p.Subject == "" {
 		return out, ErrForbidden
 	}
-	if !ValidIdempotencyKey(key) || !validID(req.SchoolID) || strings.TrimSpace(req.Reason) == "" || !textOK(req.Reason, 2000) || len(req.Items) < 1 || len(req.Items) > 20 {
+	if !ValidIdempotencyKey(key) || !validID(req.SchoolID) || len(req.Items) < 1 || len(req.Items) > 20 {
 		return out, ErrInput
 	}
 	validObjectID := validID
@@ -404,12 +404,12 @@ func (s *Service) batchApprove(ctx context.Context, p Principal, key string, req
 				entry.FirstPublishedAt = &publishedAt
 			}
 			entry.ChangeOrigin = "moderator"
-			entry.ChangeReason = req.Reason
+			entry.ChangeReason = "batch_approve"
 			entry.Revision++
 			entry.UpdatedAt = now
 			approved = append(approved, entry)
 			eventID := hash([]string{rk, entry.ID})
-			if err := t.Event(Event{ID: eventID, Type: "reviews.moderated.v1", Reason: req.Reason, Subject: "entry/" + entry.ID, SchoolID: entry.SchoolID, Actor: p.Subject, Revision: entry.Revision, At: now}); err != nil {
+			if err := t.Event(Event{ID: eventID, Type: "reviews.moderated.v1", Reason: entry.ChangeReason, Subject: "entry/" + entry.ID, SchoolID: entry.SchoolID, Actor: p.Subject, Revision: entry.Revision, At: now}); err != nil {
 				return err
 			}
 			results = append(results, AdminBatchItemResult{ObjectID: item.ObjectID, Status: "approved", State: entry.State, Revision: entry.Revision})

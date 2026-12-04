@@ -159,6 +159,7 @@ scenario_tests:
     - management_test.go#TestWithdrawnContentCannotExposeEarlierBodiesThroughHistory
     - community_test.go#TestPrivateReplyListRespectsWithdrawnRoot
   ACAD-23:
+    - admin_batch_reason_test.go#TestAdminBatchApprovalKeepsAutomaticAuditWithoutReason
     - administration_test.go#TestModerationReadIsScopedAuditedAndUsesDiscussionHandles
     - moderation_queue_test.go#TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove
     - moderation_queue_test.go#TestBatchApproveChecksExpiryAfterDiscussionLock

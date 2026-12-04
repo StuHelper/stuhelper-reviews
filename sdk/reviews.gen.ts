@@ -681,9 +681,9 @@ export interface components {
             object_id: components["schemas"]["PublicEntryID"];
             revision: number;
         };
+        /** @description 批量通过待审评价和回复。服务端按条记录操作者、时间、通过动作及对象。 */
         AdminBatchApproveRequest: {
             school_id: string;
-            reason: string;
             items: components["schemas"]["AdminBatchItem"][];
         };
         AdminBatchItemResult: {

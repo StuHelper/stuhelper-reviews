@@ -163,7 +163,6 @@ func TestHTTPAdminBatchKeepsPreCutoverReceipt(t *testing.T) {
 	entry := create(t, f, "legacy-batch-entry", input("course", "autumn", 4))
 	legacyRequest := reviews.AdminBatchApproveRequest{
 		SchoolID: "school",
-		Reason:   "Approved after review",
 		Items:    []reviews.AdminBatchItem{{ObjectID: entry.ID, Revision: entry.Revision}},
 	}
 	const key = "pre-cutover-receipt"
