@@ -17,9 +17,14 @@ func (r *Repository) CheckRuntime(ctx context.Context) error {
  OR pg_has_role(current_user,'pg_write_all_data','MEMBER')
  OR EXISTS(SELECT 1 FROM pg_namespace WHERE nspname='reviews' AND nspowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
  OR EXISTS (
-  SELECT 1 FROM (VALUES ('reviews.audit'), ('reviews.discovery_history'), ('reviews.activity_history'), ('reviews.entry_public_ids')) AS protected(relation)
+  SELECT 1 FROM (VALUES ('reviews.audit'), ('reviews.discovery_history'), ('reviews.activity_history'), ('reviews.entry_public_ids'), ('reviews.presentation_history')) AS protected(relation)
   WHERE has_table_privilege(current_user, relation, 'DELETE,TRUNCATE')
      OR has_any_column_privilege(current_user, relation, 'UPDATE')
+ )
+ OR EXISTS (
+  SELECT 1 FROM (VALUES ('reviews.presentations','SELECT'), ('reviews.presentations','INSERT'),
+   ('reviews.presentations','UPDATE'), ('reviews.presentation_history','SELECT'), ('reviews.presentation_history','INSERT')) AS required(relation,privilege)
+  WHERE NOT has_column_privilege(current_user, relation, 'heat_weights', privilege)
  )
  OR NOT has_table_privilege(current_user,'reviews.entry_public_ids','SELECT')
  OR NOT has_table_privilege(current_user,'reviews.list_cursor_key','SELECT')

@@ -24,9 +24,13 @@ func recommendationSettings(p RecommendationPolicy, revision int64) Recommendati
 	return RecommendationSettings{revision, p.MinimumSamples, p.StronglyRecommendedAt, p.RecommendedAt, p.AverageAt}
 }
 
-// CurrentRecommendationPolicy supplies effective thresholds to the composing
-// services. The revision identifies the global presentation read in this call.
 func (s *Service) CurrentRecommendationPolicy(ctx context.Context) (RecommendationPolicy, int64, error) {
+	current, err := s.CurrentRankingPolicy(ctx)
+	return current.Recommendations, current.Revision, err
+}
+
+// CurrentRankingPolicy reads the weights and recommendation thresholds together.
+func (s *Service) CurrentRankingPolicy(ctx context.Context) (RankingPolicy, error) {
 	var row Presentation
 	err := s.Repo.Transaction(ctx, func(t Transaction) error {
 		var err error
@@ -37,16 +41,22 @@ func (s *Service) CurrentRecommendationPolicy(ctx context.Context) (Recommendati
 		return err
 	})
 	if err != nil {
-		return RecommendationPolicy{}, 0, err
+		return RankingPolicy{}, err
 	}
-	policy := s.Config.Recommendations
+	policy := RankingPolicy{Recommendations: s.Config.Recommendations, Weights: s.Config.HeatWeights, Revision: row.Revision}
+	if policy.Weights == (HeatWeights{}) {
+		policy.Weights = DefaultHeatWeights()
+	}
+	if row.HeatWeights != nil {
+		policy.Weights = *row.HeatWeights
+	}
 	if row.RecommendationThresholds != nil {
-		policy = *row.RecommendationThresholds
+		policy.Recommendations = *row.RecommendationThresholds
 	}
-	if !policy.valid() {
-		return RecommendationPolicy{}, 0, ErrUnavailable
+	if !policy.Recommendations.valid() || !policy.Weights.valid() {
+		return RankingPolicy{}, ErrUnavailable
 	}
-	return policy, row.Revision, nil
+	return policy, nil
 }
 
 func (s *Service) AdminRecommendationPolicy(ctx context.Context, p Principal) (RecommendationSettings, error) {
@@ -65,22 +75,38 @@ func (s *Service) SaveRecommendationPolicy(ctx context.Context, p Principal, key
 	if in.Revision < 0 || !policy.valid() {
 		return RecommendationSettings{}, ErrInput
 	}
-	if !ValidIdempotencyKey(key) {
-		return RecommendationSettings{}, inputFieldErr("invalid_idempotency_key", "idempotency_key")
-	}
-	if _, err := s.authorize(ctx, p, "configure", globalPresentation); err != nil {
+	saved := recommendationSettings(policy, in.Revision+1)
+	err := s.publishRankingPolicy(ctx, p, key, rankingUpdate{
+		operation: "recommendation-policy", reason: "recommendation_policy_updated", expected: in.Revision, digest: hash(in),
+		apply: func(current *Presentation) { current.RecommendationThresholds = &policy },
+	})
+	if err != nil {
 		return RecommendationSettings{}, err
 	}
-	request := hash([]string{p.Subject, "recommendation-policy", key})
-	digest := hash(in)
-	saved := recommendationSettings(policy, in.Revision+1)
-	err := s.Repo.Transaction(ctx, func(t Transaction) error {
+	return saved, nil
+}
+
+type rankingUpdate struct {
+	operation, reason, digest string
+	expected                  int64
+	apply                     func(*Presentation)
+}
+
+func (s *Service) publishRankingPolicy(ctx context.Context, p Principal, key string, update rankingUpdate) error {
+	if !ValidIdempotencyKey(key) {
+		return inputFieldErr("invalid_idempotency_key", "idempotency_key")
+	}
+	if _, err := s.authorize(ctx, p, "configure", globalPresentation); err != nil {
+		return err
+	}
+	request := hash([]string{p.Subject, update.operation, key})
+	return s.Repo.Transaction(ctx, func(t Transaction) error {
 		if err := t.Lock("presentation:" + globalPresentation); err != nil {
 			return err
 		}
 		replay, err := t.Replay(request)
 		if err == nil && s.now().Before(replay.Until) {
-			if replay.Digest != digest {
+			if replay.Digest != update.digest {
 				return idempotencyConflictErr()
 			}
 			return nil
@@ -92,12 +118,12 @@ func (s *Service) SaveRecommendationPolicy(ctx context.Context, p Principal, key
 		if err != nil && !errors.Is(err, ErrNotFound) {
 			return err
 		}
-		if current.Revision != in.Revision {
+		if current.Revision != update.expected {
 			return revisionConflictErr(current.Revision)
 		}
 		current.SchoolID = globalPresentation
-		current.Revision = saved.Revision
-		current.RecommendationThresholds = &policy
+		current.Revision++
+		update.apply(&current)
 		if current.RatingTexts == nil {
 			current.RatingTexts = map[string][][]string{}
 		}
@@ -105,13 +131,9 @@ func (s *Service) SaveRecommendationPolicy(ctx context.Context, p Principal, key
 			return err
 		}
 		now := s.now()
-		if err := t.Event(Event{ID: request, Type: "reviews.presentation.v1", Subject: globalPresentation, SchoolID: globalPresentation, Actor: p.Subject, Revision: current.Revision, At: now, Reason: "recommendation_policy_updated"}); err != nil {
+		if err := t.Event(Event{ID: request, Type: "reviews.presentation.v1", Subject: globalPresentation, SchoolID: globalPresentation, Actor: p.Subject, Revision: current.Revision, At: now, Reason: update.reason}); err != nil {
 			return err
 		}
-		return t.SaveReplay(request, Replay{Owner: p.Subject, Digest: digest, ObjectID: globalPresentation, Until: now.Add(24 * time.Hour)})
+		return t.SaveReplay(request, Replay{Owner: p.Subject, Digest: update.digest, ObjectID: globalPresentation, Until: now.Add(24 * time.Hour)})
 	})
-	if err != nil {
-		return RecommendationSettings{}, err
-	}
-	return saved, nil
 }

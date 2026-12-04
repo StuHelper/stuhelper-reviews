@@ -2982,6 +2982,161 @@
         "description": "Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection."
       }
     },
+    "/api/v1/reviews/admin/heat-weights": {
+      "get": {
+        "operationId": "adminHeatWeights",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeatWeightSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "description": "Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights."
+      },
+      "put": {
+        "operationId": "saveHeatWeights",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeatWeightSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeatWeightSettings"
+              }
+            }
+          }
+        },
+        "description": "Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot."
+      }
+    },
     "/api/v1/reviews/admin/recommendation-policy": {
       "get": {
         "operationId": "adminRecommendationPolicy",
@@ -5657,6 +5812,62 @@
           "strongly_recommended"
         ],
         "description": "Accepted: four bands from the mean recommendation dimension. Fewer than the configured minimum samples is unrated. No exact mean is exposed."
+      },
+      "HeatWeights": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "At least one of the view, favorite and review weights must be greater than zero.",
+        "properties": {
+          "view_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Weight of recorded views."
+          },
+          "favorite_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Weight of favorites."
+          },
+          "review_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Weight of visible reviews."
+          },
+          "interaction_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Weight of interactions in the popularity lists."
+          }
+        },
+        "required": [
+          "view_weight",
+          "favorite_weight",
+          "review_weight",
+          "interaction_weight"
+        ]
+      },
+      "HeatWeightSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Current or expected global presentation revision; 0 before the first save."
+          },
+          "weights": {
+            "$ref": "#/components/schemas/HeatWeights"
+          }
+        },
+        "required": [
+          "revision",
+          "weights"
+        ]
       },
       "RecommendationPolicySettings": {
         "type": "object",

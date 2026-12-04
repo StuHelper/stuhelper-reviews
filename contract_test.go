@@ -352,6 +352,11 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	_ = callAndValidate(global, "PUT", recommendationPath, recommendationPath, "contract-recommendation", r.RecommendationSettings{
 		Revision: 0, MinimumSamples: 3, AverageAt: 2.5, RecommendedAt: 3.5, StronglyRecommendedAt: 4.5,
 	}, http.StatusOK)
+	const heatWeightsPath = "/api/v1/reviews/admin/heat-weights"
+	_ = callAndValidate(global, "GET", heatWeightsPath, heatWeightsPath, "", nil, http.StatusOK)
+	_ = callAndValidate(global, "PUT", heatWeightsPath, heatWeightsPath, "contract-heat-weights", r.HeatWeightSettings{
+		Revision: 1, Weights: r.DefaultHeatWeights(),
+	}, http.StatusOK)
 
 	// Error status responses (400, 401, 403, 404, 409, 503) schema validation
 	_ = callAndValidate(student, "GET", "/api/v1/reviews", "/api/v1/reviews?limit=999", "", nil, http.StatusBadRequest)

@@ -27,6 +27,7 @@ capabilities:
   - reviews.read
   - reviews.write
   - reviews.moderate
+  - reviews.heat-weights
 # identity 在宿主的能力检查中约束评价的读、写及管理入口。
 capability_requires:
   reviews.read:
@@ -36,6 +37,9 @@ capability_requires:
     - id: identity
       api: 1
   reviews.moderate:
+    - id: identity
+      api: 1
+  reviews.heat-weights:
     - id: identity
       api: 1
 specifications:
@@ -184,6 +188,7 @@ scenario_tests:
     - management_test.go#TestPresentationConfigAndAttributionChangesAreScopedAndVersioned
   ACAD-40:
     - recommendation_policy_test.go#TestRecommendationPolicyHTTPPublishesGlobalRevisionAndLiveSummaries
+    - heat_weights_test.go#TestHeatWeightsPublishSharedRevisionAndKeepOlderWritersCompatible
     - tx_timeout_test.go#TestAdminPresentationBoundsAuthorization
     - management_test.go#TestPresentationConfigAndAttributionChangesAreScopedAndVersioned
     - presentation_test.go#TestPresentationHTTPPreservesRatingTexts
