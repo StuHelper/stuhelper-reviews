@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -95,5 +96,58 @@ func TestCourseTeacherNoteRequiresTeachingAndCurrentDisclosure(t *testing.T) {
 	}
 	if after := request("GET", student.Subject, "course", "", "", 200); strings.Contains(after, "Two exams") {
 		t.Errorf("closed account retained a public teacher note: %s", after)
+	}
+}
+
+func TestGuardTeacherNotesPageChecksViewerAndCurrentDisclosure(t *testing.T) {
+	f, _ := uiReviewFixture(t)
+	first := factsFor(f, true)
+	second := factsFor(f, true)
+	f.service.Disclosures = courseNoteFacts{"teacher-a-account": first, "teacher-b-account": second}
+	for _, account := range []string{"teacher-a-account", "teacher-b-account"} {
+		if _, err := f.service.PutTeacherNote(t.Context(), r.Principal{Subject: account}, "course", account, r.TeacherNoteInput{
+			TeacherNoteText: r.TeacherNoteText{Assessment: account},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	viewer := r.Principal{Subject: "teacher-a-account"}
+	h := httpapi.Handler{Service: f.service, Authenticate: func(req *http.Request) (r.Principal, error) {
+		return viewer, nil
+	}}.Routes()
+	get := func(after string, wantStatus int) struct {
+		Items []r.TeacherNote
+		Next  string
+	} {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/reviews/courses/course/teacher-notes?limit=1&after="+url.QueryEscape(after), nil)
+		recorder := httptest.NewRecorder()
+		h.ServeHTTP(recorder, request)
+		var page struct {
+			Items []r.TeacherNote
+			Next  string
+		}
+		if recorder.Code != wantStatus || json.Unmarshal(recorder.Body.Bytes(), &page) != nil {
+			t.Fatalf("got %d: %s", recorder.Code, recorder.Body)
+		}
+		return page
+	}
+	page := get("", 200)
+	if len(page.Items) != 1 || !page.Items[0].Mine || page.Next == "" {
+		t.Fatalf("expected own note then continuation: %+v", page)
+	}
+	next := page.Next
+	viewer = student
+	get(next, 400)
+	viewer = r.Principal{Subject: "teacher-a-account"}
+	page = get(next, 200)
+	if len(page.Items) != 1 || page.Items[0].Mine || page.Next != "" {
+		t.Fatalf("expected another teacher's note then end: %+v", page)
+	}
+	name := second.facts.Attributes["real_name"]
+	name.MayDisclose = false
+	second.facts.Attributes["real_name"] = name
+	if page := get(next, 200); len(page.Items) != 0 {
+		t.Fatalf("continuation exposed a revoked note: %+v", page)
 	}
 }

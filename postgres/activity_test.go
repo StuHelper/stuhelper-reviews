@@ -52,7 +52,7 @@ func activityDatabase(t *testing.T) (*Repository, *Repository, *sql.DB) {
 		GRANT SELECT,INSERT,UPDATE ON reviews.identities,reviews.presentations,reviews.activity_buckets,reviews.outbox TO ` + role + `;
 		GRANT SELECT,INSERT ON reviews.audit,reviews.history,reviews.presentation_history,reviews.discovery_history,reviews.activity_history,reviews.closed_owners TO ` + role + `;
 		GRANT SELECT ON reviews.audit_retention,reviews.discovery_retention,reviews.activity_retention TO ` + role + `;
-		GRANT SELECT ON reviews.entry_public_ids TO ` + role + `;
+		GRANT SELECT ON reviews.entry_public_ids,reviews.list_cursor_key TO ` + role + `;
 	`
 	if _, e = db.Exec(grants); e != nil {
 		t.Fatal(e)

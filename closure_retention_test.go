@@ -85,8 +85,12 @@ func TestClosedTeacherReplyStopsBeingPublicBeforeAndAfterMarkerPruning(t *testin
 		}
 	}
 	assertHidden()
-	execReading(t, migration, `UPDATE reviews.closed_owners SET closure_completed_at=now()-interval '13 months' WHERE owner=$1`, teacher.Subject)
-	execReading(t, migration, `SELECT reviews.prune_closure_markers(1)`)
+	if _, err := migration.ExecContext(ctx, `UPDATE reviews.closed_owners SET closure_completed_at=now()-interval '13 months' WHERE owner=$1`, teacher.Subject); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := migration.ExecContext(ctx, `SELECT reviews.prune_closure_markers(1)`); err != nil {
+		t.Fatal(err)
+	}
 	assertHidden()
 	var state string
 	if err := migration.QueryRowContext(ctx, `SELECT state FROM reviews.entries WHERE id=$1`, reply.ID).Scan(&state); err != nil || state != "hidden" {

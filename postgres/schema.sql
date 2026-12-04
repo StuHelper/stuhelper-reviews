@@ -532,146 +532,38 @@ INSERT INTO reviews.teacher_selection_migration AS receipt(singleton,migrated_en
  migrated_drafts=receipt.migrated_drafts+excluded.migrated_drafts
  WHERE (excluded.migrated_entries,excluded.migrated_history,excluded.migrated_drafts)<>(0,0,0);
 
-CREATE TABLE IF NOT EXISTS reviews.reading_quota (
- owner text PRIMARY KEY,
- until_at timestamptz NOT NULL,
- used integer NOT NULL CHECK(used BETWEEN 1 AND 240)
+CREATE TABLE IF NOT EXISTS reviews.list_cursor_key (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ key bytea NOT NULL CHECK(octet_length(key)=32)
 );
-CREATE INDEX IF NOT EXISTS reading_quota_until ON reviews.reading_quota(until_at,owner);
+INSERT INTO reviews.list_cursor_key(key) VALUES (uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()))
+ ON CONFLICT (singleton) DO NOTHING;
+REVOKE ALL ON reviews.list_cursor_key FROM PUBLIC;
 
--- A blocked request does not write a new row version. The conflict path checks
--- database time after acquiring the account row lock.
-CREATE OR REPLACE FUNCTION reviews.take_reading_quota(account_key text, capacity integer)
-RETURNS integer LANGUAGE plpgsql SET search_path=pg_catalog AS $$
-DECLARE deadline timestamptz; consumed integer; tick timestamptz;
+-- Guard owns reading dispositions and evidence after the joint cutover.
+-- Durable rows require a verified transfer before their old tables can retire.
+DO $$
+DECLARE
+ table_name text;
+ has_rows boolean;
 BEGIN
- SELECT until_at,used INTO deadline,consumed FROM reviews.reading_quota WHERE owner=account_key;
- tick := clock_timestamp();
- IF FOUND AND consumed>=capacity AND deadline>tick THEN
-  RETURN GREATEST(1,ceil(extract(epoch FROM deadline-tick))::integer);
- END IF;
+ FOREACH table_name IN ARRAY ARRAY['reading_cases','reading_evidence','reading_appeals','reading_case_audit','reading_decisions']
  LOOP
-  INSERT INTO reviews.reading_quota(owner,until_at,used)
-   VALUES (account_key,clock_timestamp()+interval '60 seconds',1)
-   ON CONFLICT (owner) DO NOTHING;
-  IF FOUND THEN RETURN 0; END IF;
-  SELECT until_at,used INTO deadline,consumed FROM reviews.reading_quota WHERE owner=account_key FOR UPDATE;
-  EXIT WHEN FOUND;
+  IF to_regclass('reviews.' || table_name) IS NOT NULL THEN
+   EXECUTE format('LOCK TABLE reviews.%I IN ACCESS EXCLUSIVE MODE', table_name);
+   IF current_setting('stuhelper.review_guard_transfer_verified', true) IS DISTINCT FROM 'on' THEN
+    EXECUTE format('SELECT EXISTS (SELECT FROM reviews.%I)', table_name) INTO has_rows;
+    IF has_rows THEN
+     RAISE EXCEPTION 'Reviews reading history requires a verified Guard transfer';
+    END IF;
+   END IF;
+  END IF;
  END LOOP;
- tick := clock_timestamp();
- IF deadline<=tick THEN
-  UPDATE reviews.reading_quota SET until_at=tick+interval '60 seconds',used=1 WHERE owner=account_key;
- ELSIF consumed<capacity THEN
-  UPDATE reviews.reading_quota SET used=used+1 WHERE owner=account_key;
- ELSE
-  RETURN GREATEST(1,ceil(extract(epoch FROM deadline-tick))::integer);
- END IF;
- RETURN 0;
 END $$;
-
-CREATE TABLE IF NOT EXISTS reviews.reading_cases (
- id text PRIMARY KEY,
- owner text NOT NULL,
- revision bigint NOT NULL CHECK(revision>0),
- state text NOT NULL CHECK(state IN ('clear','temporary','permanent')),
- until_at timestamptz,
- created_at timestamptz NOT NULL,
- updated_at timestamptz NOT NULL,
- resolved_at timestamptz,
- CHECK((state='temporary')=(until_at IS NOT NULL))
-);
-CREATE INDEX IF NOT EXISTS reading_cases_by_owner ON reviews.reading_cases(owner,created_at DESC,id DESC) WHERE state<>'clear';
-CREATE INDEX IF NOT EXISTS reading_cases_recent_by_owner ON reviews.reading_cases(owner,created_at DESC,id DESC);
-CREATE INDEX IF NOT EXISTS reading_cases_pending ON reviews.reading_cases(id COLLATE "C") WHERE resolved_at IS NULL;
-CREATE INDEX IF NOT EXISTS reading_cases_retention ON reviews.reading_cases(resolved_at,id) WHERE resolved_at IS NOT NULL;
-
-CREATE TABLE IF NOT EXISTS reviews.reading_coverage (
- owner text NOT NULL,
- window_start timestamptz NOT NULL,
- object_digest text NOT NULL,
- key_version text NOT NULL,
- PRIMARY KEY(owner,window_start,key_version,object_digest)
-);
-CREATE INDEX IF NOT EXISTS reading_coverage_retention ON reviews.reading_coverage(window_start);
-
-CREATE TABLE IF NOT EXISTS reviews.reading_evidence (
- owner text NOT NULL,
- window_start timestamptz NOT NULL,
- recorded_at timestamptz NOT NULL,
- coverage integer NOT NULL CHECK(coverage BETWEEN 60 AND 2400),
- key_version text NOT NULL,
- rule_version text NOT NULL DEFAULT 'reading-access-v1',
- case_id text REFERENCES reviews.reading_cases(id) ON DELETE CASCADE,
- retired boolean NOT NULL DEFAULT false,
- PRIMARY KEY(owner,window_start)
-);
-ALTER TABLE reviews.reading_evidence DROP COLUMN IF EXISTS network_digest;
-CREATE INDEX IF NOT EXISTS reading_evidence_case ON reviews.reading_evidence(case_id);
-CREATE INDEX IF NOT EXISTS reading_evidence_retention ON reviews.reading_evidence(recorded_at);
-
-CREATE TABLE IF NOT EXISTS reviews.reading_appeals (
- id text PRIMARY KEY,
- case_id text NOT NULL REFERENCES reviews.reading_cases(id) ON DELETE CASCADE,
- request_key text NOT NULL,
- message text NOT NULL,
- submitted_at timestamptz NOT NULL,
- UNIQUE(case_id,request_key)
-);
-CREATE INDEX IF NOT EXISTS reading_appeals_case ON reviews.reading_appeals(case_id,submitted_at DESC,id DESC);
-
-CREATE TABLE IF NOT EXISTS reviews.reading_case_audit (
- id text PRIMARY KEY,
- case_id text REFERENCES reviews.reading_cases(id) ON DELETE CASCADE,
- actor text NOT NULL,
- action text NOT NULL,
- reason text NOT NULL,
- recorded_at timestamptz NOT NULL
-);
-CREATE INDEX IF NOT EXISTS reading_audit_case ON reviews.reading_case_audit(case_id,recorded_at DESC,id DESC);
-CREATE INDEX IF NOT EXISTS reading_audit_retention ON reviews.reading_case_audit(recorded_at) WHERE case_id IS NULL;
-
-CREATE TABLE IF NOT EXISTS reviews.reading_decisions (
- case_id text NOT NULL REFERENCES reviews.reading_cases(id) ON DELETE CASCADE,
- actor text NOT NULL,
- request_key text NOT NULL,
- request_digest text NOT NULL,
- result jsonb NOT NULL,
- PRIMARY KEY(case_id,actor,request_key)
-);
-REVOKE ALL ON FUNCTION reviews.take_reading_quota(text,integer) FROM PUBLIC;
-REVOKE ALL ON ALL TABLES IN SCHEMA reviews FROM PUBLIC;
-
-CREATE OR REPLACE FUNCTION reviews.prune_reading_access(batch_limit integer)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-BEGIN
- IF batch_limit NOT BETWEEN 1 AND 1000 THEN RAISE EXCEPTION 'invalid reading cleanup limit'; END IF;
- DELETE FROM reviews.reading_quota WHERE owner IN (
- SELECT owner FROM reviews.reading_quota WHERE until_at<now()-interval '1 minute'
- ORDER BY until_at,owner LIMIT batch_limit FOR UPDATE SKIP LOCKED);
- DELETE FROM reviews.reading_coverage WHERE (owner,window_start,key_version,object_digest) IN (
- SELECT owner,window_start,key_version,object_digest FROM reviews.reading_coverage WHERE window_start<now()-interval '10 minutes'
- ORDER BY window_start LIMIT batch_limit FOR UPDATE SKIP LOCKED);
- DELETE FROM reviews.reading_evidence WHERE (owner,window_start) IN (
- SELECT e.owner,e.window_start FROM reviews.reading_evidence e
- WHERE e.recorded_at<now()-interval '30 days' AND NOT EXISTS (
-  SELECT 1 FROM reviews.reading_cases c WHERE c.id=e.case_id AND c.resolved_at IS NULL
-  AND EXISTS (SELECT 1 FROM reviews.reading_appeals a WHERE a.case_id=c.id))
- ORDER BY e.recorded_at LIMIT batch_limit FOR UPDATE SKIP LOCKED);
- DELETE FROM reviews.reading_case_audit WHERE id IN (
- SELECT id FROM reviews.reading_case_audit WHERE case_id IS NULL AND recorded_at<now()-interval '180 days'
- ORDER BY recorded_at LIMIT batch_limit FOR UPDATE SKIP LOCKED);
- DELETE FROM reviews.reading_cases WHERE id IN (
- SELECT id FROM reviews.reading_cases WHERE resolved_at<now()-interval '180 days' AND state<>'permanent'
- ORDER BY resolved_at,id LIMIT batch_limit FOR UPDATE SKIP LOCKED);
- WITH expired AS (
- SELECT id FROM reviews.reading_cases WHERE resolved_at<now()-interval '180 days' AND state='permanent'
- AND EXISTS (SELECT 1 FROM reviews.reading_case_audit WHERE case_id=reading_cases.id AND recorded_at<now()-interval '180 days')
- ORDER BY resolved_at,id LIMIT batch_limit FOR UPDATE SKIP LOCKED
- ), appeals AS (DELETE FROM reviews.reading_appeals WHERE case_id IN (SELECT id FROM expired)),
- decisions AS (DELETE FROM reviews.reading_decisions WHERE case_id IN (SELECT id FROM expired))
- DELETE FROM reviews.reading_case_audit WHERE case_id IN (SELECT id FROM expired) AND recorded_at<now()-interval '180 days';
-END $$;
-REVOKE ALL ON FUNCTION reviews.prune_reading_access(integer) FROM PUBLIC;
+DROP FUNCTION IF EXISTS reviews.take_reading_quota(text,integer);
+DROP FUNCTION IF EXISTS reviews.prune_reading_access(integer);
+DROP TABLE IF EXISTS reviews.reading_quota, reviews.reading_coverage, reviews.reading_evidence,
+ reviews.reading_appeals, reviews.reading_case_audit, reviews.reading_decisions, reviews.reading_cases;
 
 -- The mapping reserves issued IDs after content deletion. It contains only the
 -- internal and public identifiers so cursors and retained references stay valid.

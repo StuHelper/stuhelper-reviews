@@ -374,91 +374,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reviews/me/reading-restriction": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description 读取本人最新处置及已保存的最小申诉回执。 */
-        get: operations["getOwnReadingRestriction"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reviews/me/reading-cases/{id}/appeals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。 */
-        post: operations["submitReadingAppeal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reviews/admin/reading-cases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description 平台级案件读取权限。默认返回待复核和已申诉。 */
-        get: operations["listReadingCases"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reviews/admin/reading-cases/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description 平台级案件读取权限。返回脱敏证据和案件审计。 */
-        get: operations["getReadingCase"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/reviews/admin/reading-cases/{id}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。 */
-        post: operations["decideReadingCase"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/reviews/courses/{course_id}/teacher-notes": {
         parameters: {
             query?: never;
@@ -941,116 +856,6 @@ export interface components {
             /** @description 仅在学校数据认证有效且有相符的本人选课记录时为 true。 */
             enrolled: boolean;
         };
-        ReadingState: {
-            /** @enum {string} */
-            state: "clear" | "temporary" | "permanent";
-            case_id?: string;
-            /**
-             * Format: date-time
-             * @description 临时禁读的 UTC 结束时间。其他状态省略此字段。
-             */
-            until?: string;
-            /** @description 同源申诉 API 路径。已到期且仍可申诉的最近临时处置可在 clear 状态下返回此字段及 case_id。 */
-            appeal_path?: string;
-        };
-        ReadingSuspended: {
-            /** @enum {string} */
-            code: "reading_suspended";
-            /** @enum {string} */
-            state: "temporary";
-            case_id: string;
-            /**
-             * Format: date-time
-             * @description 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
-             */
-            until: string;
-            /** @description 同源本人案件申诉 API 路径。临时处置到期后仍可用。 */
-            appeal_path: string;
-        } | {
-            /** @enum {string} */
-            code: "reading_suspended";
-            /** @enum {string} */
-            state: "permanent";
-            case_id: string;
-            /** @description 同源本人案件申诉 API 路径。临时处置到期后仍可用。 */
-            appeal_path: string;
-        };
-        AutomationRequestRejected: {
-            /** @enum {string} */
-            code: "automation_request_rejected";
-        };
-        ReadingAppeal: {
-            id: string;
-            /**
-             * Format: date-time
-             * @description 服务端收录此申诉的时间，使用 RFC 3339 UTC 格式。
-             */
-            submitted_at: string;
-            message: string;
-        };
-        ReadingAppealRequest: {
-            message: string;
-        };
-        ReadingAppealReceipt: {
-            appeal_id: string;
-            /**
-             * Format: date-time
-             * @description 服务端首次收录此申诉的时间，使用 RFC 3339 UTC 格式。幂等重试返回原时间。
-             */
-            submitted_at: string;
-        };
-        ReadingDecisionRequest: {
-            /** @enum {string} */
-            action: "lift" | "uphold" | "permanent";
-            expected_revision: number;
-            reason: string;
-        };
-        ReadingEvidenceSummary: {
-            /**
-             * Format: date-time
-             * @description 此强命中所属五分钟窗口的起始时间，使用 RFC 3339 UTC 格式。
-             */
-            window: string;
-            /** @enum {string} */
-            signal: "unusual_detail_coverage";
-            coverage: number;
-        };
-        ReadingCaseAudit: {
-            /** @enum {string} */
-            action: "automatic" | "inspect" | "list" | "appeal" | "lift" | "uphold" | "permanent";
-            /**
-             * Format: date-time
-             * @description 服务端记录此审计操作的时间，使用 RFC 3339 UTC 格式。
-             */
-            at: string;
-            actor?: string;
-            reason?: string;
-        };
-        ReadingCase: {
-            id: string;
-            revision: number;
-            /** @enum {string} */
-            stage: "awaiting_review" | "appealed" | "resolved";
-            restriction: components["schemas"]["ReadingState"];
-            /**
-             * Format: date-time
-             * @description 服务端建立此复核案件的时间，使用 RFC 3339 UTC 格式。
-             */
-            created_at: string;
-            /**
-             * Format: date-time
-             * @description 此案件最近一次状态或修订变更的时间，使用 RFC 3339 UTC 格式。
-             */
-            updated_at: string;
-            allowed_actions: ("lift" | "uphold" | "permanent")[];
-            evidence?: components["schemas"]["ReadingEvidenceSummary"][];
-            appeal?: components["schemas"]["ReadingAppeal"];
-            audit?: components["schemas"]["ReadingCaseAudit"][];
-        };
-        ReadingCasePage: {
-            items: components["schemas"]["ReadingCase"][];
-            next_cursor?: string;
-        };
         EncodedReviewPage: {
             items: components["schemas"]["EncodedReviewItem"][];
             /** @description Continuation token. Pass it unchanged as after. */
@@ -1130,22 +935,6 @@ export interface components {
             method: components["schemas"]["AssessmentMethod"];
             count: number;
         };
-        /** @description 本人最新处置摘要。优先显示当前有效处置，否则显示最近案件。申诉可提交时提供 appeal_path。 */
-        ReadingRestriction: {
-            /** @enum {string} */
-            state: "clear" | "temporary" | "permanent";
-            case_id?: string;
-            /**
-             * Format: date-time
-             * @description 临时禁读的 UTC 结束时间。其他状态省略此字段。
-             */
-            until?: string;
-            /** @description 允许提交本人案件申诉时提供的同源 API 路径。 */
-            appeal_path?: string;
-            /** @enum {string} */
-            case_stage?: "awaiting_review" | "appealed" | "resolved";
-            appeal?: components["schemas"]["ReadingAppealReceipt"];
-        };
         /** @description 列表中本人课程说明的当前修订号，首次保存用 0。至少填写一项。 */
         TeacherNoteInput: {
             revision: number;
@@ -1171,6 +960,8 @@ export interface components {
         TeacherNotes: {
             items: components["schemas"]["TeacherNote"][];
             can_edit: boolean;
+            /** @description 下一页游标。记录耗尽或达到 100 页时为空，读取权限在每页复核。 */
+            next: string;
         };
         /** @description 本人投票取消成功的回执，仅含原评价短码。 */
         VoteCancellationReceipt: {
@@ -1203,7 +994,7 @@ export interface operations {
                 target_id?: string;
                 term_id?: string;
                 root_id?: components["schemas"]["PublicEntryID"];
-                /** @description Continuation token returned in next by the preceding page. */
+                /** @description 沿用上一页 next。游标绑定当前账号和列表条件，最多翻 100 页。 */
                 after?: string;
                 limit?: number;
                 /** @description Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending. */
@@ -1271,13 +1062,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Not found */
@@ -1298,7 +1089,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -1410,7 +1201,7 @@ export interface operations {
                 target_id?: string;
                 term_id?: string;
                 root_id?: components["schemas"]["PublicEntryID"];
-                /** @description Continuation token returned in next by the preceding page. */
+                /** @description 沿用上一页 next。游标绑定当前账号和列表条件，最多翻 100 页。 */
                 after?: string;
                 limit?: number;
                 /** @description Stable ID order by default; newest/oldest use creation time; recommended orders featured entries first, then net helpfulness (upvotes minus downvotes), upvotes, creation time and ID descending. */
@@ -1459,7 +1250,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1480,7 +1271,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -1556,13 +1347,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Not found */
@@ -1583,7 +1374,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -1647,7 +1438,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1668,7 +1459,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -1857,6 +1648,7 @@ export interface operations {
                 target_id?: string;
                 from?: string;
                 until?: string;
+                /** @description 沿用上一页 next。游标绑定当前账号、对象和时间范围，最多翻 100 页。 */
                 after?: string;
                 limit?: number;
             };
@@ -1893,13 +1685,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Not found */
@@ -1920,7 +1712,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -1952,6 +1744,7 @@ export interface operations {
                 target_id?: string;
                 from?: string;
                 until?: string;
+                /** @description 沿用上一页 next。游标绑定当前账号、对象和时间范围，最多翻 100 页。 */
                 after?: string;
                 limit?: number;
             };
@@ -1982,7 +1775,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2003,7 +1796,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -3555,13 +3348,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Not found */
@@ -3582,7 +3375,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -3641,7 +3434,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3662,7 +3455,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */
@@ -3757,349 +3550,13 @@ export interface operations {
             };
         };
     };
-    getOwnReadingRestriction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadingRestriction"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Permission or CSRF check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Required dependency unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    submitReadingAppeal: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-                "X-CSRF-Token": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadingAppealRequest"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadingAppealReceipt"];
-                };
-            };
-            /** @description Invalid request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Permission or CSRF check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description No visible case */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Conflict: state, revision or idempotency key */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Required dependency unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    listReadingCases: {
-        parameters: {
-            query?: {
-                after?: string;
-                limit?: number;
-                stage?: "open" | "resolved";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadingCasePage"];
-                };
-            };
-            /** @description Invalid request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Permission or CSRF check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Required dependency unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    getReadingCase: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadingCase"];
-                };
-            };
-            /** @description Invalid request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Permission or CSRF check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description No visible case */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Required dependency unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    decideReadingCase: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-                "X-CSRF-Token": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadingDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReadingCase"];
-                };
-            };
-            /** @description Invalid request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Permission or CSRF check failed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description No visible case */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Conflict: state, revision or idempotency key */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description Required dependency unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
     listCourseTeacherNotes: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 上一页 next，绑定当前账号和课程。 */
+                after?: string;
+                limit?: number;
+            };
             header?: never;
             path: {
                 course_id: string;
@@ -4135,13 +3592,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            /** @description 当前账号没有读取此内容的资格。 */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Not found */
@@ -4153,7 +3610,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description 账号读额度用尽。 */
+            /** @description Guard 的读取额度已用尽。 */
             429: {
                 headers: {
                     /** @description 当前固定窗口的剩余秒数，向上取整。 */

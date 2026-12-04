@@ -11,11 +11,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	r "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/httpapi"
-	"github.com/StuHelper/stuhelper-reviews/postgres"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -208,13 +206,8 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	// 3. Validate all HTTP operations (request bodies + 200 responses + error responses) against OpenAPI.
 	currentActor := student
 	var authErr error
-	repo := f.service.Repo.(*postgres.Repository)
-	reading, err := r.NewReadingAccess(repo, r.ReadingAccessSettings{PermanentReviewer: admin.Subject})
-	if err != nil {
-		t.Fatal(err)
-	}
 	handler := httpapi.Handler{
-		Service: f.service, ReadingAccess: reading,
+		Service: f.service,
 		Authenticate: func(*http.Request) (r.Principal, error) {
 			return currentActor, authErr
 		},
@@ -364,7 +357,6 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	authErr = r.ErrUnavailable
 	_ = callAndValidate(student, "GET", "/api/v1/reviews", "/api/v1/reviews", "", nil, http.StatusServiceUnavailable)
 	authErr = nil
-	_ = time.Second
 
 	for template, target := range map[string]string{
 		"/api/v1/reviews":            "/api/v1/reviews",
@@ -374,26 +366,6 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 	} {
 		callAndValidate(student, "HEAD", template, target, "", nil, http.StatusOK)
 	}
-	const restrictionPath = "/api/v1/reviews/me/reading-restriction"
-	const appealPath = "/api/v1/reviews/me/reading-cases/"
-	const casesPath = "/api/v1/reviews/admin/reading-cases"
-	seedPriorReadingHits(t, repo.DB, student.Subject)
-	state, caseCreated, err := repo.RecordReadingHit(ctx, student.Subject, "unit")
-	if err != nil || !caseCreated {
-		t.Fatalf("seed reading case: %+v %v", state, err)
-	}
-	callAndValidate(student, "GET", "/api/v1/reviews", "/api/v1/reviews", "", nil, http.StatusForbidden)
-	callAndValidate(student, "GET", restrictionPath, restrictionPath, "", nil, http.StatusOK)
-	callAndValidate(student, "POST", appealPath+"{id}/appeals", appealPath+state.CaseID+"/appeals", "contract-appeal", map[string]string{"message": "Please review"}, http.StatusAccepted)
-	callAndValidate(student, "GET", casesPath, casesPath, "", nil, http.StatusForbidden)
-	callAndValidate(admin, "GET", casesPath, casesPath, "", nil, http.StatusOK)
-	callAndValidate(admin, "GET", casesPath+"/{id}", casesPath+"/"+state.CaseID, "", nil, http.StatusOK)
-	permanent := r.ReadingDecision{Action: "permanent", ExpectedRevision: 2, Reason: "Verified"}
-	callAndValidate(student, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "unauthorized-decision", permanent, http.StatusForbidden)
-	callAndValidate(admin, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "owner-decision", permanent, http.StatusOK)
-	decision := r.ReadingDecision{Action: "lift", ExpectedRevision: 3, Reason: "Verified"}
-	callAndValidate(admin, "POST", casesPath+"/{id}/decisions", casesPath+"/"+state.CaseID+"/decisions", "contract-decision", decision, http.StatusOK)
-
 	const notesPath = "/api/v1/reviews/courses/{course_id}/teacher-notes"
 	const notes = "/api/v1/reviews/courses/course/teacher-notes"
 	teacher := r.Principal{Subject: "teacher-account"}

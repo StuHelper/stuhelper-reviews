@@ -2,6 +2,7 @@ package reviews
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -30,6 +31,7 @@ type TeacherNote struct {
 type TeacherNotePage struct {
 	Items   []TeacherNote `json:"items"`
 	CanEdit bool          `json:"can_edit"`
+	Next    string        `json:"next"`
 }
 
 type TeacherNoteRecord struct {
@@ -39,8 +41,13 @@ type TeacherNoteRecord struct {
 	Deleted          bool
 }
 
+type TeacherNotePosition struct {
+	Owner     string
+	UpdatedAt time.Time
+}
+
 type TeacherNoteTransaction interface {
-	TeacherNotes(school string, courses []string, viewer string, limit int) ([]TeacherNoteRecord, error)
+	TeacherNotes(school string, courses []string, viewer string, after TeacherNotePosition, limit int) ([]TeacherNoteRecord, error)
 	OwnTeacherNote(school string, courses []string, owner string) (TeacherNoteRecord, error)
 	SaveTeacherNote(school, course string, aliases []string, note TeacherNoteRecord) error
 }
@@ -91,11 +98,27 @@ func (s *Service) teachesNoteCourse(ctx context.Context, teachers []string, cour
 	return s.catalogHasTaught(ctx, catalog, teachers, course)
 }
 
-func (s *Service) ListTeacherNotes(ctx context.Context, p Principal, course string) (TeacherNotePage, error) {
+func (s *Service) ListTeacherNotes(ctx context.Context, p Principal, course, after string, limit int) (TeacherNotePage, error) {
 	out := TeacherNotePage{Items: []TeacherNote{}}
+	if limit < 1 || limit > 100 {
+		return out, ErrInput
+	}
 	target, aliases, err := s.teacherNoteCourse(ctx, p, course)
 	if err != nil {
 		return out, err
+	}
+	scope := hash([]string{"teacher-notes", p.Subject, target.SchoolID, target.ID})
+	aead, err := s.communityCursorCipher(ctx)
+	if err != nil {
+		return out, err
+	}
+	cursor, err := openCommunityCursor(aead, scope, after)
+	if err != nil {
+		return out, err
+	}
+	var position TeacherNotePosition
+	if cursor.After != "" && (json.Unmarshal([]byte(cursor.After), &position) != nil || position.Owner == "" || position.UpdatedAt.IsZero()) {
+		return out, ErrInput
 	}
 	var notes []TeacherNoteRecord
 	err = s.Repo.Transaction(ctx, func(t Transaction) error {
@@ -104,11 +127,23 @@ func (s *Service) ListTeacherNotes(ctx context.Context, p Principal, course stri
 			return ErrUnavailable
 		}
 		var err error
-		notes, err = port.TeacherNotes(target.SchoolID, aliases, p.Subject, 100)
+		notes, err = port.TeacherNotes(target.SchoolID, aliases, p.Subject, position, limit+1)
 		return err
 	})
 	if err != nil {
 		return out, err
+	}
+	if len(notes) > limit {
+		notes = notes[:limit]
+		last := notes[limit-1]
+		raw, err := json.Marshal(TeacherNotePosition{Owner: last.Owner, UpdatedAt: last.UpdatedAt})
+		if err != nil {
+			return out, ErrUnavailable
+		}
+		out.Next, err = sealCommunityCursor(aead, scope, string(raw), cursor.Pages+1)
+		if err != nil {
+			return out, err
+		}
 	}
 	reader := s.withReadCache()
 	_, actingTeachers, err := reader.teacherNoteIdentity(ctx, p, target)
