@@ -6,6 +6,23 @@ import (
 	"time"
 )
 
+// CommunityReadAdmission keeps the current school grant available to the
+// activity and object reads performed on the same request.
+func (s *Service) CommunityReadAdmission(ctx context.Context, p Principal) (context.Context, error) {
+	school, err := s.contentScope(ctx, p, "")
+	if err != nil {
+		return ctx, err
+	}
+	return context.WithValue(ctx, readingAdmissionKey{}, readingAdmission{s, p, school}), nil
+}
+
+type readingAdmissionKey struct{}
+type readingAdmission struct {
+	service *Service
+	p       Principal
+	school  string
+}
+
 func (s *Service) contentScope(ctx context.Context, p Principal, school string) (string, error) {
 	if p.Subject == "" {
 		return "", ErrUnauthenticated
@@ -46,7 +63,21 @@ func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target s
 	if object.SchoolID != school {
 		return Statistics{}, ErrForbidden
 	}
-	return s.statsPage(ctx, kind, object.ID, from, until, after, limit, school)
+	scope := hash([]any{"statistics", p.Subject, school, kind, object.ID, from, until})
+	aead, e := s.communityCursorCipher(ctx)
+	if e != nil {
+		return Statistics{}, e
+	}
+	cursor, e := openCommunityCursor(aead, scope, after)
+	if e != nil {
+		return Statistics{}, e
+	}
+	out, e := s.statsPage(ctx, kind, object.ID, from, until, cursor.After, limit, school)
+	if e != nil {
+		return Statistics{}, e
+	}
+	out.Next, e = sealCommunityCursor(aead, scope, out.Next, cursor.Pages+1)
+	return out, e
 }
 func (s *Service) ReadPresentation(ctx context.Context, p Principal, school string) (PresentationView, error) {
 	if !validID(school) {

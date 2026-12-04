@@ -27,7 +27,6 @@ capabilities:
   - reviews.read
   - reviews.write
   - reviews.moderate
-  - reviews.reading-cases
 # identity 在宿主的能力检查中约束评价的读、写及管理入口。
 capability_requires:
   reviews.read:
@@ -39,9 +38,6 @@ capability_requires:
   reviews.moderate:
     - id: identity
       api: 1
-  reviews.reading-cases:
-    - id: identity
-      api: 1
 specifications:
   - docs/spec/account-query.md
   - docs/spec/activity.md
@@ -49,6 +45,15 @@ specifications:
   - docs/spec/ui-data.md
 # 规格场景对应的 Go 测试。scripts/check-module.mjs 核对每个函数引用。
 scenario_tests:
+  GUARD-02:
+    - guard_contract_test.go#TestGuardReadContract
+  GUARD-03:
+    - public_ids_http_test.go#TestReviewHTTPPublicIDs
+    - public_ids_http_test.go#TestGuardReviewListStopsAfterOneHundredPages
+    - teacher_notes_test.go#TestGuardTeacherNotesPageChecksViewerAndCurrentDisclosure
+    - integration_test.go#TestTeacherCourseStatisticsPaginationPreservesOverallWeights
+  GUARD-08:
+    - guard_migration_test.go#TestGuardCutoverPreservesUntransferredCases
   ACAD-07:
     - audit_interactions_test.go#TestConcurrentVoteAndReplyUseSameDiscussionLockOrder
   ACAD-42:
@@ -66,27 +71,11 @@ scenario_tests:
     - public_ids_test.go#TestReviewPublicIDMigrationPreservesLegacyReferences
   ACAD-48:
     - moderation_queue_test.go#TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove
-  REVREAD-01:
-    - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
-  REVREAD-02:
-    - reading_access_test.go#TestReadingQuotaSharedAcrossInstances
-  REVREAD-03:
-    - reading_access_test.go#TestReadingCaseConcurrentThirdHitAndAppeals
-  REVREAD-04:
-    - audit_reading_access_test.go#TestOwnReadingAppealReceiptSurvivesExpiryAndResolution
-    - contract_test.go#TestOpenAPISchemasHTTPContractAndDecisionParity
-  REVREAD-05:
-    - audit_reading_access_test.go#TestReadingEvidenceMigrationErasesUnusedNetworkField
-    - reading_access_test.go#TestReadingExpiryAndRetention
-  REVREAD-07:
-    - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
   REVIEWENC-01:
     - text_encoding_test.go#TestCommunityReviewTextEncodingHTTP
     - contract_test.go#TestOpenAPISchemasHTTPContractAndDecisionParity
   REVIEWFAQ-01:
     - course_reading_test.go#TestCourseReadingGatesAllPublicationPaths
-  REVIEWFAQ-04:
-    - reading_access_test.go#TestReadingQuotaSharedAcrossInstances
   REVIEWUX-03:
     - reviewux_test.go#TestReviewGradeAndTeacherSelectionHTTPValidation
     - reviewux_test.go#TestReviewDraftWithdrawalAndHistoryRetainGradeAndSelection

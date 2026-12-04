@@ -60,11 +60,7 @@ func database(t *testing.T) (*postgres.Repository, *sql.DB) {
 		GRANT SELECT,INSERT,UPDATE ON reviews.identities,reviews.presentations,reviews.activity_buckets,reviews.outbox TO ` + role + `;
 		GRANT SELECT,INSERT ON reviews.audit,reviews.history,reviews.presentation_history,reviews.discovery_history,reviews.activity_history,reviews.closed_owners TO ` + role + `;
 		GRANT SELECT ON reviews.audit_retention,reviews.discovery_retention,reviews.activity_retention TO ` + role + `;
-		GRANT SELECT ON reviews.entry_public_ids TO ` + role + `;
-		GRANT SELECT,INSERT,UPDATE ON reviews.reading_quota,reviews.reading_cases,reviews.reading_evidence TO ` + role + `;
-		GRANT SELECT,INSERT,DELETE ON reviews.reading_coverage TO ` + role + `;
-		GRANT SELECT,INSERT ON reviews.reading_appeals,reviews.reading_case_audit,reviews.reading_decisions TO ` + role + `;
-		GRANT EXECUTE ON FUNCTION reviews.take_reading_quota(text,integer),reviews.prune_reading_access(integer) TO ` + role + `;
+		GRANT SELECT ON reviews.entry_public_ids,reviews.list_cursor_key TO ` + role + `;
 		CREATE SCHEMA unrelated;
 		CREATE TABLE unrelated.private_data(id integer);
 		REVOKE ALL ON SCHEMA unrelated FROM PUBLIC;
@@ -85,20 +81,15 @@ func database(t *testing.T) (*postgres.Repository, *sql.DB) {
 	if err := repo.CheckRuntime(context.Background()); err != nil {
 		t.Fatalf("CheckRuntime rejected runtime role: %v", err)
 	}
-	if err := repo.CheckReadingRuntime(context.Background()); err != nil {
-		t.Fatalf("CheckReadingRuntime rejected runtime role: %v", err)
-	}
 	for _, forbiddenSQL := range []string{
 		`SELECT * FROM unrelated.private_data`,
 		`CREATE TABLE reviews.forbidden_ddl(id integer)`,
 		`DELETE FROM reviews.audit`,
-		`DELETE FROM reviews.reading_case_audit`,
-		`UPDATE reviews.reading_case_audit SET reason='changed'`,
-		`DELETE FROM reviews.reading_cases`,
 		`DELETE FROM reviews.history`,
 		`UPDATE reviews.history SET revision=0`,
 		`DELETE FROM reviews.discovery_history`,
 		`DELETE FROM reviews.entry_public_ids`,
+		`DELETE FROM reviews.list_cursor_key`,
 		`INSERT INTO reviews.entry_public_ids(entry_id,public_id) VALUES('unassigned','000000000000')`,
 		`UPDATE reviews.entry_public_ids SET public_id='000000000000'`,
 		`UPDATE reviews.activity_history SET revision=0`,

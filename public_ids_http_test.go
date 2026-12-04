@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -93,16 +94,17 @@ func TestReviewHTTPPublicIDs(t *testing.T) {
 		if len(first.Items) != 1 || first.Next == "" {
 			t.Fatal(sort, first)
 		}
-		if sort == "id" && first.Next != first.Items[0].ID {
-			t.Fatal(sort, first)
+		data, err := base64.RawURLEncoding.DecodeString(first.Next)
+		if err != nil || first.Next == first.Items[0].ID || bytes.Contains(data, []byte(internalRoot)) || json.Valid(data) {
+			t.Fatal("expected opaque continuation with no entry ID", sort, err)
 		}
-		if sort != "id" {
-			data, err := base64.RawURLEncoding.DecodeString(first.Next)
-			var cursor struct{ ID string }
-			if err != nil || json.Unmarshal(data, &cursor) != nil || cursor.ID != first.Items[0].ID || !r.ValidPublicID(cursor.ID) {
-				t.Fatal("ranked cursor lacks a public ID", sort, err)
-			}
+		for _, invalid := range []string{first.Items[0].ID, first.Next + "x"} {
+			request("GET", query+"&after="+url.QueryEscape(invalid), "", nil, nil, 400)
 		}
+		request("GET", query+"&after="+url.QueryEscape(first.Next)+"&teacher_id=other", "", nil, nil, 400)
+		actor = r.Principal{Subject: "other-reader"}
+		request("GET", query+"&after="+url.QueryEscape(first.Next), "", nil, nil, 400)
+		actor = student
 		request("GET", query+"&after="+url.QueryEscape(first.Next), "", nil, &next, 200)
 		if len(next.Items) != 1 || next.Items[0].ID == first.Items[0].ID {
 			t.Fatal(sort, first, next)
@@ -122,5 +124,37 @@ func TestReviewHTTPPublicIDs(t *testing.T) {
 	actor = r.Principal{Subject: "member"}
 	for _, id := range []string{root.ID, strings.Repeat("Z", 12), internalRoot} {
 		request("GET", "/"+id, "", nil, nil, 403)
+	}
+}
+
+func TestGuardReviewListStopsAfterOneHundredPages(t *testing.T) {
+	f := fixture(t)
+	ctx := t.Context()
+	for i := range 101 {
+		if _, err := f.service.Create(ctx, student, fmt.Sprintf("limit-%d", i), input("course", "autumn", 4)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler := httpapi.Handler{Service: f.service, Authenticate: func(*http.Request) (r.Principal, error) {
+		return student, nil
+	}}.Routes()
+	cursor := ""
+	seen := map[string]bool{}
+	for i := range 100 {
+		recorder := httptest.NewRecorder()
+		query := "/api/v1/reviews?kind=course&limit=1&after=" + url.QueryEscape(cursor)
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, query, nil))
+		var page r.Page
+		if err := json.Unmarshal(recorder.Body.Bytes(), &page); recorder.Code != 200 || err != nil || len(page.Items) != 1 {
+			t.Fatalf("page %d returned %d: %s", i+1, recorder.Code, recorder.Body)
+		}
+		if seen[page.Items[0].ID] || i < 99 && page.Next == "" {
+			t.Fatalf("unexpected terminal or duplicate on page %d", i+1)
+		}
+		seen[page.Items[0].ID] = true
+		cursor = page.Next
+	}
+	if cursor != "" {
+		t.Fatal("page 100 still allows continuing the traversal")
 	}
 }

@@ -82,11 +82,6 @@ func (a *access) Authorize(_ context.Context, p r.Principal, action, school stri
 		return g, r.ErrUnavailable
 	}
 	switch action {
-	case r.ReadingCaseRead, r.ReadingCaseDecide, r.ReadingCasePermanent:
-		if p.Subject != "admin" || school != "" {
-			return g, r.ErrForbidden
-		}
-		return g, nil
 	case "moderate", "configure":
 		if p.Subject != "admin" || school != "school" {
 			return g, r.ErrForbidden
@@ -195,8 +190,11 @@ func TestTeacherCourseStatisticsPaginationPreservesOverallWeights(t *testing.T) 
 	create(t, f, "one", input("a-course", "autumn", 1))
 	create(t, f, "two", input("b-course", "autumn", 5))
 	first, err := f.service.ReadStatsPage(ctx, student, "teacher", "teacher-a", nil, nil, "", 1)
-	if err != nil || len(first.Courses) != 1 || first.Next != "a-course" || first.Dimensions[0].Level != 3 {
+	if err != nil || len(first.Courses) != 1 || first.Next == "" || first.Next == "a-course" || first.Dimensions[0].Level != 3 {
 		t.Fatal("incorrect first statistics page", err)
+	}
+	if _, err := f.service.ReadStatsPage(ctx, student, "teacher", "teacher-b", nil, nil, first.Next, 1); !errors.Is(err, r.ErrInput) {
+		t.Fatalf("statistics cursor accepted for a different target: %v", err)
 	}
 	second, err := f.service.ReadStatsPage(ctx, student, "teacher", "teacher-a", nil, nil, first.Next, 1)
 	if err != nil || len(second.Courses) != 1 || second.Courses[0].CourseID != "b-course" || second.Courses[0].Dimensions[0].Level != 5 || !reflect.DeepEqual(second.Dimensions, first.Dimensions) {

@@ -12,13 +12,16 @@ func scanTeacherNote(row interface{ Scan(...any) error }) (r.TeacherNoteRecord, 
 	return note, safe(err)
 }
 
-func (t *transaction) TeacherNotes(school string, courses []string, viewer string, limit int) ([]r.TeacherNoteRecord, error) {
+func (t *transaction) TeacherNotes(school string, courses []string, viewer string, after r.TeacherNotePosition, limit int) ([]r.TeacherNoteRecord, error) {
 	rows, err := t.tx.QueryContext(t.ctx, `SELECT `+teacherNoteColumns+` FROM (
  SELECT DISTINCT ON(owner) `+teacherNoteColumns+` FROM reviews.teacher_notes n
  WHERE n.school_id=$1 AND n.course_id=ANY($2)
  ORDER BY owner,revision DESC,updated_at DESC,course_id
  ) notes WHERE NOT deleted
- ORDER BY (owner=$3) DESC,updated_at DESC,owner LIMIT $4`, school, courses, viewer, limit)
+ AND ($4='' OR (owner=$3)<($4=$3)
+  OR ((owner=$3)=($4=$3) AND (updated_at<$5 OR (updated_at=$5 AND owner COLLATE "C">$4 COLLATE "C"))))
+ ORDER BY (owner=$3) DESC,updated_at DESC,owner COLLATE "C" LIMIT $6`,
+		school, courses, viewer, after.Owner, after.UpdatedAt, limit)
 	if err != nil {
 		return nil, safe(err)
 	}
