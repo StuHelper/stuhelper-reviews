@@ -345,6 +345,14 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 		r.Presentation{SchoolID: "school", Revision: 0, RatingTexts: map[string][][]string{}}, http.StatusOK,
 	)
 
+	const recommendationPath = "/api/v1/reviews/admin/recommendation-policy"
+	f.service.Access = globalPresentationAccess{f.access}
+	global := r.Principal{Subject: "global-admin"}
+	_ = callAndValidate(global, "GET", recommendationPath, recommendationPath, "", nil, http.StatusOK)
+	_ = callAndValidate(global, "PUT", recommendationPath, recommendationPath, "contract-recommendation", r.RecommendationSettings{
+		Revision: 0, MinimumSamples: 3, AverageAt: 2.5, RecommendedAt: 3.5, StronglyRecommendedAt: 4.5,
+	}, http.StatusOK)
+
 	// Error status responses (400, 401, 403, 404, 409, 503) schema validation
 	_ = callAndValidate(student, "GET", "/api/v1/reviews", "/api/v1/reviews?limit=999", "", nil, http.StatusBadRequest)
 	_ = callAndValidate(r.Principal{}, "GET", "/api/v1/reviews", "/api/v1/reviews", "", nil, http.StatusUnauthorized)

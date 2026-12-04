@@ -183,6 +183,7 @@ scenario_tests:
   ACAD-39:
     - management_test.go#TestPresentationConfigAndAttributionChangesAreScopedAndVersioned
   ACAD-40:
+    - recommendation_policy_test.go#TestRecommendationPolicyHTTPPublishesGlobalRevisionAndLiveSummaries
     - tx_timeout_test.go#TestAdminPresentationBoundsAuthorization
     - management_test.go#TestPresentationConfigAndAttributionChangesAreScopedAndVersioned
     - presentation_test.go#TestPresentationHTTPPreservesRatingTexts
