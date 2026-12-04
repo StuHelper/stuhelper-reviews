@@ -8,9 +8,11 @@ import (
 )
 
 type Presentation struct {
-	SchoolID    string                `json:"school_id"`
-	Revision    int64                 `json:"revision"`
-	RatingTexts map[string][][]string `json:"rating_texts"`
+	// RecommendationThresholds is stored only on the global presentation record.
+	RecommendationThresholds *RecommendationPolicy `json:"-"`
+	SchoolID                 string                `json:"school_id"`
+	Revision                 int64                 `json:"revision"`
+	RatingTexts              map[string][][]string `json:"rating_texts"`
 }
 type PresentationView struct {
 	Effective  Presentation  `json:"effective"`
@@ -149,6 +151,7 @@ func (s *Service) SavePresentation(ctx context.Context, p Principal, key string,
 		if old.Revision != in.Revision {
 			return revisionConflictErr(old.Revision)
 		}
+		saved.RecommendationThresholds = old.RecommendationThresholds
 		if e = t.SavePresentation(saved); e != nil {
 			return e
 		}

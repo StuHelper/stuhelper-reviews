@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "StuHelper Reviews",
-    "version": "0.18.0"
+    "version": "0.19.0"
   },
   "servers": [
     {
@@ -2982,6 +2982,161 @@
         "description": "Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection."
       }
     },
+    "/api/v1/reviews/admin/recommendation-policy": {
+      "get": {
+        "operationId": "adminRecommendationPolicy",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationPolicySettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [],
+        "description": "Reads the site-wide review recommendation thresholds using the current global reviews.configure permission."
+      },
+      "put": {
+        "operationId": "saveRecommendationPolicy",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationPolicySettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision or idempotency conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationPolicySettings"
+              }
+            }
+          }
+        },
+        "description": "Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended."
+      }
+    },
     "/api/v1/reviews/admin/presentation": {
       "get": {
         "operationId": "adminPresentation",
@@ -5502,6 +5657,45 @@
           "strongly_recommended"
         ],
         "description": "Accepted: four bands from the mean recommendation dimension. Fewer than the configured minimum samples is unrated. No exact mean is exposed."
+      },
+      "RecommendationPolicySettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "minimum_samples": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "strongly_recommended_at": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "recommended_at": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "average_at": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Current or expected global presentation revision; 0 before the first save."
+          }
+        },
+        "required": [
+          "minimum_samples",
+          "strongly_recommended_at",
+          "recommended_at",
+          "average_at",
+          "revision"
+        ]
       },
       "RecommendationPolicy": {
         "type": "object",

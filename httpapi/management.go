@@ -8,6 +8,35 @@ import (
 )
 
 func (h Handler) managementRoutes(m *http.ServeMux) {
+	m.HandleFunc("GET /api/v1/reviews/admin/recommendation-policy", func(w http.ResponseWriter, req *http.Request) {
+		p, ok := h.principal(w, req, true)
+		if !ok {
+			return
+		}
+		v, err := h.Service.AdminRecommendationPolicy(req.Context(), p)
+		respond(w, v, err)
+	})
+	m.HandleFunc("PUT /api/v1/reviews/admin/recommendation-policy", func(w http.ResponseWriter, req *http.Request) {
+		p, ok := h.principal(w, req, true)
+		if !ok {
+			return
+		}
+		var in struct {
+			r.RecommendationSettings
+			Revision *int64 `json:"revision"`
+		}
+		if err := decode(w, req, &in); err != nil {
+			respond(w, nil, err)
+			return
+		}
+		if in.Revision == nil {
+			respond(w, nil, r.ErrInput)
+			return
+		}
+		in.RecommendationSettings.Revision = *in.Revision
+		v, err := h.Service.SaveRecommendationPolicy(req.Context(), p, req.Header.Get("Idempotency-Key"), in.RecommendationSettings)
+		respond(w, v, err)
+	})
 	m.HandleFunc("GET /api/v1/reviews/admin/entries/{id}/history", func(w http.ResponseWriter, req *http.Request) {
 		p, ok := h.principal(w, req, true)
 		if !ok {
