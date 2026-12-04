@@ -1,7 +1,7 @@
 ---
 type: index
 status: Accepted
-updated: 2026-12-02
+updated: 2026-12-05
 ---
 
 # StuHelper Reviews
@@ -43,7 +43,7 @@ HTTP 路径位于 `/api/v1/reviews`。公共详情、列表、编辑器上下文
 
 社区与本人评价列表、详情通过 `X-Review-Text-Encoding: v1` 选择编码响应。编码覆盖标题、正文、追评和回复预览，由 HTTP 层按每响应 nonce 处理。协议和解码规则见 [OpenAPI](contracts/reviews.openapi.json)。
 
-管理端支持学校范围内的原文及历史读取、`review_requested` 事后复核队列、优质认定与教师归属更正。每次读取详情或历史单独留审计。批量通过每次最多 20 项。本人可显式查询脱敏审核原因。
+管理端支持学校范围内的原文及历史读取、`review_requested` 事后复核队列、优质认定与教师归属更正。每次读取详情或历史单独留审计。批量通过每次最多 20 项，服务端按条记录操作者、时间、通过动作及对象。本人可显式查询脱敏审核原因。
 
 `postgres.Repository.ReadAudit` 供可信宿主传入当前授权范围，按时间、模块和 ID 降序分页。一次最多 101 条，时间范围左闭右开。PostgreSQL 快照排除回填及延迟提交，清理或修改审计后须重新查询。普通作者与投票人的操作者字段统一为 `anonymous`。
 

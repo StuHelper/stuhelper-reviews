@@ -979,10 +979,9 @@ type Action struct {
 // ActionAction defines model for Action.Action.
 type ActionAction string
 
-// AdminBatchApproveRequest defines model for AdminBatchApproveRequest.
+// AdminBatchApproveRequest 批量通过待审评价和回复。服务端按条记录操作者、时间、通过动作及对象。
 type AdminBatchApproveRequest struct {
 	Items    []AdminBatchItem `json:"items"`
-	Reason   string           `json:"reason"`
 	SchoolId string           `json:"school_id"`
 }
 

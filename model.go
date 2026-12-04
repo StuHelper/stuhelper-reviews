@@ -295,7 +295,6 @@ type AdminBatchItem struct {
 }
 type AdminBatchApproveRequest struct {
 	SchoolID string           `json:"school_id"`
-	Reason   string           `json:"reason"`
 	Items    []AdminBatchItem `json:"items"`
 }
 type AdminBatchItemResult struct {
