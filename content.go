@@ -46,7 +46,7 @@ func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target s
 	if object.SchoolID != school {
 		return Statistics{}, ErrForbidden
 	}
-	return s.statsPage(ctx, kind, target, from, until, after, limit, school)
+	return s.statsPage(ctx, kind, object.ID, from, until, after, limit, school)
 }
 func (s *Service) ReadPresentation(ctx context.Context, p Principal, school string) (PresentationView, error) {
 	if !validID(school) {

@@ -209,7 +209,12 @@ func input(course, term string, score int) r.Input {
 }
 func create(t *testing.T, f *fixtureState, key string, in r.Input) r.Result {
 	t.Helper()
-	v, e := f.service.Create(context.Background(), student, key, in)
+	return createAs(t, f, student, key, in)
+}
+
+func createAs(t *testing.T, f *fixtureState, author r.Principal, key string, in r.Input) r.Result {
+	t.Helper()
+	v, e := f.service.Create(context.Background(), author, key, in)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -250,7 +255,7 @@ func TestCourseTermEligibilityAndImmutableTeacherAttribution(t *testing.T) {
 	if _, e = f.service.Create(ctx, student, "mentor", mentor); e != nil {
 		t.Fatal("mentor incorrectly requires enrollment", e)
 	}
-	if _, e = f.service.Create(ctx, student, "optional", input("course", "autumn", 3)); e != nil {
+	if _, e = f.service.Create(ctx, r.Principal{Subject: "another-author"}, "optional", input("course", "autumn", 3)); e != nil {
 		t.Fatal(e)
 	}
 	s, e = f.service.ReadStatsPage(ctx, student, "teacher", "teacher-a", nil, nil, "", 20)
@@ -336,7 +341,7 @@ func TestTeacherEqualCourseWeightsAndBandBoundaries(t *testing.T) {
 	f := fixture(t)
 	ctx := context.Background()
 	for i := range 9 {
-		create(t, f, fmt.Sprintf("many-%d", i), input("course-many", "autumn", 5))
+		createAs(t, f, r.Principal{Subject: fmt.Sprintf("author-%d", i)}, "many", input("course-many", "autumn", 5))
 	}
 	create(t, f, "one", input("course-one", "spring", 1))
 	s, e := f.service.ReadStatsPage(ctx, student, "teacher", "teacher-a", nil, nil, "", 20)
@@ -346,7 +351,7 @@ func TestTeacherEqualCourseWeightsAndBandBoundaries(t *testing.T) {
 	for low := 1; low <= 4; low++ {
 		course := fmt.Sprintf("boundary-%d", low)
 		create(t, f, course+"a", input(course, "autumn", low))
-		create(t, f, course+"b", input(course, "autumn", low+1))
+		createAs(t, f, r.Principal{Subject: "another-author"}, course+"b", input(course, "autumn", low+1))
 		v, e := f.service.ReadStatsPage(ctx, student, "course", course, nil, nil, "", 20)
 		if e != nil || v.Dimensions[0].Level != low+1 {
 			t.Fatal("boundary must round upward", v, e)

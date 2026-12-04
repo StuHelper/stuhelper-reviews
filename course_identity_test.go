@@ -88,7 +88,7 @@ func TestCourseIdentityPreservesHistoryNewWritesAndCanonicalIdempotency(t *testi
 			t.Fatal(page, err)
 		}
 		stats, err := f.service.ReadStatsPage(ctx, student, "course", id, nil, nil, "", 20)
-		if err != nil || len(stats.Courses) != 1 || stats.Dimensions[0].Samples != 2 {
+		if err != nil || len(stats.Courses) != 1 || stats.Dimensions[0].Samples != 1 {
 			t.Fatal(stats, err)
 		}
 	}

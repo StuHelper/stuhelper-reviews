@@ -36,15 +36,24 @@ func scanReadingCase(row interface{ Scan(...any) error }) (readingCase, error) {
 		return c, safe(err)
 	}
 	c.CreatedAt, c.UpdatedAt, c.now = c.CreatedAt.UTC(), c.UpdatedAt.UTC(), c.now.UTC()
-	c.Stage = "awaiting_review"
-	if c.resolved.Valid {
-		c.Stage = "resolved"
-	} else if hasAppeal {
-		c.Stage = "appealed"
-	}
+	c.Stage = readingCaseStage(c.resolved.Valid, hasAppeal)
 	c.Restriction = effectiveReadingState(c.ID, c.state, c.until, c.now)
+	if c.Restriction.State != "clear" {
+		c.Restriction.SetAppealPath()
+	}
 	c.AllowedActions = []string{}
 	return c, nil
+}
+
+func readingCaseStage(resolved, appealed bool) string {
+	switch {
+	case resolved:
+		return "resolved"
+	case appealed:
+		return "appealed"
+	default:
+		return "awaiting_review"
+	}
 }
 
 func effectiveReadingState(id, state string, until sql.NullTime, now time.Time) m.ReadingState {
@@ -55,7 +64,6 @@ func effectiveReadingState(id, state string, until sql.NullTime, now time.Time) 
 			at := until.Time.UTC()
 			out.Until = &at
 		}
-		out.SetAppealPath()
 	}
 	return out
 }
@@ -72,7 +80,9 @@ func readCurrentState(ctx context.Context, db interface {
 	if errors.Is(err, sql.ErrNoRows) {
 		return m.ReadingState{State: "clear"}, nil
 	}
-	return effectiveReadingState(id, state, until, now), safe(err)
+	out := effectiveReadingState(id, state, until, now)
+	out.SetAppealPath()
+	return out, safe(err)
 }
 
 func (r *Repository) CurrentReadingState(ctx context.Context, owner string) (m.ReadingState, error) {
@@ -85,15 +95,36 @@ func (r *Repository) TakeReadingQuota(ctx context.Context, owner string, limit i
 	return seconds, safe(err)
 }
 
-func (r *Repository) LastExpiredReadingCase(ctx context.Context, owner string) (string, error) {
-	var id string
-	err := r.DB.QueryRowContext(ctx, `SELECT id FROM reviews.reading_cases
- WHERE owner=$1 AND state='temporary' AND until_at<=statement_timestamp()
- ORDER BY created_at DESC,id DESC LIMIT 1`, owner).Scan(&id)
+func (r *Repository) OwnReadingRestriction(ctx context.Context, owner string) (m.ReadingRestriction, error) {
+	var id, state string
+	var until, resolved, submitted sql.NullTime
+	var appealID sql.NullString
+	var now time.Time
+	err := r.DB.QueryRowContext(ctx, `SELECT c.id,c.state,c.until_at,c.resolved_at,a.id,a.submitted_at,statement_timestamp()
+ FROM (
+ SELECT id,state,until_at,resolved_at FROM reviews.reading_cases WHERE owner=$1
+ ORDER BY (state='permanent' OR state='temporary' AND until_at>statement_timestamp()) DESC,created_at DESC,id DESC LIMIT 1
+ ) c LEFT JOIN LATERAL (
+ SELECT id,submitted_at FROM reviews.reading_appeals WHERE case_id=c.id ORDER BY submitted_at DESC,id DESC LIMIT 1
+ ) a ON true`, owner).Scan(&id, &state, &until, &resolved, &appealID, &submitted, &now)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+		return m.ReadingRestriction{ReadingState: m.ReadingState{State: "clear"}}, nil
 	}
-	return id, safe(err)
+	if err != nil {
+		return m.ReadingRestriction{}, safe(err)
+	}
+	out := m.ReadingRestriction{
+		ReadingState: effectiveReadingState(id, state, until, now),
+		CaseStage:    readingCaseStage(resolved.Valid, appealID.Valid),
+	}
+	out.CaseID = id
+	if appealID.Valid {
+		out.Appeal = &m.ReadingAppealReceipt{ID: appealID.String, SubmittedAt: submitted.Time.UTC()}
+	}
+	if state != "clear" && out.CaseStage != "appealed" {
+		out.SetAppealPath()
+	}
+	return out, nil
 }
 
 func (r *Repository) RecordReadingCoverage(ctx context.Context, owner, keyVersion, digest string) error {
@@ -130,7 +161,7 @@ func (t *transaction) readingEvent(id, actor, action, reason string, revision in
 	})
 }
 
-func (r *Repository) RecordReadingHit(ctx context.Context, owner, keyVersion, networkDigest string) (state m.ReadingState, created bool, err error) {
+func (r *Repository) RecordReadingHit(ctx context.Context, owner, keyVersion string) (state m.ReadingState, created bool, err error) {
 	state.State = "clear"
 	err = r.Transaction(ctx, func(tx m.Transaction) error {
 		t := tx.(*transaction)
@@ -161,9 +192,9 @@ func (r *Repository) RecordReadingHit(ctx context.Context, owner, keyVersion, ne
 		if coverage < 60 {
 			return nil
 		}
-		inserted, e := t.tx.ExecContext(ctx, `INSERT INTO reviews.reading_evidence(owner,window_start,recorded_at,coverage,key_version,network_digest)
- VALUES ($1,date_bin(interval '5 minutes',$2::timestamptz,timestamptz '2000-01-01 UTC'),$2,$3,$4,$5)
- ON CONFLICT DO NOTHING`, owner, now, coverage, keyVersion, networkDigest)
+		inserted, e := t.tx.ExecContext(ctx, `INSERT INTO reviews.reading_evidence(owner,window_start,recorded_at,coverage,key_version)
+ VALUES ($1,date_bin(interval '5 minutes',$2::timestamptz,timestamptz '2000-01-01 UTC'),$2,$3,$4)
+ ON CONFLICT DO NOTHING`, owner, now, coverage, keyVersion)
 		if e != nil {
 			return safe(e)
 		}
@@ -193,6 +224,7 @@ func (r *Repository) RecordReadingHit(ctx context.Context, owner, keyVersion, ne
 			return e
 		}
 		state = effectiveReadingState(id, "temporary", sql.NullTime{Time: until, Valid: true}, now)
+		state.SetAppealPath()
 		created = true
 		return nil
 	})

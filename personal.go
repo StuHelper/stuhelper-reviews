@@ -196,9 +196,6 @@ func (s *Service) SaveDraft(ctx context.Context, p Principal, id, key string, in
 	return out, err
 }
 
-func (in Input) InputParentID() string {
-	return in.ParentID
-}
 func (s *Service) GetDraft(ctx context.Context, p Principal, id string) (DraftView, error) {
 	return s.getDraft(ctx, p, id, true)
 }

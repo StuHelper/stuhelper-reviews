@@ -34,7 +34,10 @@ func TestActivityCalendarMigrationAndRollbackPreserveNewWrites(t *testing.T) {
 			ID: id, RootID: root, Owner: "owner", SchoolID: "school", State: state,
 			Input:            m.Input{Kind: kind, TargetID: target, TermID: "term"},
 			ActivityTargetID: target, TeacherIDs: []string{"teacher-a", "teacher-a"},
-			TeacherReply: teacherReply, FirstPublishedAt: &at, CreatedAt: at, UpdatedAt: at,
+			TeacherReply: teacherReply, FirstPublishedAt: &at, CreatedAt: at, UpdatedAt: at, Revision: 1,
+		}
+		if teacherReply {
+			value.Input.Disclosures = []string{"real_name", "teacher"}
 		}
 		data, err := json.Marshal(value)
 		if err != nil {

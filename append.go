@@ -154,11 +154,8 @@ func (s *Service) appendEntry(ctx context.Context, p Principal, id, key string, 
 		if err = t.SaveEntry(entry); err != nil {
 			return err
 		}
-		if err = s.record(t, rk, h, "appended", p, entry); err != nil {
-			return err
-		}
 		out = result(entry)
-		return nil
+		return s.record(t, rk, h, "appended", p, entry, out)
 	})
 	return out, err
 }

@@ -1,7 +1,7 @@
 ---
 type: index
 status: Accepted
-updated: 2026-11-30
+updated: 2026-12-02
 ---
 
 # StuHelper Reviews
@@ -19,7 +19,7 @@ reviews 管理课程评价、导师评论、讨论身份、回复、追评、投
 
 `module.yaml` 声明必需依赖 platform、catalog、moderation，可选依赖 favorites、profiles、verification、identity。`reviews.read`、`reviews.write`、`reviews.moderate` 以 identity 为能力依赖。账号查询和匿名作者反查各有独立授权，详见[账号查询](docs/spec/account-query.md)。
 
-HTTP 路径位于 `/api/v1/reviews`。公共详情、列表、编辑器上下文、评分展示配置和统计检查当前学校准入。本人评价、草稿与投票回执检查登录和归属。准入失效后仍可读取本人记录并取消已有投票。投票回执仅包含条目、讨论、学校、课程或导师对象等标识及本人投票值。
+HTTP 路径位于 `/api/v1/reviews`。公共详情、列表、编辑器上下文、评分展示配置和统计检查当前学校准入。本人评价、草稿与投票记录检查登录和归属。准入失效后仍可读取本人记录并取消已有投票。取消成功仅返回评价短码。
 
 浏览器写请求校验 Origin 的协议和主机。带 JSON 正文的请求要求 `application/json`，可带字符集。反向代理终止 TLS 时，宿主通过 `Handler.PublicOrigin` 提供可信的外部来源。
 
@@ -33,11 +33,13 @@ HTTP 路径位于 `/api/v1/reviews`。公共详情、列表、编辑器上下文
 
 学生可逐项选择公开姓名、性别及学院，教师可逐项选择姓名、性别、教师标识及单位。教师回复本人曾任教课程的任一学期评价时，必须公开获授权的真实姓名和教师标识。必需授权失效后，回复停止对外展示。作者保留本人读取权限。
 
-账号注销通过可信端口持久登记。删除私人草稿与幂等回执，公开评价按匿名显示，投票逐条使用随机标识保留并继续计入统计。注销标记拦截并发或后续用户写入及管理署名切换。
+账号注销通过可信端口持久登记。私人草稿、教师课程说明及幂等回执随账号删除。公开评价按匿名显示，依赖实名的教师回复立即退出公开，必要修订历史继续保留。匿名投票逐条使用随机标识并计入可见条目的统计。
 
 ## 阅读、统计和管理
 
 评分计算、列表选项、追评和个人待办见[评分摘要与评价视图](docs/spec/ui-data.md)。教师评分先算各规范课程均值，再对有样本的课程等权平均。公开统计提供等级、样本量和课程数，达到相应样本门槛时提供绘图比例。学校显示文案继承全局配置，内置默认覆盖八种语言。
+
+社区读取在 PostgreSQL 里按账号跨实例计数。本人禁读查询可读取当前处置、案件阶段及最小申诉回执。自动禁读保留当前可复核的正文覆盖证据。见 [读取保护与申诉](https://github.com/StuHelper/stuhelper/blob/develop/docs/spec/review-reading-access.md)。
 
 社区与本人评价列表、详情通过 `X-Review-Text-Encoding: v1` 选择编码响应。编码覆盖标题、正文、追评和回复预览，由 HTTP 层按每响应 nonce 处理。协议和解码规则见 [OpenAPI](contracts/reviews.openapi.json)。
 
@@ -60,6 +62,6 @@ bash scripts/check-with-postgres.sh
 
 ## 生产基线与待验证事项
 
-StuHelper v0.1.31 固定 Reviews v0.1.8。HTTP OpenAPI 版本为 0.9.0，发行 tag 标识源码组合。生产验收范围见 [StuHelper v0.1.31](https://github.com/StuHelper/stuhelper/releases/tag/v0.1.31)。
+HTTP 契约版本见 [OpenAPI](contracts/reviews.openapi.json)。正式组合和验收结果见 [Ops 生产基线](https://github.com/StuHelper/stuhelper-ops/blob/develop/docs/development/production-baseline.md)。
 
 真实账号的评价提交、编辑和删除由负责人按 Ops 生产基线验收。业务规模下的性能基准待验证。

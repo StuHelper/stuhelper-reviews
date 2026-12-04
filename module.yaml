@@ -49,6 +49,14 @@ specifications:
   - docs/spec/ui-data.md
 # 规格场景对应的 Go 测试。scripts/check-module.mjs 核对每个函数引用。
 scenario_tests:
+  ACAD-07:
+    - audit_interactions_test.go#TestConcurrentVoteAndReplyUseSameDiscussionLockOrder
+  ACAD-42:
+    - summary_samples_test.go#TestLatestRatingSampleUsesCanonicalCourseAndTeacherAttribution
+  ACAD-43:
+    - assessment_method_test.go#TestAssessmentMethodUsesExplicitTagsOnVisibleCourseReviews
+  ACAD-44:
+    - teacher_notes_test.go#TestCourseTeacherNoteRequiresTeachingAndCurrentDisclosure
   ACAD-45:
     - public_ids_http_test.go#TestReviewHTTPPublicIDs
     - public_admin_draft_ids_test.go#TestHTTPAdminAndDraftsUseReviewPublicIDs
@@ -65,8 +73,10 @@ scenario_tests:
   REVREAD-03:
     - reading_access_test.go#TestReadingCaseConcurrentThirdHitAndAppeals
   REVREAD-04:
+    - audit_reading_access_test.go#TestOwnReadingAppealReceiptSurvivesExpiryAndResolution
     - contract_test.go#TestOpenAPISchemasHTTPContractAndDecisionParity
   REVREAD-05:
+    - audit_reading_access_test.go#TestReadingEvidenceMigrationErasesUnusedNetworkField
     - reading_access_test.go#TestReadingExpiryAndRetention
   REVREAD-07:
     - reading_access_test.go#TestReadingPolicyRoutesAndFalsePositives
@@ -76,7 +86,7 @@ scenario_tests:
   REVIEWFAQ-01:
     - course_reading_test.go#TestCourseReadingGatesAllPublicationPaths
   REVIEWFAQ-04:
-    - course_reading_test.go#TestCommunityReadQuotaUsesTheAuthenticatedAccount
+    - reading_access_test.go#TestReadingQuotaSharedAcrossInstances
   REVIEWUX-03:
     - reviewux_test.go#TestReviewGradeAndTeacherSelectionHTTPValidation
     - reviewux_test.go#TestReviewDraftWithdrawalAndHistoryRetainGradeAndSelection
@@ -156,6 +166,7 @@ scenario_tests:
     - append_test.go#TestAppendLimitMatchesContract
     - append_test.go#TestAppendRechecksAccountAfterModeration
   ACAD-21:
+    - audit_interactions_test.go#TestAuthorEditWindowStartsWhenPublicationBecomesVisible
     - management_test.go#TestWithdrawnContentCannotExposeEarlierBodiesThroughHistory
     - community_test.go#TestPrivateReplyListRespectsWithdrawnRoot
   ACAD-23:
@@ -208,8 +219,10 @@ scenario_tests:
   ACAD-16:
     - content_test.go#TestContentHTTPReadAdmissionAndOwnRecordException
   ACAD-15:
+    - audit_interactions_test.go#TestCancelVoteOnHiddenContentReturnsOnlyOwnReceipt
     - interaction_test.go#TestExpiredAdmissionAllowsOnlyOwnVoteRemoval
   PC-07:
+    - closure_retention_test.go#TestClosedTeacherReplyStopsBeingPublicBeforeAndAfterMarkerPruning
     - closure_test.go#TestLegacyAuthorAuditAndClosureReceipts
     - closure_test.go#TestClosureRetainsAnonymousVotes
     - closure_test.go#TestClosedOwnerKeepsContentWithoutProfileOrDisclosures

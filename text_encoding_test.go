@@ -76,7 +76,7 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 	const api = "/api/v1/reviews"
 	listOptions := "?kind=course&include_appends=true&include_reply_preview=true"
 	detailOptions := "?include_appends=true"
-	for _, tc := range []struct {
+	cases := []struct {
 		name, path   string
 		page         bool
 		visibleTexts []string
@@ -89,7 +89,8 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 		{"own detail", api + "/me/entries/" + rootPublic + detailOptions, false, []string{input.Title, "合成评价正文", appendBody}},
 		{"own reply", api + "/me/entries/" + replyPublic, false, []string{replyBody}},
 		{"empty page", api + "?kind=course&target_id=other", true, nil},
-	} {
+	}
+	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			plaintext, encoded := get(tc.path), get(tc.path, "v1")
 			var meta struct {
@@ -174,8 +175,19 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 	if get(path, "v2").Body.String() != plain || get(path, "v1", "v1").Body.String() != plain {
 		t.Fatal("unknown or repeated header changed the legacy response")
 	}
-	if head := request(http.MethodHead, path, "v1"); head.Code != http.StatusOK || head.Body.Len() != 0 {
-		t.Fatalf("HEAD returned %d with %d body bytes", head.Code, head.Body.Len())
+	for _, tc := range cases {
+		for _, header := range [][]string{nil, {"v1"}, {"v2"}} {
+			selected := get(tc.path, header...)
+			head := request(http.MethodHead, tc.path, header...)
+			if head.Code != selected.Code || head.Body.Len() != 0 {
+				t.Fatalf("%s HEAD returned %d with %d body bytes", tc.name, head.Code, head.Body.Len())
+			}
+			for _, name := range []string{"Content-Type", "Vary", "Cache-Control"} {
+				if head.Header().Get(name) != selected.Header().Get(name) {
+					t.Errorf("%s HEAD and GET select different %s for %q", tc.name, name, header)
+				}
+			}
+		}
 	}
 	draftPath := api + "/me/drafts/" + draft.ID
 	if a, b := get(draftPath), get(draftPath, "v1"); a.Body.String() != b.Body.String() ||

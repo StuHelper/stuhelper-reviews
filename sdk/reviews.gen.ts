@@ -50,7 +50,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description New upvotes and downvotes require current content admission. A zero vote cancels only the authenticated user vote, requires no current content qualification, and does not return target content. 课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。相同幂等键和请求内容重放成功的追评时返回原结果。 */
+        /** @description 新增赞同或点踩时校验当前内容准入。vote=0 时仅取消本人的已有投票并返回最小回执，无需当前内容准入。同键成功重试返回原回执。课程评价从首次公开发布起满一个修改窗口（默认 5 分钟）即可追评。重新发布沿用首次发布时间。 */
         post: operations["reviewAction"];
         delete?: never;
         options?: never;
@@ -381,7 +381,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description 读取本人当前处置。没有当前禁读时，可返回最近已到期临时处置的本人申诉路径。 */
+        /** @description 读取本人最新处置及已保存的最小申诉回执。 */
         get: operations["getOwnReadingRestriction"];
         put?: never;
         post?: never;
@@ -459,6 +459,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/courses/{course_id}/teacher-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。 */
+        get: operations["listCourseTeacherNotes"];
+        /** @description 历史任课教师保存本人说明，同时重新检查公开姓名与教师标识的同意。 */
+        put: operations["saveOwnCourseTeacherNote"];
+        post?: never;
+        /** @description 移除本人的课程说明。 */
+        delete: operations["deleteOwnCourseTeacherNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -499,6 +518,7 @@ export interface components {
             signed: boolean;
             /** @description Only field names. Values are obtained from current authoritative, authorized facts. Defaults to no disclosure. */
             disclosures?: components["schemas"]["DisclosureKey"][];
+            assessment_method?: components["schemas"]["AssessmentMethod"];
         };
         Profile: {
             name: string;
@@ -582,6 +602,7 @@ export interface components {
              * @enum {string}
              */
             enrollment_status?: "enrolled" | "not_enrolled" | "unknown";
+            assessment_method?: components["schemas"]["AssessmentMethod"];
         };
         Page: {
             items: components["schemas"]["View"][];
@@ -854,6 +875,8 @@ export interface components {
             /** @description 五维评分分布柱状比例，下标固定为：0=推荐度、1=内容质量、2=课程难度、3=工作量、4=考核给分；weights 下标 0..4 依次对应 1..5 分档。 */
             distribution?: components["schemas"]["RatingDistribution"][];
             terms?: components["schemas"]["TermSummary"][];
+            /** @description 课程当前可见评价所选考核方式的出现次数。未选择的评价不计入，教师摘要省略。 */
+            assessment_methods?: components["schemas"]["AssessmentMethodCount"][];
         };
         ReviewSummaries: {
             items: components["schemas"]["ReviewSummary"][];
@@ -1098,6 +1121,62 @@ export interface components {
             /** @description Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root. */
             readonly nonce: string;
         };
+        /**
+         * @description 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
+         * @enum {string}
+         */
+        AssessmentMethod: "closed_book" | "open_book" | "project_or_paper" | "presentation" | "mixed";
+        AssessmentMethodCount: {
+            method: components["schemas"]["AssessmentMethod"];
+            count: number;
+        };
+        /** @description 本人最新处置摘要。优先显示当前有效处置，否则显示最近案件。申诉可提交时提供 appeal_path。 */
+        ReadingRestriction: {
+            /** @enum {string} */
+            state: "clear" | "temporary" | "permanent";
+            case_id?: string;
+            /**
+             * Format: date-time
+             * @description 临时禁读的 UTC 结束时间。其他状态省略此字段。
+             */
+            until?: string;
+            /** @description 允许提交本人案件申诉时提供的同源 API 路径。 */
+            appeal_path?: string;
+            /** @enum {string} */
+            case_stage?: "awaiting_review" | "appealed" | "resolved";
+            appeal?: components["schemas"]["ReadingAppealReceipt"];
+        };
+        /** @description 列表中本人课程说明的当前修订号，首次保存用 0。至少填写一项。 */
+        TeacherNoteInput: {
+            revision: number;
+            assessment: string;
+            references: string;
+            office_hours: string;
+        };
+        TeacherNoteRemoval: {
+            revision: number;
+        };
+        TeacherNote: {
+            revision: number;
+            assessment: string;
+            references: string;
+            office_hours: string;
+            teacher_id: string;
+            teacher_name: string;
+            /** Format: date-time */
+            updated_at: string;
+            mine: boolean;
+        };
+        /** @description 课程主页的任课教师独立说明。仅当前具备实名披露授权的历史任课教师可以创建和维护本人说明。 */
+        TeacherNotes: {
+            items: components["schemas"]["TeacherNote"][];
+            can_edit: boolean;
+        };
+        /** @description 本人投票取消成功的回执，仅含原评价短码。 */
+        VoteCancellationReceipt: {
+            id: components["schemas"]["PublicEntryID"];
+        };
+        ReviewActionResult: components["schemas"]["Result"] | components["schemas"]["VoteCancellationReceipt"];
     };
     responses: never;
     parameters: {
@@ -1630,7 +1709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Result"];
+                    "application/json": components["schemas"]["ReviewActionResult"];
                 };
             };
             /** @description Invalid input */
@@ -3693,7 +3772,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReadingState"];
+                    "application/json": components["schemas"]["ReadingRestriction"];
                 };
             };
             /** @description Authentication required */
@@ -3999,6 +4078,249 @@ export interface operations {
                 };
             };
             /** @description Conflict: state, revision or idempotency key */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listCourseTeacherNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherNotes"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 普通授权拒绝、自动化请求拒绝或账号禁读。 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] | components["schemas"]["AutomationRequestRejected"] | components["schemas"]["ReadingSuspended"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 账号读额度用尽。 */
+            429: {
+                headers: {
+                    /** @description 当前固定窗口的剩余秒数，向上取整。 */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "rate_limited";
+                    };
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    saveOwnCourseTeacherNote: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherNoteInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherNote"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 修订号或幂等键发生冲突。 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteOwnCourseTeacherNote: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherNoteRemoval"];
+            };
+        };
+        responses: {
+            /** @description 已移除本人说明。 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description 修订号或幂等键发生冲突。 */
             409: {
                 headers: {
                     [name: string]: unknown;

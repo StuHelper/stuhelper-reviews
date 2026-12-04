@@ -52,6 +52,14 @@ BEGIN
 END $$;
 CREATE OR REPLACE TRIGGER sync_entry_upvotes AFTER INSERT OR UPDATE OR DELETE ON reviews.votes FOR EACH ROW EXECUTE FUNCTION reviews.sync_entry_upvotes();
 CREATE TABLE IF NOT EXISTS reviews.drafts(id text PRIMARY KEY, owner text NOT NULL, data jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS reviews.teacher_notes (
+ school_id text NOT NULL, course_id text NOT NULL, owner text NOT NULL, teacher_id text NOT NULL,
+ revision bigint NOT NULL CHECK(revision>0), assessment text NOT NULL, references_text text NOT NULL,
+ office_hours text NOT NULL, updated_at timestamptz NOT NULL, deleted boolean NOT NULL,
+ PRIMARY KEY(school_id,course_id,owner),
+ CHECK(deleted=(assessment='' AND references_text='' AND office_hours=''))
+);
+CREATE INDEX IF NOT EXISTS teacher_notes_by_owner ON reviews.teacher_notes(owner);
 CREATE INDEX IF NOT EXISTS reviews_drafts_owner ON reviews.drafts(owner,id);
 CREATE TABLE IF NOT EXISTS reviews.replays(key text PRIMARY KEY, object_id text NOT NULL, owner text NOT NULL DEFAULT '', expires_at timestamptz, data jsonb NOT NULL);
 ALTER TABLE reviews.replays ADD COLUMN IF NOT EXISTS owner text NOT NULL DEFAULT '';
@@ -191,7 +199,7 @@ CREATE OR REPLACE TRIGGER guard_activity_calendar AFTER INSERT ON reviews.outbox
 WHEN ((NEW.data->>'type') IN ('discovery.activity.v1','discovery.activity.v2'))
 EXECUTE FUNCTION reviews.guard_activity_calendar();
 
-CREATE OR REPLACE FUNCTION reviews.set_activity_timezone(target_zone text)
+CREATE OR REPLACE FUNCTION reviews.rebuild_activity(target_zone text, force_rebuild boolean)
 RETURNS void LANGUAGE plpgsql SET search_path=pg_catalog AS $$
 DECLARE
  migration_time timestamptz := transaction_timestamp();
@@ -201,7 +209,7 @@ BEGIN
   RAISE EXCEPTION 'unsupported reviews activity calendar';
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('reviews:activity-calendar',0));
- IF EXISTS (SELECT 1 FROM reviews.activity_retention WHERE singleton AND time_zone=target_zone) THEN
+ IF NOT force_rebuild AND EXISTS (SELECT 1 FROM reviews.activity_retention WHERE singleton AND time_zone=target_zone) THEN
   RETURN;
  END IF;
 
@@ -288,7 +296,31 @@ BEGIN
  PERFORM pg_notify('reviews_outbox','');
 END
 $$;
-REVOKE ALL ON FUNCTION reviews.set_activity_timezone(text) FROM PUBLIC;
+CREATE OR REPLACE FUNCTION reviews.set_activity_timezone(target_zone text)
+RETURNS void LANGUAGE sql AS $$
+ SELECT reviews.rebuild_activity(target_zone,false)
+$$;
+REVOKE ALL ON FUNCTION reviews.rebuild_activity(text,boolean), reviews.set_activity_timezone(text) FROM PUBLIC;
+
+-- Closed accounts previously lost their disclosures while retaining public
+-- reply state. Missing mandatory selections also identify pruned closures.
+DO $$
+DECLARE hidden_count bigint;
+BEGIN
+ WITH hidden AS (
+  UPDATE reviews.entries
+  SET state='hidden',data=data || jsonb_build_object('state','hidden','updated_at',statement_timestamp(),
+   'change_origin','closure','change_reason','','review_requested',false,'revision',(data->>'revision')::bigint+1)
+  WHERE kind='reply' AND state IN ('pending','published') AND data->>'teacher_reply'='true'
+    AND NOT COALESCE((data->'input'->'disclosures') ?& ARRAY['real_name','teacher'],false)
+  RETURNING id,data
+ )
+ INSERT INTO reviews.history(id,revision,data) SELECT id,(data->>'revision')::bigint,data FROM hidden;
+ GET DIAGNOSTICS hidden_count=ROW_COUNT;
+ IF hidden_count>0 THEN
+  PERFORM reviews.rebuild_activity('Asia/Shanghai',true);
+ END IF;
+END $$;
 
 SELECT reviews.set_activity_timezone('Asia/Shanghai');
 
@@ -549,6 +581,7 @@ CREATE TABLE IF NOT EXISTS reviews.reading_cases (
  CHECK((state='temporary')=(until_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS reading_cases_by_owner ON reviews.reading_cases(owner,created_at DESC,id DESC) WHERE state<>'clear';
+CREATE INDEX IF NOT EXISTS reading_cases_recent_by_owner ON reviews.reading_cases(owner,created_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS reading_cases_pending ON reviews.reading_cases(id COLLATE "C") WHERE resolved_at IS NULL;
 CREATE INDEX IF NOT EXISTS reading_cases_retention ON reviews.reading_cases(resolved_at,id) WHERE resolved_at IS NOT NULL;
 
@@ -568,11 +601,11 @@ CREATE TABLE IF NOT EXISTS reviews.reading_evidence (
  coverage integer NOT NULL CHECK(coverage BETWEEN 60 AND 2400),
  key_version text NOT NULL,
  rule_version text NOT NULL DEFAULT 'reading-access-v1',
- network_digest text NOT NULL,
  case_id text REFERENCES reviews.reading_cases(id) ON DELETE CASCADE,
  retired boolean NOT NULL DEFAULT false,
  PRIMARY KEY(owner,window_start)
 );
+ALTER TABLE reviews.reading_evidence DROP COLUMN IF EXISTS network_digest;
 CREATE INDEX IF NOT EXISTS reading_evidence_case ON reviews.reading_evidence(case_id);
 CREATE INDEX IF NOT EXISTS reading_evidence_retention ON reviews.reading_evidence(recorded_at);
 
