@@ -16,10 +16,11 @@ type Config struct {
 	EditWindow, DraftLifetime, AppendCooldown, ExternalTimeout time.Duration
 	MinSamples, MaxAppends, MaxDrafts                          int
 	Recommendations                                            RecommendationPolicy
+	HeatWeights                                                HeatWeights
 }
 
 func DefaultConfig() Config {
-	return Config{EditWindow: 5 * time.Minute, DraftLifetime: 24 * time.Hour, ExternalTimeout: defaultExternalTimeout, MaxAppends: 10, MaxDrafts: DefaultMaxDrafts, MinSamples: 1, Recommendations: DefaultRecommendationPolicy()}
+	return Config{EditWindow: 5 * time.Minute, DraftLifetime: 24 * time.Hour, ExternalTimeout: defaultExternalTimeout, MaxAppends: 10, MaxDrafts: DefaultMaxDrafts, MinSamples: 1, Recommendations: DefaultRecommendationPolicy(), HeatWeights: DefaultHeatWeights()}
 }
 
 type Service struct {
@@ -40,7 +41,10 @@ func New(repo Repository, catalog Catalog, access Access, moderation Moderation,
 	if c.Recommendations == (RecommendationPolicy{}) {
 		c.Recommendations = DefaultRecommendationPolicy()
 	}
-	if !c.Recommendations.valid() {
+	if c.HeatWeights == (HeatWeights{}) {
+		c.HeatWeights = DefaultHeatWeights()
+	}
+	if !c.Recommendations.valid() || !c.HeatWeights.valid() {
 		return nil, ErrInput
 	}
 	if repo == nil || catalog == nil || access == nil || moderation == nil || c.EditWindow <= 0 || c.DraftLifetime <= 0 || c.MinSamples < 1 || c.AppendCooldown < 0 || c.MaxAppends > 10 {

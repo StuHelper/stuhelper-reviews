@@ -10,6 +10,7 @@ import (
 type Presentation struct {
 	// RecommendationThresholds is stored only on the global presentation record.
 	RecommendationThresholds *RecommendationPolicy `json:"-"`
+	HeatWeights              *HeatWeights          `json:"-"`
 	SchoolID                 string                `json:"school_id"`
 	Revision                 int64                 `json:"revision"`
 	RatingTexts              map[string][][]string `json:"rating_texts"`
@@ -152,6 +153,7 @@ func (s *Service) SavePresentation(ctx context.Context, p Principal, key string,
 			return revisionConflictErr(old.Revision)
 		}
 		saved.RecommendationThresholds = old.RecommendationThresholds
+		saved.HeatWeights = old.HeatWeights
 		if e = t.SavePresentation(saved); e != nil {
 			return e
 		}

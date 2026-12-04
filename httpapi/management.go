@@ -8,6 +8,7 @@ import (
 )
 
 func (h Handler) managementRoutes(m *http.ServeMux) {
+	h.heatWeightRoutes(m)
 	m.HandleFunc("GET /api/v1/reviews/admin/recommendation-policy", func(w http.ResponseWriter, req *http.Request) {
 		p, ok := h.principal(w, req, true)
 		if !ok {

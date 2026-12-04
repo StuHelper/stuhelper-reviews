@@ -1470,6 +1470,30 @@ type GradeWithdrawn struct {
 // GradeWithdrawnScale defines model for GradeWithdrawn.Scale.
 type GradeWithdrawnScale string
 
+// HeatWeightSettings defines model for HeatWeightSettings.
+type HeatWeightSettings struct {
+	// Revision Current or expected global presentation revision; 0 before the first save.
+	Revision int64 `json:"revision"`
+
+	// Weights At least one of the view, favorite and review weights must be greater than zero.
+	Weights HeatWeights `json:"weights"`
+}
+
+// HeatWeights At least one of the view, favorite and review weights must be greater than zero.
+type HeatWeights struct {
+	// FavoriteWeight Weight of favorites.
+	FavoriteWeight float32 `json:"favorite_weight"`
+
+	// InteractionWeight Weight of interactions in the popularity lists.
+	InteractionWeight float32 `json:"interaction_weight"`
+
+	// ReviewWeight Weight of visible reviews.
+	ReviewWeight float32 `json:"review_weight"`
+
+	// ViewWeight Weight of recorded views.
+	ViewWeight float32 `json:"view_weight"`
+}
+
 // Input defines model for Input.
 type Input struct {
 	// AssessmentMethod 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
@@ -2030,6 +2054,11 @@ type EntryHistoryParams struct {
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
 }
 
+// SaveHeatWeightsParams defines parameters for SaveHeatWeights.
+type SaveHeatWeightsParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // AdminPresentationParams defines parameters for AdminPresentation.
 type AdminPresentationParams struct {
 	SchoolId string `form:"school_id" json:"school_id"`
@@ -2317,6 +2346,9 @@ type BatchApproveAdminEntriesJSONRequestBody = AdminBatchApproveRequest
 
 // PreviewAttributionJSONRequestBody defines body for PreviewAttribution for application/json ContentType.
 type PreviewAttributionJSONRequestBody = AttributionInput
+
+// SaveHeatWeightsJSONRequestBody defines body for SaveHeatWeights for application/json ContentType.
+type SaveHeatWeightsJSONRequestBody = HeatWeightSettings
 
 // SavePresentationJSONRequestBody defines body for SavePresentation for application/json ContentType.
 type SavePresentationJSONRequestBody = Presentation
@@ -2646,6 +2678,23 @@ type ClientInterface interface {
 	// EntryHistory performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
 	EntryHistory(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AdminHeatWeights performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+	//
+	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
+	AdminHeatWeights(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveHeatWeightsWithBody performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveHeatWeights performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	SaveHeatWeights(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AdminPresentation performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 	AdminPresentation(ctx context.Context, params *AdminPresentationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2974,6 +3023,53 @@ func (c *Client) PreviewAttribution(ctx context.Context, id PublicEntryID, param
 // EntryHistory performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
 func (c *Client) EntryHistory(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEntryHistoryRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AdminHeatWeights performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+//
+// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
+func (c *Client) AdminHeatWeights(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminHeatWeightsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveHeatWeightsWithBody performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+// with any type of body and a specified content type.
+//
+// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+func (c *Client) SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveHeatWeightsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveHeatWeights performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+func (c *Client) SaveHeatWeights(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveHeatWeightsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4492,6 +4588,86 @@ func NewEntryHistoryRequest(server string, id PublicEntryID, params *EntryHistor
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAdminHeatWeightsRequest constructs an http.Request for the AdminHeatWeights method
+func NewAdminHeatWeightsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/heat-weights")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSaveHeatWeightsRequest calls the generic SaveHeatWeights builder with application/json body
+func NewSaveHeatWeightsRequest(server string, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSaveHeatWeightsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSaveHeatWeightsRequestWithBody constructs an http.Request for the SaveHeatWeights method, with any body, and a specified content type
+func NewSaveHeatWeightsRequestWithBody(server string, params *SaveHeatWeightsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/heat-weights")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
 	}
 
 	return req, nil
@@ -6620,6 +6796,27 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	EntryHistoryWithResponse(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*EntryHistoryResponse, error)
 
+	// AdminHeatWeightsWithResponse performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+	//
+	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	AdminHeatWeightsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error)
+
+	// SaveHeatWeightsWithBodyWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SaveHeatWeightsWithBodyWithResponse(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error)
+
+	// SaveHeatWeightsWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	SaveHeatWeightsWithResponse(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error)
+
 	// AdminPresentationWithResponse performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7492,6 +7689,151 @@ func (r EntryHistoryResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EntryHistoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AdminHeatWeightsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *HeatWeightSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON200() *HeatWeightSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r AdminHeatWeightsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AdminHeatWeightsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AdminHeatWeightsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AdminHeatWeightsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SaveHeatWeightsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *HeatWeightSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON200() *HeatWeightSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SaveHeatWeightsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SaveHeatWeightsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SaveHeatWeightsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SaveHeatWeightsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -9825,6 +10167,45 @@ func (c *ClientWithResponses) EntryHistoryWithResponse(ctx context.Context, id P
 	return ParseEntryHistoryResponse(rsp)
 }
 
+// AdminHeatWeightsWithResponse performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+//
+// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) AdminHeatWeightsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error) {
+	rsp, err := c.AdminHeatWeights(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminHeatWeightsResponse(rsp)
+}
+
+// SaveHeatWeightsWithBodyWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+// with any type of body and a specified content type.
+//
+// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SaveHeatWeightsWithBodyWithResponse(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error) {
+	rsp, err := c.SaveHeatWeightsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveHeatWeightsResponse(rsp)
+}
+
+// SaveHeatWeightsWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+func (c *ClientWithResponses) SaveHeatWeightsWithResponse(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error) {
+	rsp, err := c.SaveHeatWeights(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveHeatWeightsResponse(rsp)
+}
+
 // AdminPresentationWithResponse performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -10788,6 +11169,121 @@ func ParseEntryHistoryResponse(rsp *http.Response) (*EntryHistoryResponse, error
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAdminHeatWeightsResponse parses an HTTP response from a AdminHeatWeightsWithResponse call
+func ParseAdminHeatWeightsResponse(rsp *http.Response) (*AdminHeatWeightsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AdminHeatWeightsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest HeatWeightSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSaveHeatWeightsResponse parses an HTTP response from a SaveHeatWeightsWithResponse call
+func ParseSaveHeatWeightsResponse(rsp *http.Response) (*SaveHeatWeightsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SaveHeatWeightsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest HeatWeightSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Error

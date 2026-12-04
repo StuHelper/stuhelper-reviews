@@ -5,19 +5,21 @@ import r "github.com/StuHelper/stuhelper-reviews"
 type persistedPresentation struct {
 	r.Presentation
 	RecommendationThresholds *r.RecommendationPolicy `json:"recommendation_policy,omitempty"`
+	HeatWeights              *r.HeatWeights          `json:"heat_weights,omitempty"`
 }
 
 func (t *transaction) Presentation(school string) (r.Presentation, error) {
-	row, err := read[persistedPresentation](t, `SELECT data FROM reviews.presentations WHERE school_id=$1`, school)
+	row, err := read[persistedPresentation](t, `SELECT data || jsonb_build_object('heat_weights',heat_weights) FROM reviews.presentations WHERE school_id=$1`, school)
 	row.Presentation.RecommendationThresholds = row.RecommendationThresholds
+	row.Presentation.HeatWeights = row.HeatWeights
 	return row.Presentation, err
 }
 func (t *transaction) SavePresentation(v r.Presentation) error {
-	row := persistedPresentation{Presentation: v, RecommendationThresholds: v.RecommendationThresholds}
-	if err := t.save(`INSERT INTO reviews.presentation_history(school_id,revision,data) VALUES($1,$2,$3)`, row, v.SchoolID, v.Revision); err != nil {
+	row := persistedPresentation{Presentation: v, RecommendationThresholds: v.RecommendationThresholds, HeatWeights: v.HeatWeights}
+	if err := t.save(`INSERT INTO reviews.presentation_history(school_id,revision,data,heat_weights) VALUES($1,$2,$3::jsonb-'heat_weights',$3::jsonb->'heat_weights')`, row, v.SchoolID, v.Revision); err != nil {
 		return err
 	}
-	return t.save(`INSERT INTO reviews.presentations(school_id,data) VALUES($1,$2) ON CONFLICT(school_id) DO UPDATE SET data=excluded.data`, row, v.SchoolID)
+	return t.save(`INSERT INTO reviews.presentations(school_id,data,heat_weights) VALUES($1,$2::jsonb-'heat_weights',$2::jsonb->'heat_weights') ON CONFLICT(school_id) DO UPDATE SET data=excluded.data,heat_weights=excluded.heat_weights`, row, v.SchoolID)
 }
 
 func (t *transaction) History(id string, before int64, limit int) ([]r.Entry, error) {

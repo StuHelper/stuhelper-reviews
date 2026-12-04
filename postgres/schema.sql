@@ -81,6 +81,8 @@ REVOKE ALL ON ALL TABLES IN SCHEMA reviews FROM PUBLIC;
 
 CREATE TABLE IF NOT EXISTS reviews.presentations(school_id text PRIMARY KEY,data jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS reviews.presentation_history(school_id text NOT NULL,revision bigint NOT NULL,data jsonb NOT NULL,PRIMARY KEY(school_id,revision));
+ALTER TABLE reviews.presentations ADD COLUMN IF NOT EXISTS heat_weights jsonb CHECK (school_id='*' OR heat_weights IS NULL);
+ALTER TABLE reviews.presentation_history ADD COLUMN IF NOT EXISTS heat_weights jsonb CHECK (school_id='*' OR heat_weights IS NULL);
 REVOKE ALL ON TABLE reviews.presentations,reviews.presentation_history FROM PUBLIC;
 
 

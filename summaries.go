@@ -203,6 +203,15 @@ func (s *Service) CheckDirectoryAccess(ctx context.Context, p Principal, school 
 // authorized school in one query, bounded at 100000 course/target groups. This
 // supports sorting an entire catalog without an N+1 read for each visible row.
 func (s *Service) DirectoryMetrics(ctx context.Context, p Principal, kind, school string) ([]ReviewSummary, error) {
+	return s.directoryMetrics(ctx, p, kind, school, nil)
+}
+
+// DirectoryMetricsWithPolicy keeps the summaries on the directory page's ranking revision.
+func (s *Service) DirectoryMetricsWithPolicy(ctx context.Context, p Principal, kind, school string, policy RecommendationPolicy) ([]ReviewSummary, error) {
+	return s.directoryMetrics(ctx, p, kind, school, &policy)
+}
+
+func (s *Service) directoryMetrics(ctx context.Context, p Principal, kind, school string, fixed *RecommendationPolicy) ([]ReviewSummary, error) {
 	if !validSummaryKind(kind) {
 		return nil, ErrInput
 	}
@@ -210,11 +219,17 @@ func (s *Service) DirectoryMetrics(ctx context.Context, p Principal, kind, schoo
 	if err != nil {
 		return nil, err
 	}
-	policy, _, err := s.CurrentRecommendationPolicy(ctx)
-	if err != nil {
-		return nil, err
+	if fixed == nil {
+		policy, _, err := s.CurrentRecommendationPolicy(ctx)
+		if err != nil {
+			return nil, err
+		}
+		fixed = &policy
 	}
-	return s.summaryMetrics(ctx, kind, scope, nil, false, policy)
+	if !fixed.valid() {
+		return nil, ErrUnavailable
+	}
+	return s.summaryMetrics(ctx, kind, scope, nil, false, *fixed)
 }
 
 func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targets []string, charts bool, policy RecommendationPolicy) ([]ReviewSummary, error) {
