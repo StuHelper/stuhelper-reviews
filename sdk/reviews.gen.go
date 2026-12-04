@@ -119,21 +119,6 @@ func (e AssessmentMethod) Valid() bool {
 	}
 }
 
-// Defines values for AutomationRequestRejectedCode.
-const (
-	AutomationRequestRejectedCodeAutomationRequestRejected AutomationRequestRejectedCode = "automation_request_rejected"
-)
-
-// Valid indicates whether the value is a known member of the AutomationRequestRejectedCode enum.
-func (e AutomationRequestRejectedCode) Valid() bool {
-	switch e {
-	case AutomationRequestRejectedCodeAutomationRequestRejected:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ComposerIdentity.
 const (
 	Anonymous ComposerIdentity = "anonymous"
@@ -503,240 +488,6 @@ func (e PendingCoursesState) Valid() bool {
 	}
 }
 
-// Defines values for ReadingCaseAllowedActions.
-const (
-	ReadingCaseAllowedActionsLift      ReadingCaseAllowedActions = "lift"
-	ReadingCaseAllowedActionsPermanent ReadingCaseAllowedActions = "permanent"
-	ReadingCaseAllowedActionsUphold    ReadingCaseAllowedActions = "uphold"
-)
-
-// Valid indicates whether the value is a known member of the ReadingCaseAllowedActions enum.
-func (e ReadingCaseAllowedActions) Valid() bool {
-	switch e {
-	case ReadingCaseAllowedActionsLift:
-		return true
-	case ReadingCaseAllowedActionsPermanent:
-		return true
-	case ReadingCaseAllowedActionsUphold:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingCaseStage.
-const (
-	ReadingCaseStageAppealed       ReadingCaseStage = "appealed"
-	ReadingCaseStageAwaitingReview ReadingCaseStage = "awaiting_review"
-	ReadingCaseStageResolved       ReadingCaseStage = "resolved"
-)
-
-// Valid indicates whether the value is a known member of the ReadingCaseStage enum.
-func (e ReadingCaseStage) Valid() bool {
-	switch e {
-	case ReadingCaseStageAppealed:
-		return true
-	case ReadingCaseStageAwaitingReview:
-		return true
-	case ReadingCaseStageResolved:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingCaseAuditAction.
-const (
-	ReadingCaseAuditActionAppeal    ReadingCaseAuditAction = "appeal"
-	ReadingCaseAuditActionAutomatic ReadingCaseAuditAction = "automatic"
-	ReadingCaseAuditActionInspect   ReadingCaseAuditAction = "inspect"
-	ReadingCaseAuditActionLift      ReadingCaseAuditAction = "lift"
-	ReadingCaseAuditActionList      ReadingCaseAuditAction = "list"
-	ReadingCaseAuditActionPermanent ReadingCaseAuditAction = "permanent"
-	ReadingCaseAuditActionUphold    ReadingCaseAuditAction = "uphold"
-)
-
-// Valid indicates whether the value is a known member of the ReadingCaseAuditAction enum.
-func (e ReadingCaseAuditAction) Valid() bool {
-	switch e {
-	case ReadingCaseAuditActionAppeal:
-		return true
-	case ReadingCaseAuditActionAutomatic:
-		return true
-	case ReadingCaseAuditActionInspect:
-		return true
-	case ReadingCaseAuditActionLift:
-		return true
-	case ReadingCaseAuditActionList:
-		return true
-	case ReadingCaseAuditActionPermanent:
-		return true
-	case ReadingCaseAuditActionUphold:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingDecisionRequestAction.
-const (
-	ReadingDecisionRequestActionLift      ReadingDecisionRequestAction = "lift"
-	ReadingDecisionRequestActionPermanent ReadingDecisionRequestAction = "permanent"
-	ReadingDecisionRequestActionUphold    ReadingDecisionRequestAction = "uphold"
-)
-
-// Valid indicates whether the value is a known member of the ReadingDecisionRequestAction enum.
-func (e ReadingDecisionRequestAction) Valid() bool {
-	switch e {
-	case ReadingDecisionRequestActionLift:
-		return true
-	case ReadingDecisionRequestActionPermanent:
-		return true
-	case ReadingDecisionRequestActionUphold:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingEvidenceSummarySignal.
-const (
-	UnusualDetailCoverage ReadingEvidenceSummarySignal = "unusual_detail_coverage"
-)
-
-// Valid indicates whether the value is a known member of the ReadingEvidenceSummarySignal enum.
-func (e ReadingEvidenceSummarySignal) Valid() bool {
-	switch e {
-	case UnusualDetailCoverage:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingRestrictionCaseStage.
-const (
-	ReadingRestrictionCaseStageAppealed       ReadingRestrictionCaseStage = "appealed"
-	ReadingRestrictionCaseStageAwaitingReview ReadingRestrictionCaseStage = "awaiting_review"
-	ReadingRestrictionCaseStageResolved       ReadingRestrictionCaseStage = "resolved"
-)
-
-// Valid indicates whether the value is a known member of the ReadingRestrictionCaseStage enum.
-func (e ReadingRestrictionCaseStage) Valid() bool {
-	switch e {
-	case ReadingRestrictionCaseStageAppealed:
-		return true
-	case ReadingRestrictionCaseStageAwaitingReview:
-		return true
-	case ReadingRestrictionCaseStageResolved:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingRestrictionState.
-const (
-	ReadingRestrictionStateClear     ReadingRestrictionState = "clear"
-	ReadingRestrictionStatePermanent ReadingRestrictionState = "permanent"
-	ReadingRestrictionStateTemporary ReadingRestrictionState = "temporary"
-)
-
-// Valid indicates whether the value is a known member of the ReadingRestrictionState enum.
-func (e ReadingRestrictionState) Valid() bool {
-	switch e {
-	case ReadingRestrictionStateClear:
-		return true
-	case ReadingRestrictionStatePermanent:
-		return true
-	case ReadingRestrictionStateTemporary:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingStateState.
-const (
-	ReadingStateStateClear     ReadingStateState = "clear"
-	ReadingStateStatePermanent ReadingStateState = "permanent"
-	ReadingStateStateTemporary ReadingStateState = "temporary"
-)
-
-// Valid indicates whether the value is a known member of the ReadingStateState enum.
-func (e ReadingStateState) Valid() bool {
-	switch e {
-	case ReadingStateStateClear:
-		return true
-	case ReadingStateStatePermanent:
-		return true
-	case ReadingStateStateTemporary:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingSuspended0Code.
-const (
-	ReadingSuspended0CodeReadingSuspended ReadingSuspended0Code = "reading_suspended"
-)
-
-// Valid indicates whether the value is a known member of the ReadingSuspended0Code enum.
-func (e ReadingSuspended0Code) Valid() bool {
-	switch e {
-	case ReadingSuspended0CodeReadingSuspended:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingSuspended0State.
-const (
-	ReadingSuspended0StateTemporary ReadingSuspended0State = "temporary"
-)
-
-// Valid indicates whether the value is a known member of the ReadingSuspended0State enum.
-func (e ReadingSuspended0State) Valid() bool {
-	switch e {
-	case ReadingSuspended0StateTemporary:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingSuspended1Code.
-const (
-	ReadingSuspended1CodeReadingSuspended ReadingSuspended1Code = "reading_suspended"
-)
-
-// Valid indicates whether the value is a known member of the ReadingSuspended1Code enum.
-func (e ReadingSuspended1Code) Valid() bool {
-	switch e {
-	case ReadingSuspended1CodeReadingSuspended:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReadingSuspended1State.
-const (
-	ReadingSuspended1StatePermanent ReadingSuspended1State = "permanent"
-)
-
-// Valid indicates whether the value is a known member of the ReadingSuspended1State enum.
-func (e ReadingSuspended1State) Valid() bool {
-	switch e {
-	case ReadingSuspended1StatePermanent:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for Recommendation.
 const (
 	RecommendationAverage             Recommendation = "average"
@@ -1019,24 +770,6 @@ func (e ListAdminEntriesParamsSort) Valid() bool {
 	case ListAdminEntriesParamsSortNewest:
 		return true
 	case ListAdminEntriesParamsSortOldest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ListReadingCasesParamsStage.
-const (
-	ListReadingCasesParamsStageOpen     ListReadingCasesParamsStage = "open"
-	ListReadingCasesParamsStageResolved ListReadingCasesParamsStage = "resolved"
-)
-
-// Valid indicates whether the value is a known member of the ListReadingCasesParamsStage enum.
-func (e ListReadingCasesParamsStage) Valid() bool {
-	switch e {
-	case ListReadingCasesParamsStageOpen:
-		return true
-	case ListReadingCasesParamsStageResolved:
 		return true
 	default:
 		return false
@@ -1371,14 +1104,6 @@ type Author struct {
 	Handle      string              `json:"handle"`
 	Profile     *Profile            `json:"profile,omitempty"`
 }
-
-// AutomationRequestRejected defines model for AutomationRequestRejected.
-type AutomationRequestRejected struct {
-	Code AutomationRequestRejectedCode `json:"code"`
-}
-
-// AutomationRequestRejectedCode defines model for AutomationRequestRejected.Code.
-type AutomationRequestRejectedCode string
 
 // Band defines model for Band.
 type Band struct {
@@ -1887,165 +1612,6 @@ type RatingDistribution struct {
 // RatingTexts 按八种支持语言（zh-CN、en-US、ja-JP、ko-KR、fr-FR、es-ES、ru-RU、ar-EG，其中 ar-EG 为 RTL 文案）组织的五维评分提示文案字典。rating_texts[locale][dim][score] 中 dim 固定为 0=推荐度、1=内容质量、2=课程难度、3=工作量、4=考核给分；score 固定为 0=暂无足够数据/未选择，1..5=第一级至第五级展示与无障碍 aria-valuetext 文案（难度与工作量使用程度描述而非质量好坏）。
 type RatingTexts map[string][][]string
 
-// ReadingAppeal defines model for ReadingAppeal.
-type ReadingAppeal struct {
-	Id      string `json:"id"`
-	Message string `json:"message"`
-
-	// SubmittedAt 服务端收录此申诉的时间，使用 RFC 3339 UTC 格式。
-	SubmittedAt time.Time `json:"submitted_at"`
-}
-
-// ReadingAppealReceipt defines model for ReadingAppealReceipt.
-type ReadingAppealReceipt struct {
-	AppealId string `json:"appeal_id"`
-
-	// SubmittedAt 服务端首次收录此申诉的时间，使用 RFC 3339 UTC 格式。幂等重试返回原时间。
-	SubmittedAt time.Time `json:"submitted_at"`
-}
-
-// ReadingAppealRequest defines model for ReadingAppealRequest.
-type ReadingAppealRequest struct {
-	Message string `json:"message"`
-}
-
-// ReadingCase defines model for ReadingCase.
-type ReadingCase struct {
-	AllowedActions []ReadingCaseAllowedActions `json:"allowed_actions"`
-	Appeal         *ReadingAppeal              `json:"appeal,omitempty"`
-	Audit          *[]ReadingCaseAudit         `json:"audit,omitempty"`
-
-	// CreatedAt 服务端建立此复核案件的时间，使用 RFC 3339 UTC 格式。
-	CreatedAt   time.Time                 `json:"created_at"`
-	Evidence    *[]ReadingEvidenceSummary `json:"evidence,omitempty"`
-	Id          string                    `json:"id"`
-	Restriction ReadingState              `json:"restriction"`
-	Revision    int                       `json:"revision"`
-	Stage       ReadingCaseStage          `json:"stage"`
-
-	// UpdatedAt 此案件最近一次状态或修订变更的时间，使用 RFC 3339 UTC 格式。
-	UpdatedAt time.Time `json:"updated_at"`
-}
-
-// ReadingCaseAllowedActions defines model for ReadingCase.AllowedActions.
-type ReadingCaseAllowedActions string
-
-// ReadingCaseStage defines model for ReadingCase.Stage.
-type ReadingCaseStage string
-
-// ReadingCaseAudit defines model for ReadingCaseAudit.
-type ReadingCaseAudit struct {
-	Action ReadingCaseAuditAction `json:"action"`
-	Actor  *string                `json:"actor,omitempty"`
-
-	// At 服务端记录此审计操作的时间，使用 RFC 3339 UTC 格式。
-	At     time.Time `json:"at"`
-	Reason *string   `json:"reason,omitempty"`
-}
-
-// ReadingCaseAuditAction defines model for ReadingCaseAudit.Action.
-type ReadingCaseAuditAction string
-
-// ReadingCasePage defines model for ReadingCasePage.
-type ReadingCasePage struct {
-	Items      []ReadingCase `json:"items"`
-	NextCursor *string       `json:"next_cursor,omitempty"`
-}
-
-// ReadingDecisionRequest defines model for ReadingDecisionRequest.
-type ReadingDecisionRequest struct {
-	Action           ReadingDecisionRequestAction `json:"action"`
-	ExpectedRevision int                          `json:"expected_revision"`
-	Reason           string                       `json:"reason"`
-}
-
-// ReadingDecisionRequestAction defines model for ReadingDecisionRequest.Action.
-type ReadingDecisionRequestAction string
-
-// ReadingEvidenceSummary defines model for ReadingEvidenceSummary.
-type ReadingEvidenceSummary struct {
-	Coverage int                          `json:"coverage"`
-	Signal   ReadingEvidenceSummarySignal `json:"signal"`
-
-	// Window 此强命中所属五分钟窗口的起始时间，使用 RFC 3339 UTC 格式。
-	Window time.Time `json:"window"`
-}
-
-// ReadingEvidenceSummarySignal defines model for ReadingEvidenceSummary.Signal.
-type ReadingEvidenceSummarySignal string
-
-// ReadingRestriction 本人最新处置摘要。优先显示当前有效处置，否则显示最近案件。申诉可提交时提供 appeal_path。
-type ReadingRestriction struct {
-	Appeal *ReadingAppealReceipt `json:"appeal,omitempty"`
-
-	// AppealPath 允许提交本人案件申诉时提供的同源 API 路径。
-	AppealPath *string                      `json:"appeal_path,omitempty"`
-	CaseId     *string                      `json:"case_id,omitempty"`
-	CaseStage  *ReadingRestrictionCaseStage `json:"case_stage,omitempty"`
-	State      ReadingRestrictionState      `json:"state"`
-
-	// Until 临时禁读的 UTC 结束时间。其他状态省略此字段。
-	Until *time.Time `json:"until,omitempty"`
-}
-
-// ReadingRestrictionCaseStage defines model for ReadingRestriction.CaseStage.
-type ReadingRestrictionCaseStage string
-
-// ReadingRestrictionState defines model for ReadingRestriction.State.
-type ReadingRestrictionState string
-
-// ReadingState defines model for ReadingState.
-type ReadingState struct {
-	// AppealPath 同源申诉 API 路径。已到期且仍可申诉的最近临时处置可在 clear 状态下返回此字段及 case_id。
-	AppealPath *string           `json:"appeal_path,omitempty"`
-	CaseId     *string           `json:"case_id,omitempty"`
-	State      ReadingStateState `json:"state"`
-
-	// Until 临时禁读的 UTC 结束时间。其他状态省略此字段。
-	Until *time.Time `json:"until,omitempty"`
-}
-
-// ReadingStateState defines model for ReadingState.State.
-type ReadingStateState string
-
-// ReadingSuspended defines model for ReadingSuspended.
-type ReadingSuspended struct {
-	union json.RawMessage
-}
-
-// ReadingSuspended0 defines model for ReadingSuspended.0.
-type ReadingSuspended0 struct {
-	// AppealPath 同源本人案件申诉 API 路径。临时处置到期后仍可用。
-	AppealPath string                 `json:"appeal_path"`
-	CaseId     string                 `json:"case_id"`
-	Code       ReadingSuspended0Code  `json:"code"`
-	State      ReadingSuspended0State `json:"state"`
-
-	// Until 临时禁读必有的 UTC 结束时间。永久禁读省略此字段。
-	Until time.Time `json:"until"`
-}
-
-// ReadingSuspended0Code defines model for ReadingSuspended.0.Code.
-type ReadingSuspended0Code string
-
-// ReadingSuspended0State defines model for ReadingSuspended.0.State.
-type ReadingSuspended0State string
-
-// ReadingSuspended1 defines model for ReadingSuspended.1.
-type ReadingSuspended1 struct {
-	// AppealPath 同源本人案件申诉 API 路径。临时处置到期后仍可用。
-	AppealPath string                 `json:"appeal_path"`
-	CaseId     string                 `json:"case_id"`
-	Code       ReadingSuspended1Code  `json:"code"`
-	State      ReadingSuspended1State `json:"state"`
-}
-
-// ReadingSuspended1Code defines model for ReadingSuspended.1.Code.
-type ReadingSuspended1Code string
-
-// ReadingSuspended1State defines model for ReadingSuspended.1.State.
-type ReadingSuspended1State string
-
 // Recommendation Accepted: four bands from the mean recommendation dimension. Fewer than the configured minimum samples is unrated. No exact mean is exposed.
 type Recommendation string
 
@@ -2173,6 +1739,9 @@ type TeacherNoteRemoval struct {
 type TeacherNotes struct {
 	CanEdit bool          `json:"can_edit"`
 	Items   []TeacherNote `json:"items"`
+
+	// Next 下一页游标。记录耗尽或达到 100 页时为空，读取权限在每页复核。
+	Next string `json:"next"`
 }
 
 // TeacherSelection 明确选择的公开任课教师 ID。空数组表示不指定教师，归属到该课程所选学期的全部公开任课教师。
@@ -2289,7 +1858,7 @@ type ListReviewsParams struct {
 	TermId   *string        `form:"term_id,omitempty" json:"term_id,omitempty"`
 	RootId   *PublicEntryID `form:"root_id,omitempty" json:"root_id,omitempty"`
 
-	// After Continuation token returned in next by the preceding page.
+	// After 沿用上一页 next。游标绑定当前账号和列表条件，最多翻 100 页。
 	After *string `form:"after,omitempty" json:"after,omitempty"`
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -2338,11 +1907,6 @@ type ListReviewsParamsRatingGroup string
 // ListReviewsParamsXReviewTextEncoding defines parameters for ListReviews.
 type ListReviewsParamsXReviewTextEncoding string
 
-// ListReviews403JSONResponseBody defines parameters for ListReviews.
-type ListReviews403JSONResponseBody struct {
-	union json.RawMessage
-}
-
 // ListReviews429JSONResponseBodyCode defines parameters for ListReviews.
 type ListReviews429JSONResponseBodyCode string
 
@@ -2353,7 +1917,7 @@ type HeadListReviewsParams struct {
 	TermId   *string        `form:"term_id,omitempty" json:"term_id,omitempty"`
 	RootId   *PublicEntryID `form:"root_id,omitempty" json:"root_id,omitempty"`
 
-	// After Continuation token returned in next by the preceding page.
+	// After 沿用上一页 next。游标绑定当前账号和列表条件，最多翻 100 页。
 	After *string `form:"after,omitempty" json:"after,omitempty"`
 	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -2467,22 +2031,6 @@ type SavePresentationParams struct {
 	IdempotencyKey string  `json:"Idempotency-Key"`
 }
 
-// ListReadingCasesParams defines parameters for ListReadingCases.
-type ListReadingCasesParams struct {
-	After *string                      `form:"after,omitempty" json:"after,omitempty"`
-	Limit *int                         `form:"limit,omitempty" json:"limit,omitempty"`
-	Stage *ListReadingCasesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
-}
-
-// ListReadingCasesParamsStage defines parameters for ListReadingCases.
-type ListReadingCasesParamsStage string
-
-// DecideReadingCaseParams defines parameters for DecideReadingCase.
-type DecideReadingCaseParams struct {
-	IdempotencyKey string `json:"Idempotency-Key"`
-	XCSRFToken     string `json:"X-CSRF-Token"`
-}
-
 // GetComposerParams defines parameters for GetComposer.
 type GetComposerParams struct {
 	Kind     string         `form:"kind" json:"kind"`
@@ -2499,9 +2047,11 @@ type DeleteOwnCourseTeacherNoteParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
-// ListCourseTeacherNotes403JSONResponseBody defines parameters for ListCourseTeacherNotes.
-type ListCourseTeacherNotes403JSONResponseBody struct {
-	union json.RawMessage
+// ListCourseTeacherNotesParams defines parameters for ListCourseTeacherNotes.
+type ListCourseTeacherNotesParams struct {
+	// After 上一页 next，绑定当前账号和课程。
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ListCourseTeacherNotes429JSONResponseBodyCode defines parameters for ListCourseTeacherNotes.
@@ -2628,12 +2178,6 @@ type GetOwnReviewOverviewParams struct {
 	IncludeOwnContext *bool `form:"include_own_context,omitempty" json:"include_own_context,omitempty"`
 }
 
-// SubmitReadingAppealParams defines parameters for SubmitReadingAppeal.
-type SubmitReadingAppealParams struct {
-	IdempotencyKey string `json:"Idempotency-Key"`
-	XCSRFToken     string `json:"X-CSRF-Token"`
-}
-
 // MyReviewsReferencesParams defines parameters for MyReviewsReferences.
 type MyReviewsReferencesParams struct {
 	// Ids Comma-separated IDs referenced by own records, at most 100. Any unowned ID rejects the whole batch.
@@ -2658,13 +2202,10 @@ type StatisticsParams struct {
 	TargetId *string `form:"target_id,omitempty" json:"target_id,omitempty"`
 	From     *string `form:"from,omitempty" json:"from,omitempty"`
 	Until    *string `form:"until,omitempty" json:"until,omitempty"`
-	After    *string `form:"after,omitempty" json:"after,omitempty"`
-	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
-}
 
-// Statistics403JSONResponseBody defines parameters for Statistics.
-type Statistics403JSONResponseBody struct {
-	union json.RawMessage
+	// After 沿用上一页 next。游标绑定当前账号、对象和时间范围，最多翻 100 页。
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // Statistics429JSONResponseBodyCode defines parameters for Statistics.
@@ -2676,8 +2217,10 @@ type HeadStatisticsParams struct {
 	TargetId *string `form:"target_id,omitempty" json:"target_id,omitempty"`
 	From     *string `form:"from,omitempty" json:"from,omitempty"`
 	Until    *string `form:"until,omitempty" json:"until,omitempty"`
-	After    *string `form:"after,omitempty" json:"after,omitempty"`
-	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// After 沿用上一页 next。游标绑定当前账号、对象和时间范围，最多翻 100 页。
+	After *string `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetReviewSummariesParams defines parameters for GetReviewSummaries.
@@ -2689,11 +2232,6 @@ type GetReviewSummariesParams struct {
 
 // GetReviewSummariesParamsKind defines parameters for GetReviewSummaries.
 type GetReviewSummariesParamsKind string
-
-// GetReviewSummaries403JSONResponseBody defines parameters for GetReviewSummaries.
-type GetReviewSummaries403JSONResponseBody struct {
-	union json.RawMessage
-}
 
 // GetReviewSummaries429JSONResponseBodyCode defines parameters for GetReviewSummaries.
 type GetReviewSummaries429JSONResponseBodyCode string
@@ -2730,11 +2268,6 @@ type GetReviewParams struct {
 
 // GetReviewParamsXReviewTextEncoding defines parameters for GetReview.
 type GetReviewParamsXReviewTextEncoding string
-
-// GetReview403JSONResponseBody defines parameters for GetReview.
-type GetReview403JSONResponseBody struct {
-	union json.RawMessage
-}
 
 // GetReview429JSONResponseBodyCode defines parameters for GetReview.
 type GetReview429JSONResponseBodyCode string
@@ -2773,9 +2306,6 @@ type PreviewAttributionJSONRequestBody = AttributionInput
 // SavePresentationJSONRequestBody defines body for SavePresentation for application/json ContentType.
 type SavePresentationJSONRequestBody = Presentation
 
-// DecideReadingCaseJSONRequestBody defines body for DecideReadingCase for application/json ContentType.
-type DecideReadingCaseJSONRequestBody = ReadingDecisionRequest
-
 // DeleteOwnCourseTeacherNoteJSONRequestBody defines body for DeleteOwnCourseTeacherNote for application/json ContentType.
 type DeleteOwnCourseTeacherNoteJSONRequestBody = TeacherNoteRemoval
 
@@ -2790,9 +2320,6 @@ type DeleteDraftJSONRequestBody DeleteDraftJSONBody
 
 // PublishDraftJSONRequestBody defines body for PublishDraft for application/json ContentType.
 type PublishDraftJSONRequestBody = PublishDraft
-
-// SubmitReadingAppealJSONRequestBody defines body for SubmitReadingAppeal for application/json ContentType.
-type SubmitReadingAppealJSONRequestBody = ReadingAppealRequest
 
 // ReviewActionJSONRequestBody defines body for ReviewAction for application/json ContentType.
 type ReviewActionJSONRequestBody = Action
@@ -2914,68 +2441,6 @@ func (t *Grade) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsReadingSuspended0 returns the union data inside the ReadingSuspended as a ReadingSuspended0
-func (t ReadingSuspended) AsReadingSuspended0() (ReadingSuspended0, error) {
-	var body ReadingSuspended0
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended0 overwrites any union data inside the ReadingSuspended as the provided ReadingSuspended0
-func (t *ReadingSuspended) FromReadingSuspended0(v ReadingSuspended0) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended0 performs a merge with any union data inside the ReadingSuspended, using the provided ReadingSuspended0
-func (t *ReadingSuspended) MergeReadingSuspended0(v ReadingSuspended0) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsReadingSuspended1 returns the union data inside the ReadingSuspended as a ReadingSuspended1
-func (t ReadingSuspended) AsReadingSuspended1() (ReadingSuspended1, error) {
-	var body ReadingSuspended1
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended1 overwrites any union data inside the ReadingSuspended as the provided ReadingSuspended1
-func (t *ReadingSuspended) FromReadingSuspended1(v ReadingSuspended1) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended1 performs a merge with any union data inside the ReadingSuspended, using the provided ReadingSuspended1
-func (t *ReadingSuspended) MergeReadingSuspended1(v ReadingSuspended1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t ReadingSuspended) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *ReadingSuspended) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
 // AsResult returns the union data inside the ReviewActionResult as a Result
 func (t ReviewActionResult) AsResult() (Result, error) {
 	var body Result
@@ -3034,446 +2499,6 @@ func (t ReviewActionResult) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ReviewActionResult) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsError returns the union data inside the ListReviews403JSONResponseBody as a Error
-func (t ListReviews403JSONResponseBody) AsError() (Error, error) {
-	var body Error
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromError overwrites any union data inside the ListReviews403JSONResponseBody as the provided Error
-func (t *ListReviews403JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeError performs a merge with any union data inside the ListReviews403JSONResponseBody, using the provided Error
-func (t *ListReviews403JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAutomationRequestRejected returns the union data inside the ListReviews403JSONResponseBody as a AutomationRequestRejected
-func (t ListReviews403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
-	var body AutomationRequestRejected
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAutomationRequestRejected overwrites any union data inside the ListReviews403JSONResponseBody as the provided AutomationRequestRejected
-func (t *ListReviews403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAutomationRequestRejected performs a merge with any union data inside the ListReviews403JSONResponseBody, using the provided AutomationRequestRejected
-func (t *ListReviews403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsReadingSuspended returns the union data inside the ListReviews403JSONResponseBody as a ReadingSuspended
-func (t ListReviews403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
-	var body ReadingSuspended
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended overwrites any union data inside the ListReviews403JSONResponseBody as the provided ReadingSuspended
-func (t *ListReviews403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended performs a merge with any union data inside the ListReviews403JSONResponseBody, using the provided ReadingSuspended
-func (t *ListReviews403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t ListReviews403JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *ListReviews403JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsError returns the union data inside the ListCourseTeacherNotes403JSONResponseBody as a Error
-func (t ListCourseTeacherNotes403JSONResponseBody) AsError() (Error, error) {
-	var body Error
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromError overwrites any union data inside the ListCourseTeacherNotes403JSONResponseBody as the provided Error
-func (t *ListCourseTeacherNotes403JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeError performs a merge with any union data inside the ListCourseTeacherNotes403JSONResponseBody, using the provided Error
-func (t *ListCourseTeacherNotes403JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAutomationRequestRejected returns the union data inside the ListCourseTeacherNotes403JSONResponseBody as a AutomationRequestRejected
-func (t ListCourseTeacherNotes403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
-	var body AutomationRequestRejected
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAutomationRequestRejected overwrites any union data inside the ListCourseTeacherNotes403JSONResponseBody as the provided AutomationRequestRejected
-func (t *ListCourseTeacherNotes403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAutomationRequestRejected performs a merge with any union data inside the ListCourseTeacherNotes403JSONResponseBody, using the provided AutomationRequestRejected
-func (t *ListCourseTeacherNotes403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsReadingSuspended returns the union data inside the ListCourseTeacherNotes403JSONResponseBody as a ReadingSuspended
-func (t ListCourseTeacherNotes403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
-	var body ReadingSuspended
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended overwrites any union data inside the ListCourseTeacherNotes403JSONResponseBody as the provided ReadingSuspended
-func (t *ListCourseTeacherNotes403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended performs a merge with any union data inside the ListCourseTeacherNotes403JSONResponseBody, using the provided ReadingSuspended
-func (t *ListCourseTeacherNotes403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t ListCourseTeacherNotes403JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *ListCourseTeacherNotes403JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsError returns the union data inside the Statistics403JSONResponseBody as a Error
-func (t Statistics403JSONResponseBody) AsError() (Error, error) {
-	var body Error
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromError overwrites any union data inside the Statistics403JSONResponseBody as the provided Error
-func (t *Statistics403JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeError performs a merge with any union data inside the Statistics403JSONResponseBody, using the provided Error
-func (t *Statistics403JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAutomationRequestRejected returns the union data inside the Statistics403JSONResponseBody as a AutomationRequestRejected
-func (t Statistics403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
-	var body AutomationRequestRejected
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAutomationRequestRejected overwrites any union data inside the Statistics403JSONResponseBody as the provided AutomationRequestRejected
-func (t *Statistics403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAutomationRequestRejected performs a merge with any union data inside the Statistics403JSONResponseBody, using the provided AutomationRequestRejected
-func (t *Statistics403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsReadingSuspended returns the union data inside the Statistics403JSONResponseBody as a ReadingSuspended
-func (t Statistics403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
-	var body ReadingSuspended
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended overwrites any union data inside the Statistics403JSONResponseBody as the provided ReadingSuspended
-func (t *Statistics403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended performs a merge with any union data inside the Statistics403JSONResponseBody, using the provided ReadingSuspended
-func (t *Statistics403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t Statistics403JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *Statistics403JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsError returns the union data inside the GetReviewSummaries403JSONResponseBody as a Error
-func (t GetReviewSummaries403JSONResponseBody) AsError() (Error, error) {
-	var body Error
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromError overwrites any union data inside the GetReviewSummaries403JSONResponseBody as the provided Error
-func (t *GetReviewSummaries403JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeError performs a merge with any union data inside the GetReviewSummaries403JSONResponseBody, using the provided Error
-func (t *GetReviewSummaries403JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAutomationRequestRejected returns the union data inside the GetReviewSummaries403JSONResponseBody as a AutomationRequestRejected
-func (t GetReviewSummaries403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
-	var body AutomationRequestRejected
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAutomationRequestRejected overwrites any union data inside the GetReviewSummaries403JSONResponseBody as the provided AutomationRequestRejected
-func (t *GetReviewSummaries403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAutomationRequestRejected performs a merge with any union data inside the GetReviewSummaries403JSONResponseBody, using the provided AutomationRequestRejected
-func (t *GetReviewSummaries403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsReadingSuspended returns the union data inside the GetReviewSummaries403JSONResponseBody as a ReadingSuspended
-func (t GetReviewSummaries403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
-	var body ReadingSuspended
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended overwrites any union data inside the GetReviewSummaries403JSONResponseBody as the provided ReadingSuspended
-func (t *GetReviewSummaries403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended performs a merge with any union data inside the GetReviewSummaries403JSONResponseBody, using the provided ReadingSuspended
-func (t *GetReviewSummaries403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t GetReviewSummaries403JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *GetReviewSummaries403JSONResponseBody) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsError returns the union data inside the GetReview403JSONResponseBody as a Error
-func (t GetReview403JSONResponseBody) AsError() (Error, error) {
-	var body Error
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromError overwrites any union data inside the GetReview403JSONResponseBody as the provided Error
-func (t *GetReview403JSONResponseBody) FromError(v Error) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeError performs a merge with any union data inside the GetReview403JSONResponseBody, using the provided Error
-func (t *GetReview403JSONResponseBody) MergeError(v Error) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsAutomationRequestRejected returns the union data inside the GetReview403JSONResponseBody as a AutomationRequestRejected
-func (t GetReview403JSONResponseBody) AsAutomationRequestRejected() (AutomationRequestRejected, error) {
-	var body AutomationRequestRejected
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromAutomationRequestRejected overwrites any union data inside the GetReview403JSONResponseBody as the provided AutomationRequestRejected
-func (t *GetReview403JSONResponseBody) FromAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeAutomationRequestRejected performs a merge with any union data inside the GetReview403JSONResponseBody, using the provided AutomationRequestRejected
-func (t *GetReview403JSONResponseBody) MergeAutomationRequestRejected(v AutomationRequestRejected) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsReadingSuspended returns the union data inside the GetReview403JSONResponseBody as a ReadingSuspended
-func (t GetReview403JSONResponseBody) AsReadingSuspended() (ReadingSuspended, error) {
-	var body ReadingSuspended
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromReadingSuspended overwrites any union data inside the GetReview403JSONResponseBody as the provided ReadingSuspended
-func (t *GetReview403JSONResponseBody) FromReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeReadingSuspended performs a merge with any union data inside the GetReview403JSONResponseBody, using the provided ReadingSuspended
-func (t *GetReview403JSONResponseBody) MergeReadingSuspended(v ReadingSuspended) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t GetReview403JSONResponseBody) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *GetReview403JSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -3614,28 +2639,6 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	SavePresentation(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListReadingCases performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
-	//
-	// 平台级案件读取权限。默认返回待复核和已申诉。.
-	ListReadingCases(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetReadingCase performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
-	//
-	// 平台级案件读取权限。返回脱敏证据和案件审计。.
-	GetReadingCase(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DecideReadingCaseWithBody performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
-	// with any type of body and a specified content type.
-	//
-	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-	DecideReadingCaseWithBody(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// DecideReadingCase performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
-	// Takes a body of the `application/json` content type.
-	//
-	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-	DecideReadingCase(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// GetComposer performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 	//
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
@@ -3656,7 +2659,7 @@ type ClientInterface interface {
 	// ListCourseTeacherNotes performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
 	//
 	// 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
-	ListCourseTeacherNotes(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ListCourseTeacherNotes(ctx context.Context, courseId string, params *ListCourseTeacherNotesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SaveOwnCourseTeacherNoteWithBody performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
 	// with any type of body and a specified content type.
@@ -3718,23 +2721,6 @@ type ClientInterface interface {
 	//
 	// Authenticated owner only. review_count counts current published root course/mentor entries, excluding replies; draft_count matches the owned draft box including unexpired withdrawals. pending_courses requires the existing authorized enrollment source and never treats a missing source as zero. Up to 20 pending course/term pairs are returned, with the complete bounded count.
 	GetOwnReviewOverview(ctx context.Context, params *GetOwnReviewOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// SubmitReadingAppealWithBody performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
-	// with any type of body and a specified content type.
-	//
-	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-	SubmitReadingAppealWithBody(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// SubmitReadingAppeal performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
-	// Takes a body of the `application/json` content type.
-	//
-	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-	SubmitReadingAppeal(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetOwnReadingRestriction performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
-	//
-	// 读取本人最新处置及已保存的最小申诉回执。.
-	GetOwnReadingRestriction(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// MyReviewsReferences performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
 	//
@@ -4004,68 +2990,6 @@ func (c *Client) SavePresentation(ctx context.Context, params *SavePresentationP
 	return c.Client.Do(req)
 }
 
-// ListReadingCases performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
-//
-// 平台级案件读取权限。默认返回待复核和已申诉。.
-func (c *Client) ListReadingCases(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListReadingCasesRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetReadingCase performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
-//
-// 平台级案件读取权限。返回脱敏证据和案件审计。.
-func (c *Client) GetReadingCase(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetReadingCaseRequest(c.Server, id)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DecideReadingCaseWithBody performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
-// with any type of body and a specified content type.
-//
-// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-func (c *Client) DecideReadingCaseWithBody(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDecideReadingCaseRequestWithBody(c.Server, id, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// DecideReadingCase performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
-// Takes a body of the `application/json` content type.
-//
-// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-func (c *Client) DecideReadingCase(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDecideReadingCaseRequest(c.Server, id, params, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // GetComposer performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 //
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
@@ -4116,8 +3040,8 @@ func (c *Client) DeleteOwnCourseTeacherNote(ctx context.Context, courseId string
 // ListCourseTeacherNotes performs a GET /api/v1/reviews/courses/{course_id}/teacher-notes (the `ListCourseTeacherNotes` operationId) request.
 //
 // 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
-func (c *Client) ListCourseTeacherNotes(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListCourseTeacherNotesRequest(c.Server, courseId)
+func (c *Client) ListCourseTeacherNotes(ctx context.Context, courseId string, params *ListCourseTeacherNotesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListCourseTeacherNotesRequest(c.Server, courseId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4309,53 +3233,6 @@ func (c *Client) GetOwnEntry(ctx context.Context, id PublicEntryID, params *GetO
 // Authenticated owner only. review_count counts current published root course/mentor entries, excluding replies; draft_count matches the owned draft box including unexpired withdrawals. pending_courses requires the existing authorized enrollment source and never treats a missing source as zero. Up to 20 pending course/term pairs are returned, with the complete bounded count.
 func (c *Client) GetOwnReviewOverview(ctx context.Context, params *GetOwnReviewOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOwnReviewOverviewRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// SubmitReadingAppealWithBody performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
-// with any type of body and a specified content type.
-//
-// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-func (c *Client) SubmitReadingAppealWithBody(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSubmitReadingAppealRequestWithBody(c.Server, id, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// SubmitReadingAppeal performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
-// Takes a body of the `application/json` content type.
-//
-// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-func (c *Client) SubmitReadingAppeal(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewSubmitReadingAppealRequest(c.Server, id, params, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetOwnReadingRestriction performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
-//
-// 读取本人最新处置及已保存的最小申诉回执。.
-func (c *Client) GetOwnReadingRestriction(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetOwnReadingRestrictionRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -5668,187 +4545,6 @@ func NewSavePresentationRequestWithBody(server string, params *SavePresentationP
 	return req, nil
 }
 
-// NewListReadingCasesRequest constructs an http.Request for the ListReadingCases method
-func NewListReadingCasesRequest(server string, params *ListReadingCasesParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/reviews/admin/reading-cases")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.After != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.Limit != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.Stage != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "stage", *params.Stage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewGetReadingCaseRequest constructs an http.Request for the GetReadingCase method
-func NewGetReadingCaseRequest(server string, id string) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/reviews/admin/reading-cases/%s", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewDecideReadingCaseRequest calls the generic DecideReadingCase builder with application/json body
-func NewDecideReadingCaseRequest(server string, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewDecideReadingCaseRequestWithBody(server, id, params, "application/json", bodyReader)
-}
-
-// NewDecideReadingCaseRequestWithBody constructs an http.Request for the DecideReadingCase method, with any body, and a specified content type
-func NewDecideReadingCaseRequestWithBody(server string, id string, params *DecideReadingCaseParams, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/reviews/admin/reading-cases/%s/decisions", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	if params != nil {
-
-		var headerParam0 string
-
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
-
-		var headerParam1 string
-
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("X-CSRF-Token", headerParam1)
-
-	}
-
-	return req, nil
-}
-
 // NewGetComposerRequest constructs an http.Request for the GetComposer method
 func NewGetComposerRequest(server string, params *GetComposerParams) (*http.Request, error) {
 	var err error
@@ -6004,7 +4700,7 @@ func NewDeleteOwnCourseTeacherNoteRequestWithBody(server string, courseId string
 }
 
 // NewListCourseTeacherNotesRequest constructs an http.Request for the ListCourseTeacherNotes method
-func NewListCourseTeacherNotesRequest(server string, courseId string) (*http.Request, error) {
+func NewListCourseTeacherNotesRequest(server string, courseId string, params *ListCourseTeacherNotesParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -6027,6 +4723,45 @@ func NewListCourseTeacherNotesRequest(server string, courseId string) (*http.Req
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.After != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", *params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -6763,102 +5498,6 @@ func NewGetOwnReviewOverviewRequest(server string, params *GetOwnReviewOverviewP
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewSubmitReadingAppealRequest calls the generic SubmitReadingAppeal builder with application/json body
-func NewSubmitReadingAppealRequest(server string, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewSubmitReadingAppealRequestWithBody(server, id, params, "application/json", bodyReader)
-}
-
-// NewSubmitReadingAppealRequestWithBody constructs an http.Request for the SubmitReadingAppeal method, with any body, and a specified content type
-func NewSubmitReadingAppealRequestWithBody(server string, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/reviews/me/reading-cases/%s/appeals", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	if params != nil {
-
-		var headerParam0 string
-
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("Idempotency-Key", headerParam0)
-
-		var headerParam1 string
-
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("X-CSRF-Token", headerParam1)
-
-	}
-
-	return req, nil
-}
-
-// NewGetOwnReadingRestrictionRequest constructs an http.Request for the GetOwnReadingRestriction method
-func NewGetOwnReadingRestrictionRequest(server string) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/reviews/me/reading-restriction")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -7834,34 +6473,6 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	SavePresentationWithResponse(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*SavePresentationResponse, error)
 
-	// ListReadingCasesWithResponse performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
-	//
-	// 平台级案件读取权限。默认返回待复核和已申诉。.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	ListReadingCasesWithResponse(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*ListReadingCasesResponse, error)
-
-	// GetReadingCaseWithResponse performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
-	//
-	// 平台级案件读取权限。返回脱敏证据和案件审计。.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetReadingCaseWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReadingCaseResponse, error)
-
-	// DecideReadingCaseWithBodyWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
-	// with any type of body and a specified content type.
-	//
-	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	DecideReadingCaseWithBodyWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error)
-
-	// DecideReadingCaseWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-	DecideReadingCaseWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error)
-
 	// GetComposerWithResponse performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 	//
 	// Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
@@ -7888,7 +6499,7 @@ type ClientWithResponsesInterface interface {
 	// 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error)
+	ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, params *ListCourseTeacherNotesParams, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error)
 
 	// SaveOwnCourseTeacherNoteWithBodyWithResponse performs a PUT /api/v1/reviews/courses/{course_id}/teacher-notes (the `SaveOwnCourseTeacherNote` operationId) request,
 	// with any type of body and a specified content type.
@@ -7968,27 +6579,6 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetOwnReviewOverviewWithResponse(ctx context.Context, params *GetOwnReviewOverviewParams, reqEditors ...RequestEditorFn) (*GetOwnReviewOverviewResponse, error)
-
-	// SubmitReadingAppealWithBodyWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
-	// with any type of body and a specified content type.
-	//
-	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	SubmitReadingAppealWithBodyWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error)
-
-	// SubmitReadingAppealWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
-	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-	//
-	// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-	SubmitReadingAppealWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error)
-
-	// GetOwnReadingRestrictionWithResponse performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
-	//
-	// 读取本人最新处置及已保存的最小申诉回执。.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetOwnReadingRestrictionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOwnReadingRestrictionResponse, error)
 
 	// MyReviewsReferencesWithResponse performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
 	//
@@ -8100,7 +6690,7 @@ type ListReviewsResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ListReviews403JSONResponseBody
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -8138,7 +6728,7 @@ func (r ListReviewsResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListReviewsResponse) GetJSON403() *ListReviews403JSONResponseBody {
+func (r ListReviewsResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -8891,234 +7481,6 @@ func (r SavePresentationResponse) ContentType() string {
 	return ""
 }
 
-type ListReadingCasesResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ReadingCasePage
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
-	// JSON503 the response for an HTTP 503 `application/json` response
-	JSON503 *Error
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListReadingCasesResponse) GetJSON200() *ReadingCasePage {
-	return r.JSON200
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r ListReadingCasesResponse) GetJSON400() *Error {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r ListReadingCasesResponse) GetJSON401() *Error {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListReadingCasesResponse) GetJSON403() *Error {
-	return r.JSON403
-}
-
-// GetJSON503 returns the response for an HTTP 503 `application/json` response
-func (r ListReadingCasesResponse) GetJSON503() *Error {
-	return r.JSON503
-}
-
-// GetBody returns the raw response body bytes
-func (r ListReadingCasesResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r ListReadingCasesResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ListReadingCasesResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListReadingCasesResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type GetReadingCaseResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ReadingCase
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *Error
-	// JSON503 the response for an HTTP 503 `application/json` response
-	JSON503 *Error
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetReadingCaseResponse) GetJSON200() *ReadingCase {
-	return r.JSON200
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r GetReadingCaseResponse) GetJSON400() *Error {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r GetReadingCaseResponse) GetJSON401() *Error {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetReadingCaseResponse) GetJSON403() *Error {
-	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r GetReadingCaseResponse) GetJSON404() *Error {
-	return r.JSON404
-}
-
-// GetJSON503 returns the response for an HTTP 503 `application/json` response
-func (r GetReadingCaseResponse) GetJSON503() *Error {
-	return r.JSON503
-}
-
-// GetBody returns the raw response body bytes
-func (r GetReadingCaseResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetReadingCaseResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetReadingCaseResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetReadingCaseResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type DecideReadingCaseResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ReadingCase
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *Error
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
-	// JSON503 the response for an HTTP 503 `application/json` response
-	JSON503 *Error
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON200() *ReadingCase {
-	return r.JSON200
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON400() *Error {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON401() *Error {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON403() *Error {
-	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON404() *Error {
-	return r.JSON404
-}
-
-// GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON409() *Error {
-	return r.JSON409
-}
-
-// GetJSON503 returns the response for an HTTP 503 `application/json` response
-func (r DecideReadingCaseResponse) GetJSON503() *Error {
-	return r.JSON503
-}
-
-// GetBody returns the raw response body bytes
-func (r DecideReadingCaseResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r DecideReadingCaseResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r DecideReadingCaseResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r DecideReadingCaseResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type GetComposerResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9293,7 +7655,7 @@ type ListCourseTeacherNotesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *ListCourseTeacherNotes403JSONResponseBody
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON429 the response for an HTTP 429 `application/json` response
@@ -9322,7 +7684,7 @@ func (r ListCourseTeacherNotesResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r ListCourseTeacherNotesResponse) GetJSON403() *ListCourseTeacherNotes403JSONResponseBody {
+func (r ListCourseTeacherNotesResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -10147,151 +8509,6 @@ func (r GetOwnReviewOverviewResponse) ContentType() string {
 	return ""
 }
 
-type SubmitReadingAppealResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON202 the response for an HTTP 202 `application/json` response
-	JSON202 *ReadingAppealReceipt
-	// JSON400 the response for an HTTP 400 `application/json` response
-	JSON400 *Error
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
-	// JSON404 the response for an HTTP 404 `application/json` response
-	JSON404 *Error
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
-	// JSON503 the response for an HTTP 503 `application/json` response
-	JSON503 *Error
-}
-
-// GetJSON202 returns the response for an HTTP 202 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON202() *ReadingAppealReceipt {
-	return r.JSON202
-}
-
-// GetJSON400 returns the response for an HTTP 400 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON400() *Error {
-	return r.JSON400
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON401() *Error {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON403() *Error {
-	return r.JSON403
-}
-
-// GetJSON404 returns the response for an HTTP 404 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON404() *Error {
-	return r.JSON404
-}
-
-// GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON409() *Error {
-	return r.JSON409
-}
-
-// GetJSON503 returns the response for an HTTP 503 `application/json` response
-func (r SubmitReadingAppealResponse) GetJSON503() *Error {
-	return r.JSON503
-}
-
-// GetBody returns the raw response body bytes
-func (r SubmitReadingAppealResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r SubmitReadingAppealResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r SubmitReadingAppealResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r SubmitReadingAppealResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type GetOwnReadingRestrictionResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *ReadingRestriction
-	// JSON401 the response for an HTTP 401 `application/json` response
-	JSON401 *Error
-	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Error
-	// JSON503 the response for an HTTP 503 `application/json` response
-	JSON503 *Error
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetOwnReadingRestrictionResponse) GetJSON200() *ReadingRestriction {
-	return r.JSON200
-}
-
-// GetJSON401 returns the response for an HTTP 401 `application/json` response
-func (r GetOwnReadingRestrictionResponse) GetJSON401() *Error {
-	return r.JSON401
-}
-
-// GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetOwnReadingRestrictionResponse) GetJSON403() *Error {
-	return r.JSON403
-}
-
-// GetJSON503 returns the response for an HTTP 503 `application/json` response
-func (r GetOwnReadingRestrictionResponse) GetJSON503() *Error {
-	return r.JSON503
-}
-
-// GetBody returns the raw response body bytes
-func (r GetOwnReadingRestrictionResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetOwnReadingRestrictionResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetOwnReadingRestrictionResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetOwnReadingRestrictionResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type MyReviewsReferencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -10556,7 +8773,7 @@ type StatisticsResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *Statistics403JSONResponseBody
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -10587,7 +8804,7 @@ func (r StatisticsResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r StatisticsResponse) GetJSON403() *Statistics403JSONResponseBody {
+func (r StatisticsResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -10698,7 +8915,7 @@ type GetReviewSummariesResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *GetReviewSummaries403JSONResponseBody
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -10729,7 +8946,7 @@ func (r GetReviewSummariesResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetReviewSummariesResponse) GetJSON403() *GetReviewSummaries403JSONResponseBody {
+func (r GetReviewSummariesResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -10847,7 +9064,7 @@ type GetReviewResponse struct {
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Error
 	// JSON403 the response for an HTTP 403 `application/json` response
-	JSON403 *GetReview403JSONResponseBody
+	JSON403 *Error
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
@@ -10885,7 +9102,7 @@ func (r GetReviewResponse) GetJSON401() *Error {
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetReviewResponse) GetJSON403() *GetReview403JSONResponseBody {
+func (r GetReviewResponse) GetJSON403() *Error {
 	return r.JSON403
 }
 
@@ -11313,58 +9530,6 @@ func (c *ClientWithResponses) SavePresentationWithResponse(ctx context.Context, 
 	return ParseSavePresentationResponse(rsp)
 }
 
-// ListReadingCasesWithResponse performs a GET /api/v1/reviews/admin/reading-cases (the `ListReadingCases` operationId) request.
-//
-// 平台级案件读取权限。默认返回待复核和已申诉。.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ListReadingCasesWithResponse(ctx context.Context, params *ListReadingCasesParams, reqEditors ...RequestEditorFn) (*ListReadingCasesResponse, error) {
-	rsp, err := c.ListReadingCases(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseListReadingCasesResponse(rsp)
-}
-
-// GetReadingCaseWithResponse performs a GET /api/v1/reviews/admin/reading-cases/{id} (the `GetReadingCase` operationId) request.
-//
-// 平台级案件读取权限。返回脱敏证据和案件审计。.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetReadingCaseWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetReadingCaseResponse, error) {
-	rsp, err := c.GetReadingCase(ctx, id, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetReadingCaseResponse(rsp)
-}
-
-// DecideReadingCaseWithBodyWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request,
-// with any type of body and a specified content type.
-//
-// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) DecideReadingCaseWithBodyWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error) {
-	rsp, err := c.DecideReadingCaseWithBody(ctx, id, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDecideReadingCaseResponse(rsp)
-}
-
-// DecideReadingCaseWithResponse performs a POST /api/v1/reviews/admin/reading-cases/{id}/decisions (the `DecideReadingCase` operationId) request.
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// 需要案件决定权限。确认永久禁读另需永久处置权限。使用当前修订号和幂等键。.
-func (c *ClientWithResponses) DecideReadingCaseWithResponse(ctx context.Context, id string, params *DecideReadingCaseParams, body DecideReadingCaseJSONRequestBody, reqEditors ...RequestEditorFn) (*DecideReadingCaseResponse, error) {
-	rsp, err := c.DecideReadingCase(ctx, id, params, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseDecideReadingCaseResponse(rsp)
-}
-
 // GetComposerWithResponse performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 //
 // Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection.
@@ -11409,8 +9574,8 @@ func (c *ClientWithResponses) DeleteOwnCourseTeacherNoteWithResponse(ctx context
 // 通过当前课程和社区准入读取可公开的任课教师说明。最多返回 100 条，优先返回本人说明，其余按更新时间倒序。.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error) {
-	rsp, err := c.ListCourseTeacherNotes(ctx, courseId, reqEditors...)
+func (c *ClientWithResponses) ListCourseTeacherNotesWithResponse(ctx context.Context, courseId string, params *ListCourseTeacherNotesParams, reqEditors ...RequestEditorFn) (*ListCourseTeacherNotesResponse, error) {
+	rsp, err := c.ListCourseTeacherNotes(ctx, courseId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -11572,45 +9737,6 @@ func (c *ClientWithResponses) GetOwnReviewOverviewWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseGetOwnReviewOverviewResponse(rsp)
-}
-
-// SubmitReadingAppealWithBodyWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request,
-// with any type of body and a specified content type.
-//
-// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) SubmitReadingAppealWithBodyWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error) {
-	rsp, err := c.SubmitReadingAppealWithBody(ctx, id, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSubmitReadingAppealResponse(rsp)
-}
-
-// SubmitReadingAppealWithResponse performs a POST /api/v1/reviews/me/reading-cases/{id}/appeals (the `SubmitReadingAppeal` operationId) request.
-// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
-//
-// 提交本人处置的申诉。相同幂等键和正文重试仍返回原回执。.
-func (c *ClientWithResponses) SubmitReadingAppealWithResponse(ctx context.Context, id string, params *SubmitReadingAppealParams, body SubmitReadingAppealJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitReadingAppealResponse, error) {
-	rsp, err := c.SubmitReadingAppeal(ctx, id, params, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseSubmitReadingAppealResponse(rsp)
-}
-
-// GetOwnReadingRestrictionWithResponse performs a GET /api/v1/reviews/me/reading-restriction (the `GetOwnReadingRestriction` operationId) request.
-//
-// 读取本人最新处置及已保存的最小申诉回执。.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetOwnReadingRestrictionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetOwnReadingRestrictionResponse, error) {
-	rsp, err := c.GetOwnReadingRestriction(ctx, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetOwnReadingRestrictionResponse(rsp)
 }
 
 // MyReviewsReferencesWithResponse performs a GET /api/v1/reviews/me/references (the `MyReviewsReferences` operationId) request.
@@ -11821,7 +9947,7 @@ func ParseListReviewsResponse(rsp *http.Response) (*ListReviewsResponse, error) 
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ListReviews403JSONResponseBody
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -12451,189 +10577,6 @@ func ParseSavePresentationResponse(rsp *http.Response) (*SavePresentationRespons
 	return response, nil
 }
 
-// ParseListReadingCasesResponse parses an HTTP response from a ListReadingCasesWithResponse call
-func ParseListReadingCasesResponse(rsp *http.Response) (*ListReadingCasesResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ListReadingCasesResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ReadingCasePage
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseGetReadingCaseResponse parses an HTTP response from a GetReadingCaseWithResponse call
-func ParseGetReadingCaseResponse(rsp *http.Response) (*GetReadingCaseResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetReadingCaseResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ReadingCase
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseDecideReadingCaseResponse parses an HTTP response from a DecideReadingCaseWithResponse call
-func ParseDecideReadingCaseResponse(rsp *http.Response) (*DecideReadingCaseResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &DecideReadingCaseResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ReadingCase
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParseGetComposerResponse parses an HTTP response from a GetComposerWithResponse call
 func ParseGetComposerResponse(rsp *http.Response) (*GetComposerResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -12802,7 +10745,7 @@ func ParseListCourseTeacherNotesResponse(rsp *http.Response) (*ListCourseTeacher
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ListCourseTeacherNotes403JSONResponseBody
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -13501,121 +11444,6 @@ func ParseGetOwnReviewOverviewResponse(rsp *http.Response) (*GetOwnReviewOvervie
 	return response, nil
 }
 
-// ParseSubmitReadingAppealResponse parses an HTTP response from a SubmitReadingAppealWithResponse call
-func ParseSubmitReadingAppealResponse(rsp *http.Response) (*SubmitReadingAppealResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &SubmitReadingAppealResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
-		var dest ReadingAppealReceipt
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON202 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseGetOwnReadingRestrictionResponse parses an HTTP response from a GetOwnReadingRestrictionWithResponse call
-func ParseGetOwnReadingRestrictionResponse(rsp *http.Response) (*GetOwnReadingRestrictionResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetOwnReadingRestrictionResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest ReadingRestriction
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON503 = &dest
-
-	}
-
-	return response, nil
-}
-
 // ParseMyReviewsReferencesResponse parses an HTTP response from a MyReviewsReferencesWithResponse call
 func ParseMyReviewsReferencesResponse(rsp *http.Response) (*MyReviewsReferencesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -13856,7 +11684,7 @@ func ParseStatisticsResponse(rsp *http.Response) (*StatisticsResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest Statistics403JSONResponseBody
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -13975,7 +11803,7 @@ func ParseGetReviewSummariesResponse(rsp *http.Response) (*GetReviewSummariesRes
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest GetReviewSummaries403JSONResponseBody
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -14101,7 +11929,7 @@ func ParseGetReviewResponse(rsp *http.Response) (*GetReviewResponse, error) {
 		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest GetReview403JSONResponseBody
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

@@ -376,6 +376,7 @@ type Decision struct {
 	Reason           string   `json:"reason"`
 }
 type Repository interface {
+	CommunityCursorKey(context.Context) ([]byte, error)
 	Transaction(context.Context, func(Transaction) error) error
 }
 type Transaction interface {

@@ -23,9 +23,8 @@ type Handler struct {
 	Service      *reviews.Service
 	Authenticate Authenticate
 	// PublicOrigin is the trusted browser origin when a reverse proxy terminates TLS.
-	PublicOrigin  string
-	OnDiagnostic  reviews.DiagnosticHook
-	ReadingAccess *reviews.ReadingAccessService
+	PublicOrigin string
+	OnDiagnostic reviews.DiagnosticHook
 }
 
 type responseTracker struct {
@@ -60,7 +59,6 @@ func (t *responseTracker) operationName() string {
 func (h Handler) Routes() http.Handler {
 	m := http.NewServeMux()
 	h.managementRoutes(m)
-	h.readingRoutes(m)
 	m.HandleFunc("GET "+teacherNotesPath, h.listTeacherNotes)
 	m.HandleFunc("PUT "+teacherNotesPath, h.saveTeacherNote)
 	m.HandleFunc("DELETE "+teacherNotesPath, h.deleteTeacherNote)
@@ -245,23 +243,13 @@ func (h Handler) communityReader(w http.ResponseWriter, r *http.Request) (review
 	if !ok {
 		return p, false
 	}
-	if h.ReadingAccess != nil {
-		return p, h.checkReadingAccess(w, r, p)
-	}
-	return p, true
-}
-
-func (h Handler) admitCommunityLookup(w http.ResponseWriter, r *http.Request, p reviews.Principal) bool {
-	if h.ReadingAccess != nil {
-		return true // The guard already checked admission for this request.
-	}
 	ctx, err := h.Service.CommunityReadAdmission(r.Context(), p)
 	if err != nil {
 		respond(w, nil, err)
-		return false
+		return p, false
 	}
 	*r = *r.WithContext(ctx)
-	return true
+	return p, true
 }
 
 func limit(r *http.Request) (int, error) {
@@ -316,22 +304,22 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	if (q.Get("root_id") != "" || q.Get("after") != "") && !h.admitCommunityLookup(w, r, p) {
-		return
-	}
 	root, e := h.resolveOptionalEntryID(r.Context(), q.Get("root_id"))
 	if e != nil {
 		respondReviewPage(w, r, reviews.Page{}, e)
 		return
 	}
-	sort := q.Get("sort")
-	after, e := h.internalEntryCursor(r.Context(), q.Get("after"), sort)
-	if e != nil {
-		respondReviewPage(w, r, reviews.Page{}, e)
-		return
+	v, e := h.Service.CommunityPage(r.Context(), p, p.Subject, reviews.Filter{
+		IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers,
+		IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply,
+		RatingGroup: q.Get("rating_group"), Kind: q.Get("kind"), TargetID: q.Get("target_id"),
+		TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: q.Get("sort"),
+		RootID: root, After: q.Get("after"), Limit: n,
+	})
+	if e == nil {
+		v.Items, e = h.publicViews(r.Context(), v.Items)
 	}
-	v, e := h.Service.List(r.Context(), p, reviews.Filter{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers, IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply, RatingGroup: q.Get("rating_group"), Kind: q.Get("kind"), TargetID: q.Get("target_id"), TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: sort, RootID: root, After: after, Limit: n})
-	h.respondEntryPage(w, r, v, sort, e)
+	respondReviewPage(w, r, v, e)
 }
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
@@ -353,18 +341,12 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	if !h.admitCommunityLookup(w, r, p) {
-		return
-	}
 	id, e := h.Service.ResolvePublicID(r.Context(), r.PathValue("id"))
 	if e != nil {
 		respondReviewView(w, r, reviews.View{}, e)
 		return
 	}
 	v, e := h.Service.GetWithOptions(r.Context(), p, id, reviews.ViewOptions{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers})
-	if e == nil && r.Context().Value(readingCoverageKey{}) == true {
-		h.ReadingAccess.ObserveDetail(r.Context(), p, v)
-	}
 	h.respondEntryView(w, r, v, e)
 }
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {

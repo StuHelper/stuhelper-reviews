@@ -13,7 +13,17 @@ func (h Handler) listTeacherNotes(w http.ResponseWriter, req *http.Request) {
 	if !ok {
 		return
 	}
-	out, err := h.Service.ListTeacherNotes(req.Context(), p, req.PathValue("course_id"))
+	q := req.URL.Query()
+	n := 100
+	if q.Has("limit") {
+		var err error
+		n, err = limit(req)
+		if err != nil {
+			respond(w, nil, err)
+			return
+		}
+	}
+	out, err := h.Service.ListTeacherNotes(req.Context(), p, req.PathValue("course_id"), q.Get("after"), n)
 	respond(w, out, err)
 }
 
