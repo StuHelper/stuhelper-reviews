@@ -1475,8 +1475,14 @@ type HeatWeightSettings struct {
 	// Revision Current or expected global presentation revision; 0 before the first save.
 	Revision int64 `json:"revision"`
 
+	// VerifiedWindowDays Present on opt-in reads after a successful rebuild covers the current deployment window. When absent, the configured display window may only be retained or shortened.
+	VerifiedWindowDays *int `json:"verified_window_days,omitempty"`
+
 	// Weights At least one of the view, favorite and review weights must be greater than zero.
 	Weights HeatWeights `json:"weights"`
+
+	// WindowDays Number of Beijing calendar days displayed for a fresh popularity ranking, including today. The server also applies the verified deployment limit.
+	WindowDays *int `json:"window_days,omitempty"`
 }
 
 // HeatWeights At least one of the view, favorite and review weights must be greater than zero.
@@ -2052,6 +2058,12 @@ type EntryHistoryParams struct {
 
 	// IncludeAppends 传入 true 时返回当前请求人可见的追评。
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
+}
+
+// AdminHeatWeightsParams defines parameters for AdminHeatWeights.
+type AdminHeatWeightsParams struct {
+	// IncludeWindow Include the effective popularity display window and the currently verified deployment window, if search is deployed.
+	IncludeWindow *bool `form:"include_window,omitempty" json:"include_window,omitempty"`
 }
 
 // SaveHeatWeightsParams defines parameters for SaveHeatWeights.
@@ -2680,19 +2692,19 @@ type ClientInterface interface {
 
 	// AdminHeatWeights performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
 	//
-	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
-	AdminHeatWeights(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
+	AdminHeatWeights(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SaveHeatWeightsWithBody performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 	SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SaveHeatWeights performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 	SaveHeatWeights(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AdminPresentation performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
@@ -3035,9 +3047,9 @@ func (c *Client) EntryHistory(ctx context.Context, id PublicEntryID, params *Ent
 
 // AdminHeatWeights performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
 //
-// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
-func (c *Client) AdminHeatWeights(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewAdminHeatWeightsRequest(c.Server)
+// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
+func (c *Client) AdminHeatWeights(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminHeatWeightsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -3051,7 +3063,7 @@ func (c *Client) AdminHeatWeights(ctx context.Context, reqEditors ...RequestEdit
 // SaveHeatWeightsWithBody performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
 // with any type of body and a specified content type.
 //
-// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 func (c *Client) SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSaveHeatWeightsRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -3067,7 +3079,7 @@ func (c *Client) SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWe
 // SaveHeatWeights performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 func (c *Client) SaveHeatWeights(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSaveHeatWeightsRequest(c.Server, params, body)
 	if err != nil {
@@ -4594,7 +4606,7 @@ func NewEntryHistoryRequest(server string, id PublicEntryID, params *EntryHistor
 }
 
 // NewAdminHeatWeightsRequest constructs an http.Request for the AdminHeatWeights method
-func NewAdminHeatWeightsRequest(server string) (*http.Request, error) {
+func NewAdminHeatWeightsRequest(server string, params *AdminHeatWeightsParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -4610,6 +4622,33 @@ func NewAdminHeatWeightsRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.IncludeWindow != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_window", *params.IncludeWindow, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -6798,15 +6837,15 @@ type ClientWithResponsesInterface interface {
 
 	// AdminHeatWeightsWithResponse performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
 	//
-	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
+	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	AdminHeatWeightsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error)
+	AdminHeatWeightsWithResponse(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error)
 
 	// SaveHeatWeightsWithBodyWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	SaveHeatWeightsWithBodyWithResponse(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error)
@@ -6814,7 +6853,7 @@ type ClientWithResponsesInterface interface {
 	// SaveHeatWeightsWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 	SaveHeatWeightsWithResponse(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error)
 
 	// AdminPresentationWithResponse performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
@@ -10169,11 +10208,11 @@ func (c *ClientWithResponses) EntryHistoryWithResponse(ctx context.Context, id P
 
 // AdminHeatWeightsWithResponse performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
 //
-// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights.
+// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) AdminHeatWeightsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error) {
-	rsp, err := c.AdminHeatWeights(ctx, reqEditors...)
+func (c *ClientWithResponses) AdminHeatWeightsWithResponse(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error) {
+	rsp, err := c.AdminHeatWeights(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -10183,7 +10222,7 @@ func (c *ClientWithResponses) AdminHeatWeightsWithResponse(ctx context.Context, 
 // SaveHeatWeightsWithBodyWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
 // with any type of body and a specified content type.
 //
-// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) SaveHeatWeightsWithBodyWithResponse(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error) {
@@ -10197,7 +10236,7 @@ func (c *ClientWithResponses) SaveHeatWeightsWithBodyWithResponse(ctx context.Co
 // SaveHeatWeightsWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
 func (c *ClientWithResponses) SaveHeatWeightsWithResponse(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error) {
 	rsp, err := c.SaveHeatWeights(ctx, params, body, reqEditors...)
 	if err != nil {

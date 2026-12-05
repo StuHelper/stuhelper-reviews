@@ -24,7 +24,8 @@ func (r *Repository) CheckRuntime(ctx context.Context) error {
  OR EXISTS (
   SELECT 1 FROM (VALUES ('reviews.presentations','SELECT'), ('reviews.presentations','INSERT'),
    ('reviews.presentations','UPDATE'), ('reviews.presentation_history','SELECT'), ('reviews.presentation_history','INSERT')) AS required(relation,privilege)
-  WHERE NOT has_column_privilege(current_user, relation, 'heat_weights', privilege)
+  CROSS JOIN (VALUES ('heat_weights'), ('heat_window_days')) AS policy(column_name)
+  WHERE NOT has_column_privilege(current_user, relation, column_name, privilege)
  )
  OR NOT has_table_privilege(current_user,'reviews.entry_public_ids','SELECT')
  OR NOT has_table_privilege(current_user,'reviews.list_cursor_key','SELECT')
