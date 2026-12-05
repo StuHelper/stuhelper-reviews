@@ -29,7 +29,7 @@ func (s *Service) CurrentRecommendationPolicy(ctx context.Context) (Recommendati
 	return current.Recommendations, current.Revision, err
 }
 
-// CurrentRankingPolicy reads the weights and recommendation thresholds together.
+// CurrentRankingPolicy reads the weights, recommendation thresholds and display window together.
 func (s *Service) CurrentRankingPolicy(ctx context.Context) (RankingPolicy, error) {
 	var row Presentation
 	err := s.Repo.Transaction(ctx, func(t Transaction) error {
@@ -44,6 +44,7 @@ func (s *Service) CurrentRankingPolicy(ctx context.Context) (RankingPolicy, erro
 		return RankingPolicy{}, err
 	}
 	policy := RankingPolicy{Recommendations: s.Config.Recommendations, Weights: s.Config.HeatWeights, Revision: row.Revision}
+	policy.WindowDays = s.effectiveHeatWindowDays(row)
 	if policy.Weights == (HeatWeights{}) {
 		policy.Weights = DefaultHeatWeights()
 	}
@@ -89,6 +90,7 @@ func (s *Service) SaveRecommendationPolicy(ctx context.Context, p Principal, key
 type rankingUpdate struct {
 	operation, reason, digest string
 	expected                  int64
+	validate                  func(Presentation) error
 	apply                     func(*Presentation)
 }
 
@@ -120,6 +122,11 @@ func (s *Service) publishRankingPolicy(ctx context.Context, p Principal, key str
 		}
 		if current.Revision != update.expected {
 			return revisionConflictErr(current.Revision)
+		}
+		if update.validate != nil {
+			if err := update.validate(current); err != nil {
+				return err
+			}
 		}
 		current.SchoolID = globalPresentation
 		current.Revision++

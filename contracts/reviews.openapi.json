@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "StuHelper Reviews",
-    "version": "0.19.0"
+    "version": "0.20.0"
   },
   "servers": [
     {
@@ -3042,8 +3042,19 @@
             }
           }
         },
-        "parameters": [],
-        "description": "Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights."
+        "parameters": [
+          {
+            "name": "include_window",
+            "in": "query",
+            "required": false,
+            "description": "Include the effective popularity display window and the currently verified deployment window, if search is deployed.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "description": "Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers."
       },
       "put": {
         "operationId": "saveHeatWeights",
@@ -3134,7 +3145,7 @@
             }
           }
         },
-        "description": "Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot."
+        "description": "Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot."
       }
     },
     "/api/v1/reviews/admin/recommendation-policy": {
@@ -5862,6 +5873,19 @@
           },
           "weights": {
             "$ref": "#/components/schemas/HeatWeights"
+          },
+          "window_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366,
+            "description": "Number of Beijing calendar days displayed for a fresh popularity ranking, including today. The server also applies the verified deployment limit."
+          },
+          "verified_window_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 366,
+            "readOnly": true,
+            "description": "Present on opt-in reads after a successful rebuild covers the current deployment window. When absent, the configured display window may only be retained or shortened."
           }
         },
         "required": [

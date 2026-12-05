@@ -281,9 +281,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed weights. */
+        /** @description Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers. */
         get: operations["adminHeatWeights"];
-        /** @description Publishes course and teacher directory and popularity weights for new requests. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot. */
+        /** @description Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot. */
         put: operations["saveHeatWeights"];
         post?: never;
         delete?: never;
@@ -810,6 +810,10 @@ export interface components {
              */
             revision: number;
             weights: components["schemas"]["HeatWeights"];
+            /** @description Number of Beijing calendar days displayed for a fresh popularity ranking, including today. The server also applies the verified deployment limit. */
+            window_days?: number;
+            /** @description Present on opt-in reads after a successful rebuild covers the current deployment window. When absent, the configured display window may only be retained or shortened. */
+            readonly verified_window_days?: number;
         };
         RecommendationPolicySettings: {
             minimum_samples: number;
@@ -2976,7 +2980,10 @@ export interface operations {
     };
     adminHeatWeights: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include the effective popularity display window and the currently verified deployment window, if search is deployed. */
+                include_window?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
