@@ -180,7 +180,7 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 	// Reject >20 items and non-admin caller.
 	currentCaller = student
 	unauthRec := httptest.NewRecorder()
-	unauthReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"batch","items":[{"object_id":"UnknownEntry","revision":1}]}`))
+	unauthReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","items":[{"object_id":"UnknownEntry","revision":1}]}`))
 	unauthReq.Header.Set("Content-Type", "application/json")
 	unauthReq.Header.Set("Idempotency-Key", "unauth-batch")
 	h.ServeHTTP(unauthRec, unauthReq)
@@ -194,7 +194,7 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 		tooMany = append(tooMany, fmt.Sprintf(`{"object_id":"UnknownEnt%02d","revision":1}`, i))
 	}
 	overLimitRec := httptest.NewRecorder()
-	overLimitReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"batch","items":[`+strings.Join(tooMany, ",")+`]}`))
+	overLimitReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","items":[`+strings.Join(tooMany, ",")+`]}`))
 	overLimitReq.Header.Set("Content-Type", "application/json")
 	overLimitReq.Header.Set("Idempotency-Key", "over-limit")
 	h.ServeHTTP(overLimitRec, overLimitReq)
@@ -202,7 +202,7 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 		t.Fatalf("expected 400 for >20 batch items, got %d", overLimitRec.Code)
 	}
 
-	batchPayload := fmt.Sprintf(`{"school_id":"school","reason":"巡检批量放行","items":[
+	batchPayload := fmt.Sprintf(`{"school_id":"school","items":[
 		{"object_id":%q,"revision":%d},
 		{"object_id":%q,"revision":%d},
 		{"object_id":%q,"revision":999},
@@ -244,7 +244,7 @@ func TestAuthorModerationReasonCodesAdminFiltersAndBatchApprove(t *testing.T) {
 		t.Fatalf("batch replay mismatch: %d %s", replayRec.Code, replayRec.Body.String())
 	}
 	conflictRec := httptest.NewRecorder()
-	conflictReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","reason":"different","items":[{"object_id":"UnknownEntry","revision":1}]}`))
+	conflictReq := httptest.NewRequest("POST", "/api/v1/reviews/admin/entries/batch-approve", strings.NewReader(`{"school_id":"school","items":[{"object_id":"UnknownEntry","revision":1}]}`))
 	conflictReq.Header.Set("Content-Type", "application/json")
 	conflictReq.Header.Set("Idempotency-Key", "batch-1")
 	h.ServeHTTP(conflictRec, conflictReq)
@@ -316,7 +316,7 @@ func TestBatchApproveChecksExpiryAfterDiscussionLock(t *testing.T) {
 	f.now = withdrawn.ExpiresAt.Add(-time.Second)
 	repo := f.service.Repo
 	f.service.Repo = clockOnDiscussionLock{repo, root.ID, func() { f.now = *withdrawn.ExpiresAt }}
-	req := r.AdminBatchApproveRequest{SchoolID: "school", Reason: "eligible", Items: []r.AdminBatchItem{{ObjectID: root.ID, Revision: pending.Revision}, {ObjectID: reply.ID, Revision: reply.Revision}}}
+	req := r.AdminBatchApproveRequest{SchoolID: "school", Items: []r.AdminBatchItem{{ObjectID: root.ID, Revision: pending.Revision}, {ObjectID: reply.ID, Revision: reply.Revision}}}
 	result, err := f.service.BatchApprove(ctx, r.Principal{Subject: "admin"}, "expires-on-lock", req)
 	if err != nil || len(result.Items) != 2 {
 		t.Fatalf("batch: %+v %v", result, err)
@@ -350,7 +350,7 @@ func TestConcurrentBatchApprovalsShareOwnersAndActivity(t *testing.T) {
 	f.moderation.outcome = "pending"
 	batches := make([]r.AdminBatchApproveRequest, 2)
 	for batch := range batches {
-		req := r.AdminBatchApproveRequest{SchoolID: "school", Reason: "approved"}
+		req := r.AdminBatchApproveRequest{SchoolID: "school"}
 		for i := range 4 {
 			n := i
 			if batch == 1 {

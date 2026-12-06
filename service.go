@@ -16,31 +16,37 @@ type Config struct {
 	EditWindow, DraftLifetime, AppendCooldown, ExternalTimeout time.Duration
 	MinSamples, MaxAppends, MaxDrafts                          int
 	Recommendations                                            RecommendationPolicy
+	HeatWeights                                                HeatWeights
+	HeatWindowDays                                             int
 }
 
 func DefaultConfig() Config {
-	return Config{EditWindow: 5 * time.Minute, DraftLifetime: 24 * time.Hour, ExternalTimeout: defaultExternalTimeout, MaxAppends: 10, MaxDrafts: DefaultMaxDrafts, MinSamples: 1, Recommendations: DefaultRecommendationPolicy()}
+	return Config{EditWindow: 5 * time.Minute, DraftLifetime: 24 * time.Hour, ExternalTimeout: defaultExternalTimeout, MaxAppends: 10, MaxDrafts: DefaultMaxDrafts, MinSamples: 1, Recommendations: DefaultRecommendationPolicy(), HeatWeights: DefaultHeatWeights()}
 }
 
 type Service struct {
-	OnDiagnostic  DiagnosticHook
-	Favorites     FavoriteReferences
-	Disclosures   DisclosureProvider
-	CourseReading CourseReadingPolicy
-	Repo          Repository
-	Catalog       Catalog
-	Access        Access
-	Moderation    Moderation
-	Profiles      Profiles
-	Config        Config
-	Clock         func() time.Time
+	OnDiagnostic           DiagnosticHook
+	Favorites              FavoriteReferences
+	Disclosures            DisclosureProvider
+	CourseReading          CourseReadingPolicy
+	Repo                   Repository
+	Catalog                Catalog
+	Access                 Access
+	Moderation             Moderation
+	Profiles               Profiles
+	Config                 Config
+	Clock                  func() time.Time
+	VerifiedHeatWindowDays func(context.Context) (int, error)
 }
 
 func New(repo Repository, catalog Catalog, access Access, moderation Moderation, profiles Profiles, c Config) (*Service, error) {
 	if c.Recommendations == (RecommendationPolicy{}) {
 		c.Recommendations = DefaultRecommendationPolicy()
 	}
-	if !c.Recommendations.valid() {
+	if c.HeatWeights == (HeatWeights{}) {
+		c.HeatWeights = DefaultHeatWeights()
+	}
+	if !c.Recommendations.valid() || !c.HeatWeights.valid() || c.HeatWindowDays < 0 || c.HeatWindowDays > maximumHeatWindowDays {
 		return nil, ErrInput
 	}
 	if repo == nil || catalog == nil || access == nil || moderation == nil || c.EditWindow <= 0 || c.DraftLifetime <= 0 || c.MinSamples < 1 || c.AppendCooldown < 0 || c.MaxAppends > 10 {

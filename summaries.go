@@ -124,7 +124,7 @@ type SummaryQuery struct {
 
 func validSummaryKind(kind string) bool { return kind == "course" || kind == "teacher" }
 func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, ids []string, charts bool) (ReviewSummaries, error) {
-	out := ReviewSummaries{Items: []ReviewSummary{}, Policy: s.Config.Recommendations, GeneratedAt: s.now()}
+	out := ReviewSummaries{Items: []ReviewSummary{}, GeneratedAt: s.now()}
 	school, err := s.contentScope(ctx, p, "")
 	if err != nil {
 		return out, err
@@ -167,7 +167,11 @@ func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, i
 	}
 	slices.Sort(canonical)
 	canonical = slices.Compact(canonical)
-	metrics, err := s.summaryMetrics(ctx, kind, school, canonical, charts)
+	out.Policy, _, err = s.CurrentRecommendationPolicy(ctx)
+	if err != nil {
+		return out, err
+	}
+	metrics, err := s.summaryMetrics(ctx, kind, school, canonical, charts, out.Policy)
 	if err != nil {
 		return out, err
 	}
@@ -199,6 +203,15 @@ func (s *Service) CheckDirectoryAccess(ctx context.Context, p Principal, school 
 // authorized school in one query, bounded at 100000 course/target groups. This
 // supports sorting an entire catalog without an N+1 read for each visible row.
 func (s *Service) DirectoryMetrics(ctx context.Context, p Principal, kind, school string) ([]ReviewSummary, error) {
+	return s.directoryMetrics(ctx, p, kind, school, nil)
+}
+
+// DirectoryMetricsWithPolicy keeps the summaries on the directory page's ranking revision.
+func (s *Service) DirectoryMetricsWithPolicy(ctx context.Context, p Principal, kind, school string, policy RecommendationPolicy) ([]ReviewSummary, error) {
+	return s.directoryMetrics(ctx, p, kind, school, &policy)
+}
+
+func (s *Service) directoryMetrics(ctx context.Context, p Principal, kind, school string, fixed *RecommendationPolicy) ([]ReviewSummary, error) {
 	if !validSummaryKind(kind) {
 		return nil, ErrInput
 	}
@@ -206,12 +219,22 @@ func (s *Service) DirectoryMetrics(ctx context.Context, p Principal, kind, schoo
 	if err != nil {
 		return nil, err
 	}
-	return s.summaryMetrics(ctx, kind, scope, nil, false)
+	if fixed == nil {
+		policy, _, err := s.CurrentRecommendationPolicy(ctx)
+		if err != nil {
+			return nil, err
+		}
+		fixed = &policy
+	}
+	if !fixed.valid() {
+		return nil, ErrUnavailable
+	}
+	return s.summaryMetrics(ctx, kind, scope, nil, false, *fixed)
 }
 
-func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targets []string, charts bool) ([]ReviewSummary, error) {
+func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targets []string, charts bool, policy RecommendationPolicy) ([]ReviewSummary, error) {
 	port, ok := s.Catalog.(SummaryCatalog)
-	if !ok || !s.Config.Recommendations.valid() {
+	if !ok {
 		return nil, ErrUnavailable
 	}
 	query := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, Charts: charts, Now: s.now()}
@@ -222,7 +245,7 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 	if err != nil {
 		return nil, err
 	}
-	return s.foldSummaries(ctx, port, kind, school, rows, charts)
+	return s.foldSummaries(ctx, port, kind, school, rows, charts, policy)
 }
 
 func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, query SummaryQuery) ([]SummaryAggregate, error) {
@@ -408,7 +431,7 @@ type summaryAccumulator struct {
 	terms   map[string]map[string]SummaryAggregate
 }
 
-func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bool) ReviewSummary {
+func summarizeCourses(courses iter.Seq[SummaryAggregate], charts bool, policy RecommendationPolicy) ReviewSummary {
 	out := ReviewSummary{Recommendation: "unrated"}
 	var means [5]float64
 	var histogram [5][5]int64
@@ -447,7 +470,7 @@ func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bo
 		if band.Courses > 0 {
 			means[dimension] /= float64(band.Courses)
 		}
-		if band.Samples >= s.Config.Recommendations.MinimumSamples {
+		if band.Samples >= policy.MinimumSamples {
 			band.setMean(means[dimension])
 			if charts {
 				maxCount := slices.Max(histogram[dimension][:])
@@ -459,11 +482,11 @@ func (s *Service) summarizeCourses(courses iter.Seq[SummaryAggregate], charts bo
 			}
 		}
 	}
-	out.Recommendation = s.Config.Recommendations.level(means[0], out.Dimensions[0].Samples)
+	out.Recommendation = policy.level(means[0], out.Dimensions[0].Samples)
 	return out
 }
 
-func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kind, school string, rows []SummaryAggregate, charts bool) ([]ReviewSummary, error) {
+func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kind, school string, rows []SummaryAggregate, charts bool, policy RecommendationPolicy) ([]ReviewSummary, error) {
 	if !charts {
 		// Repository groups by canonical target/course with an empty term, so
 		// each row is one course's complete aggregate. Group contiguous targets
@@ -475,7 +498,7 @@ func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kin
 			for end < len(rows) && rows[end].TargetID == rows[start].TargetID {
 				end++
 			}
-			summary := s.summarizeCourses(slices.Values(rows[start:end]), false)
+			summary := summarizeCourses(slices.Values(rows[start:end]), false, policy)
 			summary.TargetID, summary.Kind = rows[start].TargetID, kind
 			out = append(out, summary)
 			start = end
@@ -515,11 +538,11 @@ func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kin
 	}
 	out := make([]ReviewSummary, 0, len(grouped))
 	for id, group := range grouped {
-		summary := s.summarizeCourses(maps.Values(group.courses), true)
+		summary := summarizeCourses(maps.Values(group.courses), true, policy)
 		summary.TargetID, summary.Kind = id, kind
 		summary.Terms = []TermSummary{}
 		for termID, courses := range group.terms {
-			v := s.summarizeCourses(maps.Values(courses), false)
+			v := summarizeCourses(maps.Values(courses), false, policy)
 			name := ""
 			if term := termNames[termID]; term.Kind == "term" && term.SchoolID == school {
 				name = term.Name

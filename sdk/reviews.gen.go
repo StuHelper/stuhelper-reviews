@@ -979,10 +979,9 @@ type Action struct {
 // ActionAction defines model for Action.Action.
 type ActionAction string
 
-// AdminBatchApproveRequest defines model for AdminBatchApproveRequest.
+// AdminBatchApproveRequest 批量通过待审评价和回复。服务端按条记录操作者、时间、通过动作及对象。
 type AdminBatchApproveRequest struct {
 	Items    []AdminBatchItem `json:"items"`
-	Reason   string           `json:"reason"`
 	SchoolId string           `json:"school_id"`
 }
 
@@ -1471,6 +1470,36 @@ type GradeWithdrawn struct {
 // GradeWithdrawnScale defines model for GradeWithdrawn.Scale.
 type GradeWithdrawnScale string
 
+// HeatWeightSettings defines model for HeatWeightSettings.
+type HeatWeightSettings struct {
+	// Revision Current or expected global presentation revision; 0 before the first save.
+	Revision int64 `json:"revision"`
+
+	// VerifiedWindowDays Present on opt-in reads after a successful rebuild covers the current deployment window. When absent, the configured display window may only be retained or shortened.
+	VerifiedWindowDays *int `json:"verified_window_days,omitempty"`
+
+	// Weights At least one of the view, favorite and review weights must be greater than zero.
+	Weights HeatWeights `json:"weights"`
+
+	// WindowDays Number of Beijing calendar days displayed for a fresh popularity ranking, including today. The server also applies the verified deployment limit.
+	WindowDays *int `json:"window_days,omitempty"`
+}
+
+// HeatWeights At least one of the view, favorite and review weights must be greater than zero.
+type HeatWeights struct {
+	// FavoriteWeight Weight of favorites.
+	FavoriteWeight float32 `json:"favorite_weight"`
+
+	// InteractionWeight Weight of interactions in the popularity lists.
+	InteractionWeight float32 `json:"interaction_weight"`
+
+	// ReviewWeight Weight of visible reviews.
+	ReviewWeight float32 `json:"review_weight"`
+
+	// ViewWeight Weight of recorded views.
+	ViewWeight float32 `json:"view_weight"`
+}
+
 // Input defines model for Input.
 type Input struct {
 	// AssessmentMethod 可选课程考核方式，由评价作者选择。导师评论与回复没有此字段。
@@ -1626,6 +1655,17 @@ type RecommendationPolicy struct {
 
 // RecommendationPolicyStatus defines model for RecommendationPolicy.Status.
 type RecommendationPolicyStatus string
+
+// RecommendationPolicySettings defines model for RecommendationPolicySettings.
+type RecommendationPolicySettings struct {
+	AverageAt      float32 `json:"average_at"`
+	MinimumSamples int     `json:"minimum_samples"`
+	RecommendedAt  float32 `json:"recommended_at"`
+
+	// Revision Current or expected global presentation revision; 0 before the first save.
+	Revision              int64   `json:"revision"`
+	StronglyRecommendedAt float32 `json:"strongly_recommended_at"`
+}
 
 // Reference defines model for Reference.
 type Reference struct {
@@ -2020,6 +2060,17 @@ type EntryHistoryParams struct {
 	IncludeAppends *bool `form:"include_appends,omitempty" json:"include_appends,omitempty"`
 }
 
+// AdminHeatWeightsParams defines parameters for AdminHeatWeights.
+type AdminHeatWeightsParams struct {
+	// IncludeWindow Include the effective popularity display window and the currently verified deployment window, if search is deployed.
+	IncludeWindow *bool `form:"include_window,omitempty" json:"include_window,omitempty"`
+}
+
+// SaveHeatWeightsParams defines parameters for SaveHeatWeights.
+type SaveHeatWeightsParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // AdminPresentationParams defines parameters for AdminPresentation.
 type AdminPresentationParams struct {
 	SchoolId string `form:"school_id" json:"school_id"`
@@ -2029,6 +2080,11 @@ type AdminPresentationParams struct {
 type SavePresentationParams struct {
 	SchoolId       *string `form:"school_id,omitempty" json:"school_id,omitempty"`
 	IdempotencyKey string  `json:"Idempotency-Key"`
+}
+
+// SaveRecommendationPolicyParams defines parameters for SaveRecommendationPolicy.
+type SaveRecommendationPolicyParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
 // GetComposerParams defines parameters for GetComposer.
@@ -2303,8 +2359,14 @@ type BatchApproveAdminEntriesJSONRequestBody = AdminBatchApproveRequest
 // PreviewAttributionJSONRequestBody defines body for PreviewAttribution for application/json ContentType.
 type PreviewAttributionJSONRequestBody = AttributionInput
 
+// SaveHeatWeightsJSONRequestBody defines body for SaveHeatWeights for application/json ContentType.
+type SaveHeatWeightsJSONRequestBody = HeatWeightSettings
+
 // SavePresentationJSONRequestBody defines body for SavePresentation for application/json ContentType.
 type SavePresentationJSONRequestBody = Presentation
+
+// SaveRecommendationPolicyJSONRequestBody defines body for SaveRecommendationPolicy for application/json ContentType.
+type SaveRecommendationPolicyJSONRequestBody = RecommendationPolicySettings
 
 // DeleteOwnCourseTeacherNoteJSONRequestBody defines body for DeleteOwnCourseTeacherNote for application/json ContentType.
 type DeleteOwnCourseTeacherNoteJSONRequestBody = TeacherNoteRemoval
@@ -2628,6 +2690,23 @@ type ClientInterface interface {
 	// EntryHistory performs a GET /api/v1/reviews/admin/entries/{id}/history (the `EntryHistory` operationId) request.
 	EntryHistory(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AdminHeatWeights performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+	//
+	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
+	AdminHeatWeights(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveHeatWeightsWithBody performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveHeatWeights performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	SaveHeatWeights(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AdminPresentation performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 	AdminPresentation(ctx context.Context, params *AdminPresentationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2638,6 +2717,23 @@ type ClientInterface interface {
 	// SavePresentation performs a PUT /api/v1/reviews/admin/presentation (the `SavePresentation` operationId) request.
 	// Takes a body of the `application/json` content type.
 	SavePresentation(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AdminRecommendationPolicy performs a GET /api/v1/reviews/admin/recommendation-policy (the `AdminRecommendationPolicy` operationId) request.
+	//
+	// Reads the site-wide review recommendation thresholds using the current global reviews.configure permission.
+	AdminRecommendationPolicy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveRecommendationPolicyWithBody performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+	SaveRecommendationPolicyWithBody(ctx context.Context, params *SaveRecommendationPolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SaveRecommendationPolicy performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+	SaveRecommendationPolicy(ctx context.Context, params *SaveRecommendationPolicyParams, body SaveRecommendationPolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetComposer performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 	//
@@ -2949,6 +3045,53 @@ func (c *Client) EntryHistory(ctx context.Context, id PublicEntryID, params *Ent
 	return c.Client.Do(req)
 }
 
+// AdminHeatWeights performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+//
+// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
+func (c *Client) AdminHeatWeights(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminHeatWeightsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveHeatWeightsWithBody performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+// with any type of body and a specified content type.
+//
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+func (c *Client) SaveHeatWeightsWithBody(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveHeatWeightsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveHeatWeights performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+func (c *Client) SaveHeatWeights(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveHeatWeightsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // AdminPresentation performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 func (c *Client) AdminPresentation(ctx context.Context, params *AdminPresentationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAdminPresentationRequest(c.Server, params)
@@ -2980,6 +3123,53 @@ func (c *Client) SavePresentationWithBody(ctx context.Context, params *SavePrese
 // Takes a body of the `application/json` content type.
 func (c *Client) SavePresentation(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSavePresentationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AdminRecommendationPolicy performs a GET /api/v1/reviews/admin/recommendation-policy (the `AdminRecommendationPolicy` operationId) request.
+//
+// Reads the site-wide review recommendation thresholds using the current global reviews.configure permission.
+func (c *Client) AdminRecommendationPolicy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminRecommendationPolicyRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveRecommendationPolicyWithBody performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request,
+// with any type of body and a specified content type.
+//
+// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+func (c *Client) SaveRecommendationPolicyWithBody(ctx context.Context, params *SaveRecommendationPolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveRecommendationPolicyRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SaveRecommendationPolicy performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+func (c *Client) SaveRecommendationPolicy(ctx context.Context, params *SaveRecommendationPolicyParams, body SaveRecommendationPolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSaveRecommendationPolicyRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4415,6 +4605,113 @@ func NewEntryHistoryRequest(server string, id PublicEntryID, params *EntryHistor
 	return req, nil
 }
 
+// NewAdminHeatWeightsRequest constructs an http.Request for the AdminHeatWeights method
+func NewAdminHeatWeightsRequest(server string, params *AdminHeatWeightsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/heat-weights")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.IncludeWindow != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_window", *params.IncludeWindow, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSaveHeatWeightsRequest calls the generic SaveHeatWeights builder with application/json body
+func NewSaveHeatWeightsRequest(server string, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSaveHeatWeightsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSaveHeatWeightsRequestWithBody constructs an http.Request for the SaveHeatWeights method, with any body, and a specified content type
+func NewSaveHeatWeightsRequestWithBody(server string, params *SaveHeatWeightsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/heat-weights")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewAdminPresentationRequest constructs an http.Request for the AdminPresentation method
 func NewAdminPresentationRequest(server string, params *AdminPresentationParams) (*http.Request, error) {
 	var err error
@@ -4520,6 +4817,86 @@ func NewSavePresentationRequestWithBody(server string, params *SavePresentationP
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewAdminRecommendationPolicyRequest constructs an http.Request for the AdminRecommendationPolicy method
+func NewAdminRecommendationPolicyRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/recommendation-policy")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSaveRecommendationPolicyRequest calls the generic SaveRecommendationPolicy builder with application/json body
+func NewSaveRecommendationPolicyRequest(server string, params *SaveRecommendationPolicyParams, body SaveRecommendationPolicyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSaveRecommendationPolicyRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSaveRecommendationPolicyRequestWithBody constructs an http.Request for the SaveRecommendationPolicy method, with any body, and a specified content type
+func NewSaveRecommendationPolicyRequestWithBody(server string, params *SaveRecommendationPolicyParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/reviews/admin/recommendation-policy")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
@@ -6458,6 +6835,27 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	EntryHistoryWithResponse(ctx context.Context, id PublicEntryID, params *EntryHistoryParams, reqEditors ...RequestEditorFn) (*EntryHistoryResponse, error)
 
+	// AdminHeatWeightsWithResponse performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+	//
+	// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	AdminHeatWeightsWithResponse(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error)
+
+	// SaveHeatWeightsWithBodyWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SaveHeatWeightsWithBodyWithResponse(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error)
+
+	// SaveHeatWeightsWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+	SaveHeatWeightsWithResponse(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error)
+
 	// AdminPresentationWithResponse performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -6472,6 +6870,27 @@ type ClientWithResponsesInterface interface {
 	// SavePresentationWithResponse performs a PUT /api/v1/reviews/admin/presentation (the `SavePresentation` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	SavePresentationWithResponse(ctx context.Context, params *SavePresentationParams, body SavePresentationJSONRequestBody, reqEditors ...RequestEditorFn) (*SavePresentationResponse, error)
+
+	// AdminRecommendationPolicyWithResponse performs a GET /api/v1/reviews/admin/recommendation-policy (the `AdminRecommendationPolicy` operationId) request.
+	//
+	// Reads the site-wide review recommendation thresholds using the current global reviews.configure permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	AdminRecommendationPolicyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminRecommendationPolicyResponse, error)
+
+	// SaveRecommendationPolicyWithBodyWithResponse performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SaveRecommendationPolicyWithBodyWithResponse(ctx context.Context, params *SaveRecommendationPolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveRecommendationPolicyResponse, error)
+
+	// SaveRecommendationPolicyWithResponse performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+	SaveRecommendationPolicyWithResponse(ctx context.Context, params *SaveRecommendationPolicyParams, body SaveRecommendationPolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveRecommendationPolicyResponse, error)
 
 	// GetComposerWithResponse performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
 	//
@@ -7315,6 +7734,151 @@ func (r EntryHistoryResponse) ContentType() string {
 	return ""
 }
 
+type AdminHeatWeightsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *HeatWeightSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON200() *HeatWeightSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r AdminHeatWeightsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r AdminHeatWeightsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AdminHeatWeightsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AdminHeatWeightsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AdminHeatWeightsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SaveHeatWeightsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *HeatWeightSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON200() *HeatWeightSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SaveHeatWeightsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SaveHeatWeightsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SaveHeatWeightsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SaveHeatWeightsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SaveHeatWeightsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type AdminPresentationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -7475,6 +8039,151 @@ func (r SavePresentationResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SavePresentationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AdminRecommendationPolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RecommendationPolicySettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AdminRecommendationPolicyResponse) GetJSON200() *RecommendationPolicySettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AdminRecommendationPolicyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AdminRecommendationPolicyResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AdminRecommendationPolicyResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r AdminRecommendationPolicyResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r AdminRecommendationPolicyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AdminRecommendationPolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AdminRecommendationPolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AdminRecommendationPolicyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SaveRecommendationPolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RecommendationPolicySettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SaveRecommendationPolicyResponse) GetJSON200() *RecommendationPolicySettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SaveRecommendationPolicyResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SaveRecommendationPolicyResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SaveRecommendationPolicyResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SaveRecommendationPolicyResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SaveRecommendationPolicyResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SaveRecommendationPolicyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SaveRecommendationPolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SaveRecommendationPolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SaveRecommendationPolicyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -9497,6 +10206,45 @@ func (c *ClientWithResponses) EntryHistoryWithResponse(ctx context.Context, id P
 	return ParseEntryHistoryResponse(rsp)
 }
 
+// AdminHeatWeightsWithResponse performs a GET /api/v1/reviews/admin/heat-weights (the `AdminHeatWeights` operationId) request.
+//
+// Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) AdminHeatWeightsWithResponse(ctx context.Context, params *AdminHeatWeightsParams, reqEditors ...RequestEditorFn) (*AdminHeatWeightsResponse, error) {
+	rsp, err := c.AdminHeatWeights(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminHeatWeightsResponse(rsp)
+}
+
+// SaveHeatWeightsWithBodyWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request,
+// with any type of body and a specified content type.
+//
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SaveHeatWeightsWithBodyWithResponse(ctx context.Context, params *SaveHeatWeightsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error) {
+	rsp, err := c.SaveHeatWeightsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveHeatWeightsResponse(rsp)
+}
+
+// SaveHeatWeightsWithResponse performs a PUT /api/v1/reviews/admin/heat-weights (the `SaveHeatWeights` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot.
+func (c *ClientWithResponses) SaveHeatWeightsWithResponse(ctx context.Context, params *SaveHeatWeightsParams, body SaveHeatWeightsJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveHeatWeightsResponse, error) {
+	rsp, err := c.SaveHeatWeights(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveHeatWeightsResponse(rsp)
+}
+
 // AdminPresentationWithResponse performs a GET /api/v1/reviews/admin/presentation (the `AdminPresentation` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -9528,6 +10276,45 @@ func (c *ClientWithResponses) SavePresentationWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseSavePresentationResponse(rsp)
+}
+
+// AdminRecommendationPolicyWithResponse performs a GET /api/v1/reviews/admin/recommendation-policy (the `AdminRecommendationPolicy` operationId) request.
+//
+// Reads the site-wide review recommendation thresholds using the current global reviews.configure permission.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) AdminRecommendationPolicyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminRecommendationPolicyResponse, error) {
+	rsp, err := c.AdminRecommendationPolicy(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminRecommendationPolicyResponse(rsp)
+}
+
+// SaveRecommendationPolicyWithBodyWithResponse performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request,
+// with any type of body and a specified content type.
+//
+// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SaveRecommendationPolicyWithBodyWithResponse(ctx context.Context, params *SaveRecommendationPolicyParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SaveRecommendationPolicyResponse, error) {
+	rsp, err := c.SaveRecommendationPolicyWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveRecommendationPolicyResponse(rsp)
+}
+
+// SaveRecommendationPolicyWithResponse performs a PUT /api/v1/reviews/admin/recommendation-policy (the `SaveRecommendationPolicy` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended.
+func (c *ClientWithResponses) SaveRecommendationPolicyWithResponse(ctx context.Context, params *SaveRecommendationPolicyParams, body SaveRecommendationPolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveRecommendationPolicyResponse, error) {
+	rsp, err := c.SaveRecommendationPolicy(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSaveRecommendationPolicyResponse(rsp)
 }
 
 // GetComposerWithResponse performs a GET /api/v1/reviews/compose (the `GetComposer` operationId) request.
@@ -10441,6 +11228,121 @@ func ParseEntryHistoryResponse(rsp *http.Response) (*EntryHistoryResponse, error
 	return response, nil
 }
 
+// ParseAdminHeatWeightsResponse parses an HTTP response from a AdminHeatWeightsWithResponse call
+func ParseAdminHeatWeightsResponse(rsp *http.Response) (*AdminHeatWeightsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AdminHeatWeightsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest HeatWeightSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSaveHeatWeightsResponse parses an HTTP response from a SaveHeatWeightsWithResponse call
+func ParseSaveHeatWeightsResponse(rsp *http.Response) (*SaveHeatWeightsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SaveHeatWeightsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest HeatWeightSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseAdminPresentationResponse parses an HTTP response from a AdminPresentationWithResponse call
 func ParseAdminPresentationResponse(rsp *http.Response) (*AdminPresentationResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -10557,6 +11459,121 @@ func ParseSavePresentationResponse(rsp *http.Response) (*SavePresentationRespons
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAdminRecommendationPolicyResponse parses an HTTP response from a AdminRecommendationPolicyWithResponse call
+func ParseAdminRecommendationPolicyResponse(rsp *http.Response) (*AdminRecommendationPolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AdminRecommendationPolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RecommendationPolicySettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSaveRecommendationPolicyResponse parses an HTTP response from a SaveRecommendationPolicyWithResponse call
+func ParseSaveRecommendationPolicyResponse(rsp *http.Response) (*SaveRecommendationPolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SaveRecommendationPolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RecommendationPolicySettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Error

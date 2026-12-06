@@ -274,6 +274,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/admin/heat-weights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reads the shared heat weights and their global presentation revision. Requires current site-wide reviews.configure permission. Before the first heat policy update, returns the deployed values. The default response omits display-window fields for existing callers. */
+        get: operations["adminHeatWeights"];
+        /** @description Publishes course and teacher directory and popularity weights and, when supplied, the popularity display window for new rankings. Omitting window_days preserves its saved value. An expansion requires complete coverage of the configured deployment window and returns 409 heat_window_uncovered if coverage cannot be established. The limit for display changes does not control indexing or history cleanup. Requires current site-wide reviews.configure permission. A save records the actor, action and revision. Existing popularity pagination continues with its original ranking snapshot. */
+        put: operations["saveHeatWeights"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/admin/recommendation-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reads the site-wide review recommendation thresholds using the current global reviews.configure permission. */
+        get: operations["adminRecommendationPolicy"];
+        /** @description Publishes global thresholds. Requires reviews.configure at site scope; records the actor, action and revision automatically. Scores must rise strictly from average to recommended to strongly recommended. */
+        put: operations["saveRecommendationPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews/admin/presentation": {
         parameters: {
             query?: never;
@@ -681,9 +717,9 @@ export interface components {
             object_id: components["schemas"]["PublicEntryID"];
             revision: number;
         };
+        /** @description 批量通过待审评价和回复。服务端按条记录操作者、时间、通过动作及对象。 */
         AdminBatchApproveRequest: {
             school_id: string;
-            reason: string;
             items: components["schemas"]["AdminBatchItem"][];
         };
         AdminBatchItemResult: {
@@ -756,6 +792,40 @@ export interface components {
          * @enum {string}
          */
         Recommendation: "unrated" | "not_recommended" | "average" | "recommended" | "strongly_recommended";
+        /** @description At least one of the view, favorite and review weights must be greater than zero. */
+        HeatWeights: {
+            /** @description Weight of recorded views. */
+            view_weight: number;
+            /** @description Weight of favorites. */
+            favorite_weight: number;
+            /** @description Weight of visible reviews. */
+            review_weight: number;
+            /** @description Weight of interactions in the popularity lists. */
+            interaction_weight: number;
+        };
+        HeatWeightSettings: {
+            /**
+             * Format: int64
+             * @description Current or expected global presentation revision; 0 before the first save.
+             */
+            revision: number;
+            weights: components["schemas"]["HeatWeights"];
+            /** @description Number of Beijing calendar days displayed for a fresh popularity ranking, including today. The server also applies the verified deployment limit. */
+            window_days?: number;
+            /** @description Present on opt-in reads after a successful rebuild covers the current deployment window. When absent, the configured display window may only be retained or shortened. */
+            readonly verified_window_days?: number;
+        };
+        RecommendationPolicySettings: {
+            minimum_samples: number;
+            strongly_recommended_at: number;
+            recommended_at: number;
+            average_at: number;
+            /**
+             * Format: int64
+             * @description Current or expected global presentation revision; 0 before the first save.
+             */
+            revision: number;
+        };
         RecommendationPolicy: {
             /** @enum {string} */
             status: "Accepted";
@@ -2881,6 +2951,263 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Revision or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminHeatWeights: {
+        parameters: {
+            query?: {
+                /** @description Include the effective popularity display window and the currently verified deployment window, if search is deployed. */
+                include_window?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatWeightSettings"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    saveHeatWeights: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeatWeightSettings"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatWeightSettings"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Revision or idempotency conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    adminRecommendationPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationPolicySettings"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not permitted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Required dependency unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    saveRecommendationPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationPolicySettings"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationPolicySettings"];
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not permitted */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
