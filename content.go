@@ -23,6 +23,23 @@ type readingAdmission struct {
 	school  string
 }
 
+type resolvedSchoolContextKey struct{}
+
+// WithResolvedSchool attaches an output slot that receives the school ID
+// resolved by live Access authorization during a read operation.
+func WithResolvedSchool(ctx context.Context, out *string) context.Context {
+	if out == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, resolvedSchoolContextKey{}, out)
+}
+
+func recordResolvedSchool(ctx context.Context, school string) {
+	if slot, ok := ctx.Value(resolvedSchoolContextKey{}).(*string); ok && slot != nil {
+		*slot = school
+	}
+}
+
 func (s *Service) contentScope(ctx context.Context, p Principal, school string) (string, error) {
 	if p.Subject == "" {
 		return "", ErrUnauthenticated
@@ -34,6 +51,7 @@ func (s *Service) contentScope(ctx context.Context, p Principal, school string) 
 		if school != "" && school != grant.school {
 			return "", ErrForbidden
 		}
+		recordResolvedSchool(ctx, grant.school)
 		return grant.school, nil
 	}
 	grant, e := s.authorize(ctx, p, "read_full", school)
@@ -49,6 +67,7 @@ func (s *Service) contentScope(ctx context.Context, p Principal, school string) 
 	if school != "" && school != grant.SchoolID {
 		return "", ErrForbidden
 	}
+	recordResolvedSchool(ctx, grant.SchoolID)
 	return grant.SchoolID, nil
 }
 func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target string, from, until *time.Time, after string, limit int) (Statistics, error) {
@@ -68,6 +87,7 @@ func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target s
 	if e != nil {
 		return Statistics{}, e
 	}
+	defer aead.close()
 	cursor, e := openCommunityCursor(aead, scope, after)
 	if e != nil {
 		return Statistics{}, e

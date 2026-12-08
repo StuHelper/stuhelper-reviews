@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func (s *Service) validateAppendTarget(t Transaction, p Principal, entry Entry, revision int64, now time.Time) error {
+func (s *Service) validateAppendTarget(ctx context.Context, t Transaction, p Principal, entry Entry, revision int64, now time.Time) error {
 	if entry.Owner != p.Subject {
 		return ErrNotFound
 	}
@@ -24,21 +24,33 @@ func (s *Service) validateAppendTarget(t Transaction, p Principal, entry Entry, 
 	if entry.ID != entry.RootID || (entry.Input.Kind != "course" && entry.Input.Kind != "mentor") {
 		return ErrInput
 	}
-	if entry.Revision != revision || entry.State != "published" || len(entry.Appends) >= s.maxAppends() {
+	maxAppends, err := s.maxAppendsFor(ctx, entry.SchoolID)
+	if err != nil {
+		return err
+	}
+	if entry.Revision != revision || entry.State != "published" || len(entry.Appends) >= maxAppends {
 		return ErrConflict
 	}
 	if entry.Input.Kind == "course" {
 		if entry.FirstPublishedAt == nil {
 			return conflictStateErr("invalid_state", "state")
 		}
-		retryAt := entry.FirstPublishedAt.Add(s.Config.EditWindow).UTC()
+		editWindow, err := s.editWindowFor(ctx, entry.SchoolID)
+		if err != nil {
+			return err
+		}
+		retryAt := entry.FirstPublishedAt.Add(editWindow).UTC()
 		if now.Before(retryAt) {
 			return ErrorDetail{Base: ErrConflict, Subcode: "append_window_not_open", Field: "action", RetryAt: &retryAt}
 		}
 	}
-	if s.Config.AppendCooldown > 0 && len(entry.Appends) > 0 {
+	cooldown, err := s.appendCooldownFor(ctx, entry.SchoolID)
+	if err != nil {
+		return err
+	}
+	if cooldown > 0 && len(entry.Appends) > 0 {
 		last := entry.Appends[len(entry.Appends)-1]
-		if now.Before(last.CreatedAt.Add(s.Config.AppendCooldown)) {
+		if now.Before(last.CreatedAt.Add(cooldown)) {
 			return ErrConflict
 		}
 	}
@@ -68,7 +80,7 @@ func (s *Service) appendEntry(ctx context.Context, p Principal, id, key string, 
 		if err != nil {
 			return err
 		}
-		if err = s.validateAppendTarget(t, p, entry, in.Revision, s.now()); err != nil {
+		if err = s.validateAppendTarget(ctx, t, p, entry, in.Revision, s.now()); err != nil {
 			return err
 		}
 		snapshot = entry
@@ -132,7 +144,7 @@ func (s *Service) appendEntry(ctx context.Context, p Principal, id, key string, 
 			return err
 		}
 		now = s.now()
-		if err = s.validateAppendTarget(t, p, entry, in.Revision, now); err != nil {
+		if err = s.validateAppendTarget(ctx, t, p, entry, in.Revision, now); err != nil {
 			return err
 		}
 		appendState := "published"

@@ -26,8 +26,12 @@ func validModerationReasonCode(code string) bool {
 
 // Apply executes a moderation decision after authorization for this object/school.
 // A decision ID and content revision fence every retry and stale delivery.
-func (s *Service) Apply(ctx context.Context, p Principal, d Decision) (Result, error) {
-	var out Result
+func (s *Service) Apply(ctx context.Context, p Principal, d Decision) (out Result, err error) {
+	defer func() {
+		if err == nil {
+			s.invalidateSummaryCache()
+		}
+	}()
 	if p.Subject == "" {
 		return out, ErrForbidden
 	}
@@ -65,7 +69,7 @@ func (s *Service) Apply(ctx context.Context, p Principal, d Decision) (Result, e
 	h := hash(d)
 	if d.Action == "reassign" {
 		var replayed bool
-		err := s.Repo.Transaction(ctx, func(t Transaction) error {
+		err = s.Repo.Transaction(ctx, func(t Transaction) error {
 			var err error
 			out, replayed, err = replay(t, rk, h, s.now())
 			return err
@@ -81,7 +85,7 @@ func (s *Service) Apply(ctx context.Context, p Principal, d Decision) (Result, e
 			return out, ErrConflict
 		}
 	}
-	err := s.Repo.Transaction(ctx, func(t Transaction) error {
+	err = s.Repo.Transaction(ctx, func(t Transaction) error {
 		entry, e := t.Entry(d.ObjectID)
 		if e != nil {
 			return e
@@ -426,5 +430,8 @@ func (s *Service) batchApprove(ctx context.Context, p Principal, key string, req
 		out = AdminBatchApproveResponse{Items: results}
 		return t.SaveReplay(rk, Replay{Owner: p.Subject, Digest: h, Batch: &out, Until: s.now().Add(24 * time.Hour), ObjectID: req.SchoolID})
 	})
+	if err == nil {
+		s.invalidateSummaryCache()
+	}
 	return out, err
 }

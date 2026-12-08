@@ -258,8 +258,9 @@ type Filter struct {
 	Limit                                                int
 }
 type Page struct {
-	Items []View `json:"items"`
-	Next  string `json:"next"`
+	Items                 []View `json:"items"`
+	Next                  string `json:"next"`
+	LowScoreFoldThreshold *int   `json:"low_score_fold_threshold,omitempty"`
 }
 type AdminEntry struct {
 	Appends              []Append   `json:"appends,omitempty"`

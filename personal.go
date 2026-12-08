@@ -177,7 +177,11 @@ func (s *Service) SaveDraft(ctx context.Context, p Principal, id, key string, in
 				if err != nil {
 					return err
 				}
-				if count >= s.maxDrafts() {
+				maxDrafts, err := s.maxDraftsFor(ctx)
+				if err != nil {
+					return err
+				}
+				if count >= maxDrafts {
 					return ErrConflict
 				}
 			}

@@ -31,7 +31,42 @@
             },
             "headers": {
               "Vary": {
-                "description": "Includes X-Review-Text-Encoding.",
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified — current authorized representation matches If-None-Match.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
                 "schema": {
                   "type": "string"
                 }
@@ -281,6 +316,16 @@
           },
           {
             "$ref": "#/components/parameters/ReviewTextEncoding"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "Strong ETag validator returned by a previous 200 response.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
           }
         ],
         "description": "Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection."
@@ -601,7 +646,42 @@
             },
             "headers": {
               "Vary": {
-                "description": "Includes X-Review-Text-Encoding.",
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified — current authorized representation matches If-None-Match.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
                 "schema": {
                   "type": "string"
                 }
@@ -747,6 +827,16 @@
           },
           {
             "$ref": "#/components/parameters/ReviewTextEncoding"
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "Strong ETag validator returned by a previous 200 response.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
           }
         ],
         "description": "Requires current content admission in the served school: valid campus eligibility or verified teacher status. Missing admission returns 403; unavailable required facts return 503. No preview, content, counts or statistics are returned on rejection."
@@ -1076,6 +1166,49 @@
                   "$ref": "#/components/schemas/Statistics"
                 }
               }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified — current authorized representation matches If-None-Match.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
@@ -1221,6 +1354,16 @@
               "minimum": 1,
               "maximum": 100,
               "default": 20
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "Strong ETag validator returned by a previous 200 response.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
             }
           }
         ],
@@ -3853,6 +3996,49 @@
                   "$ref": "#/components/schemas/ReviewSummaries"
                 }
               }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified — current authorized representation matches If-None-Match.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
@@ -3984,6 +4170,16 @@
             "schema": {
               "type": "boolean",
               "default": false
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "Strong ETag validator returned by a previous 200 response.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
             }
           }
         ],
@@ -4179,6 +4375,49 @@
                   "$ref": "#/components/schemas/TeacherNotes"
                 }
               }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified — current authorized representation matches If-None-Match.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Strong entity tag for the current authorized representation.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "Headers that vary the representation.",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
@@ -4221,16 +4460,6 @@
               }
             }
           },
-          "503": {
-            "description": "Required dependency unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Guard 的读取额度已用尽。",
             "content": {
@@ -4262,6 +4491,16 @@
                 "description": "当前固定窗口的剩余秒数，向上取整。"
               }
             }
+          },
+          "503": {
+            "description": "Required dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4281,13 +4520,31 @@
           {
             "in": "query",
             "name": "after",
-            "schema": { "type": "string", "maxLength": 1024 },
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
             "description": "上一页 next，绑定当前账号和课程。"
           },
           {
             "in": "query",
             "name": "limit",
-            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 100 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "Strong ETag validator returned by a previous 200 response.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
           }
         ]
       },
@@ -4935,6 +5192,12 @@
           "next": {
             "type": "string",
             "description": "Continuation token. Pass it unchanged as after."
+          },
+          "low_score_fold_threshold": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": -1,
+            "description": "Active net-vote fold threshold resolved for the reader school."
           }
         },
         "required": [
@@ -6391,6 +6654,12 @@
             "pattern": "^[A-Za-z0-9_-]{22}$",
             "readOnly": true,
             "description": "Fresh 16-byte response nonce in unpadded base64url. Present together with text_encoding at the response root."
+          },
+          "low_score_fold_threshold": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": -1,
+            "description": "Active net-vote fold threshold resolved for the reader school."
           }
         },
         "required": [

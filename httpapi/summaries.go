@@ -23,8 +23,9 @@ func (h Handler) summaries(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 	}
-	v, err := h.Service.ReadSummaries(req.Context(), p, query.Get("kind"), strings.Split(query.Get("ids"), ","), charts)
-	respond(w, v, err)
+	var school string
+	v, err := h.Service.ReadSummaries(r.WithResolvedSchool(req.Context(), &school), p, query.Get("kind"), strings.Split(query.Get("ids"), ","), charts)
+	respondConditional(w, req, "reviews/summaries:"+p.Subject+":"+school+":"+req.URL.RawQuery, v, v, err)
 }
 
 func (h Handler) overview(w http.ResponseWriter, req *http.Request) {
