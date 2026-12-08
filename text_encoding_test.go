@@ -110,12 +110,19 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 					t.Fatalf("text is missing from plaintext or present on the encoded wire: %.30s", text)
 				}
 			}
-			for _, rec := range []*httptest.ResponseRecorder{plaintext, encoded} {
-				if rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("Vary") != reviewTextHeader {
-					t.Fatalf("response negotiation headers: %v", rec.Header())
+			if strings.HasPrefix(tc.path, api+"/me/") {
+				if plaintext.Header().Get("Cache-Control") != "no-store" || plaintext.Header().Get("Vary") != reviewTextHeader {
+					t.Fatalf("own response negotiation headers: %v", plaintext.Header())
+				}
+			} else {
+				if plaintext.Header().Get("Cache-Control") != "private, no-cache" || !strings.Contains(plaintext.Header().Get("Vary"), reviewTextHeader) || plaintext.Header().Get("ETag") == "" {
+					t.Fatalf("community plaintext negotiation headers: %v", plaintext.Header())
 				}
 			}
-			if plaintext.Header().Get("Content-Type") != "application/json" || encoded.Header().Get("Content-Type") != reviewTextMedia {
+			if encoded.Header().Get("Cache-Control") != "no-store" || encoded.Header().Get("Vary") != reviewTextHeader {
+				t.Fatalf("encoded response negotiation headers: %v", encoded.Header())
+			}
+			if !strings.HasPrefix(plaintext.Header().Get("Content-Type"), "application/json") || encoded.Header().Get("Content-Type") != reviewTextMedia {
 				t.Fatal("incorrect media types for the two representations")
 			}
 			switch tc.name {

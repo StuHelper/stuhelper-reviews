@@ -3,6 +3,8 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/StuHelper/stuhelper-platform/transport"
 	reviews "github.com/StuHelper/stuhelper-reviews"
 )
 
@@ -190,6 +193,25 @@ func respond(w http.ResponseWriter, v any, e error) {
 	writeJSON(w, "application/json", v)
 }
 
+func respondConditional(w http.ResponseWriter, r *http.Request, scopeVary string, etagPayload, body any, e error) {
+	if e != nil {
+		respond(w, nil, e)
+		return
+	}
+	encoded, err := json.Marshal(etagPayload)
+	if err != nil {
+		respond(w, nil, reviews.ErrUnavailable)
+		return
+	}
+	sum := sha256.Sum256(encoded)
+	transport.RespondConditionalJSON(w, r, transport.ConditionalOptions{
+		ScopeVary:    scopeVary,
+		ETagRevision: hex.EncodeToString(sum[:16]),
+		Public:       false,
+		ComputeBody:  func() (any, error) { return body, nil },
+	})
+}
+
 func writeJSON(w http.ResponseWriter, mediaType string, v any) {
 	w.Header().Set("Content-Type", mediaType)
 	_ = json.NewEncoder(w).Encode(v)
@@ -309,7 +331,8 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 		respondReviewPage(w, r, reviews.Page{}, e)
 		return
 	}
-	v, e := h.Service.CommunityPage(r.Context(), p, p.Subject, reviews.Filter{
+	var school string
+	v, e := h.Service.CommunityPage(reviews.WithResolvedSchool(r.Context(), &school), p, p.Subject, reviews.Filter{
 		IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers,
 		IncludeReplyPreview: preview, Featured: featured, HasTeacherReply: hasTeacherReply,
 		RatingGroup: q.Get("rating_group"), Kind: q.Get("kind"), TargetID: q.Get("target_id"),
@@ -319,7 +342,7 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 	if e == nil {
 		v.Items, e = h.publicViews(r.Context(), v.Items)
 	}
-	respondReviewPage(w, r, v, e)
+	respondReviewPage(w, withReviewCacheScope(r, p.Subject, school), v, e)
 }
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
@@ -346,8 +369,9 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 		respondReviewView(w, r, reviews.View{}, e)
 		return
 	}
-	v, e := h.Service.GetWithOptions(r.Context(), p, id, reviews.ViewOptions{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers})
-	h.respondEntryView(w, r, v, e)
+	var school string
+	v, e := h.Service.GetWithOptions(reviews.WithResolvedSchool(r.Context(), &school), p, id, reviews.ViewOptions{IncludeAppends: appends, IncludeParentSummary: parentSummary, IncludeTeacherIDs: teachers})
+	h.respondEntryView(w, withReviewCacheScope(r, p.Subject, school), v, e)
 }
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
@@ -426,8 +450,9 @@ func (h Handler) statistics(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, e)
 		return
 	}
-	v, e := h.Service.ReadStatsPage(r.Context(), p, q.Get("kind"), q.Get("target_id"), from, until, q.Get("after"), n)
-	respond(w, v, e)
+	var school string
+	v, e := h.Service.ReadStatsPage(reviews.WithResolvedSchool(r.Context(), &school), p, q.Get("kind"), q.Get("target_id"), from, until, q.Get("after"), n)
+	respondConditional(w, r, "reviews/statistics:"+p.Subject+":"+school+":"+r.URL.RawQuery, v, v, e)
 }
 func (h Handler) mine(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)

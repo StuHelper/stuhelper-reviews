@@ -4,7 +4,8 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/rand"
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 )
@@ -16,22 +17,38 @@ type communityContinuation struct {
 	Pages int    `json:"pages"`
 }
 
-func (s *Service) communityCursorCipher(ctx context.Context) (cipher.AEAD, error) {
+type cursorCipher struct {
+	aead cipher.AEAD
+	key  []byte
+}
+
+func (c cursorCipher) close() {
+	clear(c.key)
+}
+
+func (s *Service) communityCursorCipher(ctx context.Context) (cursorCipher, error) {
 	key, err := s.Repo.CommunityCursorKey(ctx)
 	if err != nil {
-		return nil, err
+		return cursorCipher{}, err
 	}
 	if len(key) != 32 {
-		return nil, ErrUnavailable
+		clear(key)
+		return cursorCipher{}, ErrUnavailable
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return nil, ErrUnavailable
+		clear(key)
+		return cursorCipher{}, ErrUnavailable
 	}
-	return cipher.NewGCM(block)
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
+		clear(key)
+		return cursorCipher{}, ErrUnavailable
+	}
+	return cursorCipher{aead: aead, key: key}, nil
 }
 
-func openCommunityCursor(aead cipher.AEAD, scope, token string) (communityContinuation, error) {
+func openCommunityCursor(c cursorCipher, scope, token string) (communityContinuation, error) {
 	var cursor communityContinuation
 	if token == "" {
 		return cursor, nil
@@ -40,11 +57,11 @@ func openCommunityCursor(aead cipher.AEAD, scope, token string) (communityContin
 		return cursor, ErrInput
 	}
 	sealed, err := base64.RawURLEncoding.Strict().DecodeString(token)
-	size := aead.NonceSize()
-	if err != nil || len(sealed) < size+aead.Overhead() {
+	size := c.aead.NonceSize()
+	if err != nil || len(sealed) < size+c.aead.Overhead() {
 		return cursor, ErrInput
 	}
-	raw, err := aead.Open(nil, sealed[:size], sealed[size:], []byte(scope))
+	raw, err := c.aead.Open(nil, sealed[:size], sealed[size:], []byte(scope))
 	if err != nil || json.Unmarshal(raw, &cursor) != nil || cursor.After == "" || len(cursor.After) > 512 ||
 		cursor.Pages < 1 || cursor.Pages >= maximumCommunityPages {
 		return communityContinuation{}, ErrInput
@@ -52,7 +69,7 @@ func openCommunityCursor(aead cipher.AEAD, scope, token string) (communityContin
 	return cursor, nil
 }
 
-func sealCommunityCursor(aead cipher.AEAD, scope, after string, pages int) (string, error) {
+func sealCommunityCursor(c cursorCipher, scope, after string, pages int) (string, error) {
 	if after == "" || pages >= maximumCommunityPages {
 		return "", nil
 	}
@@ -60,11 +77,13 @@ func sealCommunityCursor(aead cipher.AEAD, scope, after string, pages int) (stri
 	if err != nil {
 		return "", ErrUnavailable
 	}
-	nonce := make([]byte, aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return "", ErrUnavailable
-	}
-	return base64.RawURLEncoding.EncodeToString(aead.Seal(nonce, nonce, raw, []byte(scope))), nil
+	mac := hmac.New(sha256.New, c.key)
+	_, _ = mac.Write([]byte("stuhelper:reviews-cursor-nonce\x00"))
+	_, _ = mac.Write([]byte(scope))
+	_, _ = mac.Write([]byte{0})
+	_, _ = mac.Write(raw)
+	nonce := mac.Sum(nil)[:c.aead.NonceSize()]
+	return base64.RawURLEncoding.EncodeToString(c.aead.Seal(nonce, nonce, raw, []byte(scope))), nil
 }
 
 // CommunityPage applies the served page boundary to Reviews and delegated
@@ -88,6 +107,7 @@ func (s *Service) CommunityPage(ctx context.Context, p Principal, owner string, 
 	if err != nil {
 		return Page{}, err
 	}
+	defer aead.close()
 	cursor, err := openCommunityCursor(aead, scope, f.After)
 	if err != nil {
 		return Page{}, err

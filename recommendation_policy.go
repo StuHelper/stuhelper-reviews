@@ -84,6 +84,7 @@ func (s *Service) SaveRecommendationPolicy(ctx context.Context, p Principal, key
 	if err != nil {
 		return RecommendationSettings{}, err
 	}
+	s.invalidateSummaryCache()
 	return saved, nil
 }
 

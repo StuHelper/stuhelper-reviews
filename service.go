@@ -10,6 +10,9 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/StuHelper/stuhelper-platform/cache"
+	"github.com/StuHelper/stuhelper-platform/policy"
 )
 
 type Config struct {
@@ -35,8 +38,10 @@ type Service struct {
 	Moderation             Moderation
 	Profiles               Profiles
 	Config                 Config
+	Policies               *policy.Store
 	Clock                  func() time.Time
 	VerifiedHeatWindowDays func(context.Context) (int, error)
+	summaryCache           *cache.ReadThroughCache[string, []SummaryAggregate]
 }
 
 func New(repo Repository, catalog Catalog, access Access, moderation Moderation, profiles Profiles, c Config) (*Service, error) {
@@ -58,7 +63,15 @@ func New(repo Repository, catalog Catalog, access Access, moderation Moderation,
 	if c.MaxDrafts <= 0 {
 		c.MaxDrafts = DefaultMaxDrafts
 	}
-	return &Service{Repo: repo, Catalog: catalog, Access: access, Moderation: moderation, Profiles: profiles, Config: c}, nil
+	svc := &Service{Repo: repo, Catalog: catalog, Access: access, Moderation: moderation, Profiles: profiles, Config: c}
+	svc.summaryCache = cache.New[string, []SummaryAggregate](1024, 15*time.Second, func() time.Time { return svc.now() })
+	return svc, nil
+}
+
+func (s *Service) invalidateSummaryCache() {
+	if s != nil && s.summaryCache != nil {
+		s.summaryCache.InvalidateAll()
+	}
 }
 func (s *Service) maxAppends() int {
 	if s.Config.MaxAppends <= 0 {
@@ -303,8 +316,12 @@ func (s *Service) PublishDraft(ctx context.Context, p Principal, id, key string,
 	}
 	return s.create(ctx, p, key, in.Input, id, in.Revision)
 }
-func (s *Service) create(ctx context.Context, p Principal, key string, in Input, draftID string, draftRevision int64) (Result, error) {
-	var out Result
+func (s *Service) create(ctx context.Context, p Principal, key string, in Input, draftID string, draftRevision int64) (out Result, err error) {
+	defer func() {
+		if err == nil {
+			s.invalidateSummaryCache()
+		}
+	}()
 	if p.Subject == "" {
 		return out, ErrForbidden
 	}
@@ -634,8 +651,12 @@ func (s *Service) publishReply(ctx context.Context, p Principal, parent, key str
 	})
 	return out, err
 }
-func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Action) (Result, error) {
-	var out Result
+func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Action) (out Result, err error) {
+	defer func() {
+		if err == nil {
+			s.invalidateSummaryCache()
+		}
+	}()
 	if p.Subject == "" {
 		return out, ErrForbidden
 	}
@@ -683,7 +704,7 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 	var preEntry Entry
 	var preIdentity Identity
 	replayed := false
-	err := s.Repo.Transaction(ctx, func(t Transaction) error {
+	err = s.Repo.Transaction(ctx, func(t Transaction) error {
 		cached, ok, e := replay(t, rk, h, s.now())
 		if e != nil {
 			return e
@@ -878,7 +899,11 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 		if _, e = s.accessible(t, id); e != nil {
 			return e
 		}
-		if entry.FirstPublishedAt == nil || !s.now().Before(entry.FirstPublishedAt.Add(s.Config.EditWindow)) {
+		editWindow, e := s.editWindowFor(ctx, entry.SchoolID)
+		if e != nil {
+			return e
+		}
+		if entry.FirstPublishedAt == nil || !s.now().Before(entry.FirstPublishedAt.Add(editWindow)) {
 			return NewErrorDetail(ErrWindow, "edit_window_expired", "action", nil)
 		}
 		entry.ChangeOrigin = "author"
@@ -891,8 +916,12 @@ func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Ac
 				return e
 			}
 		} else {
+			draftLifetime, e := s.draftLifetimeFor(ctx)
+			if e != nil {
+				return e
+			}
 			entry.State = "withdrawn"
-			until := s.now().Add(s.Config.DraftLifetime)
+			until := s.now().Add(draftLifetime)
 			entry.ExpiresAt = &until
 			if e = t.SaveEntry(entry); e != nil {
 				return e

@@ -112,6 +112,7 @@ func (s *Service) ListTeacherNotes(ctx context.Context, p Principal, course, aft
 	if err != nil {
 		return out, err
 	}
+	defer aead.close()
 	cursor, err := openCommunityCursor(aead, scope, after)
 	if err != nil {
 		return out, err

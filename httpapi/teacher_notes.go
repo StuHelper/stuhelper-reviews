@@ -23,8 +23,9 @@ func (h Handler) listTeacherNotes(w http.ResponseWriter, req *http.Request) {
 			return
 		}
 	}
-	out, err := h.Service.ListTeacherNotes(req.Context(), p, req.PathValue("course_id"), q.Get("after"), n)
-	respond(w, out, err)
+	var school string
+	out, err := h.Service.ListTeacherNotes(reviews.WithResolvedSchool(req.Context(), &school), p, req.PathValue("course_id"), q.Get("after"), n)
+	respondConditional(w, req, "reviews/teacher-notes:"+p.Subject+":"+school+":"+req.PathValue("course_id")+":"+req.URL.RawQuery, out, out, err)
 }
 
 func (h Handler) saveTeacherNote(w http.ResponseWriter, req *http.Request) {

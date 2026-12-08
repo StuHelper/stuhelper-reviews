@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -252,8 +253,12 @@ func TestOpenAPISchemasHTTPContractAndDecisionParity(t *testing.T) {
 				t.Fatalf("%s returned a body", opKey)
 			}
 		} else {
+			mediaType, _, err := mime.ParseMediaType(w.Header().Get("Content-Type"))
+			if err != nil {
+				t.Fatalf("%s invalid Content-Type %q: %v", opKey, w.Header().Get("Content-Type"), err)
+			}
 			resURI := ptrBase + "/responses/" + strconv.Itoa(wantStatus) + "/content/" +
-				escapeJSONPointer(w.Header().Get("Content-Type")) + "/schema"
+				escapeJSONPointer(mediaType) + "/schema"
 			validateJSON(resURI, w.Body.Bytes())
 		}
 		if wantStatus >= 200 && wantStatus < 300 {

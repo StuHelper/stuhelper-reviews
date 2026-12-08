@@ -2,6 +2,7 @@ package reviews
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"maps"
 	"math"
@@ -90,10 +91,36 @@ type ReviewSummaries struct {
 type SummaryAggregate struct {
 	TargetID, CourseID, TermID string
 	ReviewCount                int64
+	LatestAt                   time.Time
 	Sums, Counts               [5]int64
 	Histogram                  [5][5]int64
 	Assessments                [len(assessmentMethods)]int64
 }
+
+var emptySummaryEpoch = time.Date(2023, 9, 1, 0, 0, 0, 0, time.UTC)
+
+// SummaryStamp captures the exact MVCC-visible set of published course reviews
+// matching a prepared SummaryQuery, immune to out-of-order concurrent commits.
+type SummaryStamp struct {
+	Count       int64
+	RevisionSum int64
+	Digest      int64
+}
+
+type SummaryStampTransaction interface {
+	SummaryStamp(SummaryQuery) (SummaryStamp, error)
+}
+
+type SummarySnapshotReader interface {
+	SummaryAggregatesWithStamp(context.Context, SummaryQuery) ([]SummaryAggregate, SummaryStamp, error)
+}
+
+type staleSummarySnapshot struct {
+	rows []SummaryAggregate
+}
+
+func (*staleSummarySnapshot) Error() string { return "summary snapshot changed" }
+
 type SummaryReference struct {
 	TermOrderKey                          int
 	ID, CanonicalID, SchoolID, Kind, Name string
@@ -122,9 +149,25 @@ type SummaryQuery struct {
 	AssessmentMethods                         []AssessmentMethod
 }
 
+func (s *Service) summaryStamp(ctx context.Context, query SummaryQuery) (SummaryStamp, bool, error) {
+	var stamp SummaryStamp
+	supported := false
+	err := s.Repo.Transaction(ctx, func(tx Transaction) error {
+		port, ok := tx.(SummaryStampTransaction)
+		if !ok {
+			return nil
+		}
+		supported = true
+		var e error
+		stamp, e = port.SummaryStamp(query)
+		return e
+	})
+	return stamp, supported, err
+}
+
 func validSummaryKind(kind string) bool { return kind == "course" || kind == "teacher" }
 func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, ids []string, charts bool) (ReviewSummaries, error) {
-	out := ReviewSummaries{Items: []ReviewSummary{}, GeneratedAt: s.now()}
+	out := ReviewSummaries{Items: []ReviewSummary{}, GeneratedAt: emptySummaryEpoch}
 	school, err := s.contentScope(ctx, p, "")
 	if err != nil {
 		return out, err
@@ -171,9 +214,12 @@ func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, i
 	if err != nil {
 		return out, err
 	}
-	metrics, err := s.summaryMetrics(ctx, kind, school, canonical, charts, out.Policy)
+	metrics, generatedAt, err := s.summaryMetricsWithTime(ctx, kind, school, canonical, charts, out.Policy)
 	if err != nil {
 		return out, err
+	}
+	if !generatedAt.IsZero() {
+		out.GeneratedAt = generatedAt.UTC()
 	}
 	byID := map[string]ReviewSummary{}
 	for _, metric := range metrics {
@@ -233,9 +279,14 @@ func (s *Service) directoryMetrics(ctx context.Context, p Principal, kind, schoo
 }
 
 func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targets []string, charts bool, policy RecommendationPolicy) ([]ReviewSummary, error) {
+	items, _, err := s.summaryMetricsWithTime(ctx, kind, school, targets, charts, policy)
+	return items, err
+}
+
+func (s *Service) summaryMetricsWithTime(ctx context.Context, kind, school string, targets []string, charts bool, policy RecommendationPolicy) ([]ReviewSummary, time.Time, error) {
 	port, ok := s.Catalog.(SummaryCatalog)
 	if !ok {
-		return nil, ErrUnavailable
+		return nil, time.Time{}, ErrUnavailable
 	}
 	query := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, Charts: charts, Now: s.now()}
 	if kind == "course" && len(targets) > 0 {
@@ -243,9 +294,16 @@ func (s *Service) summaryMetrics(ctx context.Context, kind, school string, targe
 	}
 	rows, err := s.readSummaryRows(ctx, port, query)
 	if err != nil {
-		return nil, err
+		return nil, time.Time{}, err
 	}
-	return s.foldSummaries(ctx, port, kind, school, rows, charts, policy)
+	latest := emptySummaryEpoch
+	for _, row := range rows {
+		if row.LatestAt.After(latest) {
+			latest = row.LatestAt.UTC()
+		}
+	}
+	items, err := s.foldSummaries(ctx, port, kind, school, rows, charts, policy)
+	return items, latest, err
 }
 
 func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, query SummaryQuery) ([]SummaryAggregate, error) {
@@ -257,6 +315,8 @@ func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, quer
 			return nil, err
 		}
 		query.ExpandedTargets = append(slices.Clone(targets), slices.Collect(maps.Keys(query.TargetAliases))...)
+		slices.Sort(query.ExpandedTargets)
+		query.ExpandedTargets = slices.Compact(query.ExpandedTargets)
 		if kind == "course" {
 			query.CourseAliases = query.TargetAliases
 		}
@@ -282,17 +342,53 @@ func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, quer
 			}
 		}
 	}
-	var rows []SummaryAggregate
-	err = s.Repo.Transaction(ctx, func(tx Transaction) error {
-		reader, ok := tx.(SummaryTransaction)
-		if !ok {
-			return ErrUnavailable
+	loadRows := func(loadCtx context.Context) ([]SummaryAggregate, error) {
+		var rows []SummaryAggregate
+		err := s.Repo.Transaction(loadCtx, func(tx Transaction) error {
+			reader, ok := tx.(SummaryTransaction)
+			if !ok {
+				return ErrUnavailable
+			}
+			var err error
+			rows, err = reader.SummaryAggregates(query)
+			return err
+		})
+		return rows, err
+	}
+	if s.summaryCache != nil && len(targets) > 0 {
+		if snapshotReader, ok := s.Repo.(SummarySnapshotReader); ok {
+			stamp, revOK, stampErr := s.summaryStamp(ctx, query)
+			if stampErr != nil {
+				return nil, stampErr
+			}
+			if revOK {
+				cacheKey := hash([]any{
+					query.Kind, query.SchoolID, query.Targets, query.ExpandedTargets, query.Charts,
+					query.AssessmentMethods, query.CourseAliases, query.TargetAliases, query.TermAliases, stamp,
+				})
+				cached, err := s.summaryCache.Get(ctx, cacheKey, func(loadCtx context.Context) ([]SummaryAggregate, error) {
+					rows, actualStamp, loadErr := snapshotReader.SummaryAggregatesWithStamp(loadCtx, query)
+					if loadErr != nil {
+						return nil, loadErr
+					}
+					if actualStamp != stamp {
+						// Return fresh rows without poisoning the cache under the stale stamp key.
+						return nil, &staleSummarySnapshot{rows: rows}
+					}
+					return rows, nil
+				})
+				if err != nil {
+					var stale *staleSummarySnapshot
+					if errors.As(err, &stale) {
+						return slices.Clone(stale.rows), nil
+					}
+					return nil, err
+				}
+				return slices.Clone(cached), nil
+			}
 		}
-		var err error
-		rows, err = reader.SummaryAggregates(query)
-		return err
-	})
-	return rows, err
+	}
+	return loadRows(ctx)
 }
 
 func (s *Service) summaryTargetAliases(ctx context.Context, port SummaryCatalog, school, kind string, targets []string) (map[string]string, error) {

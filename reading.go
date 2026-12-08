@@ -233,7 +233,13 @@ func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own 
 				}
 			}
 		}
-		v.CanEdit = v.Mine && entry.State == "published" && entry.FirstPublishedAt != nil && s.now().Before(entry.FirstPublishedAt.Add(s.Config.EditWindow))
+		if v.Mine && entry.State == "published" && entry.FirstPublishedAt != nil {
+			editWindow, err := s.editWindowFor(ctx, entry.SchoolID)
+			if err != nil {
+				return nil, err
+			}
+			v.CanEdit = s.now().Before(entry.FirstPublishedAt.Add(editWindow))
+		}
 		identity := entry.Projection.Identity
 		if closed[entry.Owner] {
 			identity.Signed = false
@@ -431,6 +437,13 @@ func (s *Service) List(ctx context.Context, p Principal, f Filter) (Page, error)
 		if err := s.addReplyPreviews(ctx, p, &out, f.SchoolID, f.Owner != "", f.IncludeParentSummary); err != nil {
 			return out, err
 		}
+	}
+	if f.Owner == "" {
+		threshold, err := s.LowScoreFoldThreshold(ctx, f.SchoolID)
+		if err != nil {
+			return out, err
+		}
+		out.LowScoreFoldThreshold = &threshold
 	}
 	return out, nil
 }

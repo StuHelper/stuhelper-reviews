@@ -1,12 +1,44 @@
 package postgres
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
 
 	r "github.com/StuHelper/stuhelper-reviews"
 )
+
+// SummaryAggregatesWithStamp computes both the MVCC-exact stamp and summary
+// aggregates inside a single REPEATABLE READ read-only transaction so the L3
+// cache can never associate rows from a newer snapshot with a stale stamp key.
+func (repo *Repository) SummaryAggregatesWithStamp(ctx context.Context, q r.SummaryQuery) ([]r.SummaryAggregate, r.SummaryStamp, error) {
+	tx, err := repo.DB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return nil, r.SummaryStamp{}, safe(err)
+	}
+	defer tx.Rollback()
+	t := &transaction{tx: tx, ctx: ctx}
+	stamp, err := t.SummaryStamp(q)
+	if err != nil {
+		return nil, r.SummaryStamp{}, err
+	}
+	rows, err := t.SummaryAggregates(q)
+	if err != nil {
+		return nil, r.SummaryStamp{}, err
+	}
+	return rows, stamp, nil
+}
+
+// SummaryStamp returns an MVCC-exact stamp over the published course reviews
+// matching the prepared summary query, avoiding out-of-order commit staleness.
+func (t *transaction) SummaryStamp(q r.SummaryQuery) (r.SummaryStamp, error) {
+	predicate, args := summaryScope(q)
+	var stamp r.SummaryStamp
+	err := t.tx.QueryRowContext(t.ctx, `SELECT count(*), COALESCE(sum(COALESCE((e.data->>'revision')::bigint,0)),0), COALESCE(bit_xor(hashtextextended(e.id || ':' || COALESCE(e.data->>'revision','0'), 0)),0) FROM reviews.entries e`+predicate, args...).Scan(&stamp.Count, &stamp.RevisionSum, &stamp.Digest)
+	return stamp, safe(err)
+}
 
 // SummaryReferenceIDs returns only distinct identifiers. The service resolves
 // them with Catalog before SQL chooses one sample per canonical attribution.
@@ -63,7 +95,7 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
 	if err != nil {
 		return nil, r.ErrInput
 	}
-	columns := []string{"target", "course", "term", "count(*)"}
+	columns := []string{"target", "course", "term", "count(*)", "COALESCE(max(latest_at),TIMESTAMPTZ '2023-09-01 00:00:00Z')"}
 	for dimension := range 5 {
 		v := fmt.Sprintf("(ratings->>%d)::integer", dimension)
 		columns = append(columns, "COALESCE(sum("+v+") FILTER(WHERE sample=1),0)", "count(*) FILTER(WHERE sample=1 AND "+v+">0)")
@@ -86,13 +118,13 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
  FROM jsonb_array_elements_text(source.teacher_ids) AS ids(id)`
 	}
 	query := `WITH refs AS (SELECT $6::jsonb AS course,$7::jsonb AS teacher,$8::jsonb AS term), source AS (
- SELECT e.id,e.owner,e.first_published_at,e.created_at,e.data->'teacher_ids' AS teacher_ids,
+ SELECT e.id,e.owner,e.first_published_at,e.created_at,GREATEST(COALESCE(e.first_published_at,e.created_at),e.created_at) AS latest_at,e.data->'teacher_ids' AS teacher_ids,
  COALESCE(refs.course->>e.target_id, NULLIF(e.data->>'activity_target_id',''), e.target_id) AS course,
  COALESCE(refs.term->>e.term_id,e.term_id) AS term, e.data->'input'->'ratings' AS ratings,
  e.data->'input'->>'assessment_method' AS assessment_method
  FROM reviews.entries e CROSS JOIN refs` + predicate + `
  ), ranked AS (
- SELECT attribution.target,source.course,period.term,source.ratings,source.assessment_method,
+ SELECT attribution.target,source.course,period.term,source.latest_at,source.ratings,source.assessment_method,
  row_number() OVER (PARTITION BY attribution.target,source.course,period.term,source.owner
  ORDER BY source.first_published_at DESC NULLS LAST,source.created_at DESC,source.id COLLATE "C" DESC) AS sample
  FROM source CROSS JOIN refs CROSS JOIN LATERAL (` + attribution + `) attribution
@@ -106,8 +138,8 @@ func (t *transaction) SummaryAggregates(q r.SummaryQuery) ([]r.SummaryAggregate,
 	defer rows.Close()
 	out := []r.SummaryAggregate{}
 	var value r.SummaryAggregate
-	fields := make([]any, 0, 40)
-	fields = append(fields, &value.TargetID, &value.CourseID, &value.TermID, &value.ReviewCount)
+	fields := make([]any, 0, 41)
+	fields = append(fields, &value.TargetID, &value.CourseID, &value.TermID, &value.ReviewCount, &value.LatestAt)
 	for dimension := range 5 {
 		fields = append(fields, &value.Sums[dimension], &value.Counts[dimension])
 		if q.Charts {
