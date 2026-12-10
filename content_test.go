@@ -119,7 +119,7 @@ func TestStatisticsUseServiceClockAndRequireScopedEntryPoint(t *testing.T) {
 	ctx := context.Background()
 	entry := create(t, f, "clock", input("course", "autumn", 4))
 	deadline := f.now.Add(time.Hour)
-	if _, err := db.Exec(`UPDATE reviews.entries SET expires_at=$2 WHERE id=$1`, entry.ID, deadline); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE reviews.entries SET expires_at=$2 WHERE id=$1`, entry.ID, deadline); err != nil {
 		t.Fatal(err)
 	}
 	for i, now := range []time.Time{deadline.Add(-time.Second), deadline} {

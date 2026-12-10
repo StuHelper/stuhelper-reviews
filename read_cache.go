@@ -78,7 +78,7 @@ func (s *Service) prefetchDisclosureFacts(ctx context.Context, entries []Entry) 
 		start := time.Now()
 		rows, err := provider.FactsBatch(work, batch)
 		cancel()
-		s.emitDiagnostic("disclosure_facts", "disclosures", start, err)
+		s.emitDiagnostic(ctx, "disclosure_facts", "disclosures", start, err)
 		for _, key := range batch {
 			fact, ok := rows[key]
 			resultErr := err
@@ -100,7 +100,7 @@ func (s *Service) attachAuthorProfiles(ctx context.Context, items []View, indice
 			start := time.Now()
 			rows, err := batch.LookupBatch(work, chunk)
 			cancel()
-			s.emitDiagnostic("profile_lookup", "profiles", start, err)
+			s.emitDiagnostic(ctx, "profile_lookup", "profiles", start, err)
 			if err != nil && !own {
 				return wrapExternalErr(ctx, err)
 			}

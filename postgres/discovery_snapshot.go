@@ -2,12 +2,14 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"encoding/base64"
 	"encoding/json"
-	c "github.com/StuHelper/stuhelper-reviews"
 	"strings"
 	"time"
+
+	c "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
+	"github.com/jackc/pgx/v5"
 )
 
 var _ c.DiscoverySource = (*Repository)(nil)
@@ -33,19 +35,20 @@ func (r *Repository) DiscoverySnapshot(ctx context.Context, cursor string, limit
 			return out, c.ErrInput
 		}
 	}
-	tx, e := r.DB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	tx, e := r.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {
 		return out, safe(e)
 	}
-	defer tx.Rollback()
-	var epoch int64
-	if e = tx.QueryRowContext(ctx, `SELECT revision FROM reviews.discovery_retention WHERE singleton`).Scan(&epoch); e != nil {
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := db.New(tx)
+	epoch, e := q.GetDiscoveryRetentionEpoch(ctx)
+	if e != nil {
 		return out, safe(e)
 	}
 	if cursor == "" {
 		state.Epoch = epoch
 		state.Expires = time.Now().Add(5 * time.Minute)
-		if e = tx.QueryRowContext(ctx, `SELECT pg_current_snapshot()::text`).Scan(&state.Visibility); e != nil {
+		if state.Visibility, e = q.GetCurrentSnapshot(ctx); e != nil {
 			return out, safe(e)
 		}
 	} else if epoch != state.Epoch {
@@ -54,8 +57,14 @@ func (r *Repository) DiscoverySnapshot(ctx context.Context, cursor string, limit
 	if len(state.Visibility) > 8192 || strings.ContainsAny(state.Visibility, "\n\r") {
 		return out, c.ErrUnavailable
 	}
-	t := &transaction{tx: tx, ctx: ctx}
-	rows, e := list[c.DiscoveryDocument](t, `SELECT data FROM (SELECT DISTINCT ON (id COLLATE "C") id,data FROM reviews.discovery_history WHERE id COLLATE "C">$2 COLLATE "C" AND pg_visible_in_snapshot(recorded_xid,$1::pg_snapshot) ORDER BY id COLLATE "C",revision DESC) latest ORDER BY id COLLATE "C" LIMIT $3`, state.Visibility, state.After, limit+1)
+	t := &transaction{tx: tx, q: q, ctx: ctx, repo: r}
+	start := time.Now()
+	rawRows, e := q.ListDiscoverySnapshot(ctx, db.ListDiscoverySnapshotParams{
+		Column1: state.Visibility,
+		Column2: state.After,
+		Limit:   int32(limit + 1),
+	})
+	rows, e := decodeMany[c.DiscoveryDocument](t, "list", start, rawRows, e)
 	if e != nil {
 		return out, e
 	}
@@ -69,5 +78,5 @@ func (r *Repository) DiscoverySnapshot(ctx context.Context, cursor string, limit
 		out.Next = base64.RawURLEncoding.EncodeToString(b)
 	}
 	out.Items = rows
-	return out, safe(tx.Commit())
+	return out, safe(tx.Commit(ctx))
 }

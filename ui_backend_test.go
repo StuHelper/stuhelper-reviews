@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/StuHelper/stuhelper-reviews/postgres"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -324,21 +323,21 @@ func TestSummariesUpvoteAndAuditUseIndexesWithoutFullScan(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	repo.DB.SetMaxOpenConns(1)
-	if _, err := migration.Exec(`ANALYZE reviews.entries, reviews.votes, reviews.audit; SELECT pg_stat_reset();`); err != nil {
+	singleConnPool(t, repo)
+	if _, err := migration.Exec(ctx, `ANALYZE reviews.entries, reviews.votes, reviews.audit; SELECT pg_stat_reset();`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.DB.Exec(`SET enable_seqscan = off`); err != nil {
+	if _, err := repo.Pool.Exec(ctx, `SET enable_seqscan = off`); err != nil {
 		t.Fatal(err)
 	}
 
 	indexScans := func(indexName string) int64 {
 		t.Helper()
-		if _, err := repo.DB.Exec(`SELECT pg_stat_force_next_flush()`); err != nil {
+		if _, err := repo.Pool.Exec(ctx, `SELECT pg_stat_force_next_flush()`); err != nil {
 			t.Fatal(err)
 		}
 		var n int64
-		if err := migration.QueryRow(`SELECT COALESCE(idx_scan, 0) FROM pg_stat_user_indexes WHERE schemaname='reviews' AND indexrelname=$1`, indexName).Scan(&n); err != nil {
+		if err := migration.QueryRow(ctx, `SELECT COALESCE(idx_scan, 0) FROM pg_stat_user_indexes WHERE schemaname='reviews' AND indexrelname=$1`, indexName).Scan(&n); err != nil {
 			return 0
 		}
 		return n
@@ -448,13 +447,11 @@ func TestExistingVotesAndReplayDeadlinesSurviveUpgrade(t *testing.T) {
 	if _, err := f.service.Action(ctx, r.Principal{Subject: "voter"}, entry.ID, "old", r.Action{Action: "vote", Vote: 1}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`DROP TRIGGER sync_entry_upvotes ON reviews.votes; ALTER TABLE reviews.entries DROP COLUMN upvotes; ALTER TABLE reviews.replays DROP COLUMN expires_at`); err != nil {
+	if _, err := db.Exec(ctx, `DROP TRIGGER sync_entry_upvotes ON reviews.votes; ALTER TABLE reviews.entries DROP COLUMN upvotes; ALTER TABLE reviews.replays DROP COLUMN expires_at`); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if _, err := db.Exec(postgres.Schema); err != nil {
-			t.Fatal(err)
-		}
+		rerunMigrate(t, ctx, db)
 	}
 	page, err := f.service.List(ctx, student, r.Filter{Sort: "upvotes", Limit: 1})
 	if err != nil || len(page.Items) != 1 || page.Items[0].Upvotes != 1 {

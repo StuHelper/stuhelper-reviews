@@ -67,12 +67,12 @@ func TestHeatWeightsPublishSharedRevisionAndKeepOlderWritersCompatible(t *testin
 	}
 	read(2, 7)
 	// A prior backend can still write the preexisting JSON column after rollback.
-	if _, err := repo.DB.ExecContext(ctx, `UPDATE reviews.presentations SET data=jsonb_set(data, '{revision}', '3') WHERE school_id='*'`); err != nil {
+	if _, err := repo.Pool.Exec(ctx, `UPDATE reviews.presentations SET data=jsonb_set(data, '{revision}', '3') WHERE school_id='*'`); err != nil {
 		t.Fatal(err)
 	}
 	read(3, 7)
 	var count int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM reviews.audit WHERE reason='heat_weights_updated'`).Scan(&count); err != nil || count != 1 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE reason='heat_weights_updated'`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("heat policy audits = %d, %v", count, err)
 	}
 }

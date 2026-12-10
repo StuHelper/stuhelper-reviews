@@ -83,19 +83,19 @@ func (s *Service) disclosureFacts(ctx context.Context, p Principal, school, cour
 	defer cancel()
 	start := time.Now()
 	v, err := s.Disclosures.Facts(callCtx, p, school, course, term)
-	s.emitDiagnostic("disclosure_facts", "disclosures", start, err)
+	s.emitDiagnostic(ctx, "disclosure_facts", "disclosures", start, err)
 	return v, wrapExternalErr(ctx, err)
 }
 
 func (s *Service) lookupProfile(ctx context.Context, owner string) (Profile, error) {
 	if s.Profiles == nil {
-		s.emitDiagnostic("profile_lookup", "profiles", time.Now(), ErrUnavailable)
+		s.emitDiagnostic(ctx, "profile_lookup", "profiles", time.Now(), ErrUnavailable)
 		return Profile{}, ErrUnavailable
 	}
 	callCtx, cancel := s.externalCtx(ctx)
 	defer cancel()
 	start := time.Now()
 	v, err := s.Profiles.Lookup(callCtx, owner)
-	s.emitDiagnostic("profile_lookup", "profiles", start, err)
+	s.emitDiagnostic(ctx, "profile_lookup", "profiles", start, err)
 	return v, wrapExternalErr(ctx, err)
 }

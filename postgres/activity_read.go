@@ -2,13 +2,14 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"time"
 
 	m "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/internal/activityday"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
+	"github.com/jackc/pgx/v5"
 )
 
 var _ m.ActivityReader = (*Repository)(nil)
@@ -27,8 +28,8 @@ func (r *Repository) ReadActivity(ctx context.Context, id string) (m.Activity, e
 	if _, _, e := m.ParseActivityID(id); e != nil {
 		return d, e
 	}
-	var raw []byte
-	if e := r.DB.QueryRowContext(ctx, `SELECT data FROM reviews.activity_buckets WHERE id=$1`, id).Scan(&raw); e != nil {
+	raw, e := db.New(r.Pool).GetActivityBucket(ctx, id)
+	if e != nil {
 		return d, safe(e)
 	}
 	if json.Unmarshal(raw, &d) != nil {
@@ -36,6 +37,7 @@ func (r *Repository) ReadActivity(ctx context.Context, id string) (m.Activity, e
 	}
 	return d, nil
 }
+
 func (r *Repository) ActivitySnapshot(ctx context.Context, fromDay, toDay time.Time, cursor string, limit int) ([]m.Activity, string, error) {
 	out := []m.Activity{}
 	if !m.ActivityDay(fromDay) || !m.ActivityDay(toDay) || limit < 1 || limit > 100 || len(cursor) > 16384 {
@@ -52,18 +54,19 @@ func (r *Repository) ActivitySnapshot(ctx context.Context, fromDay, toDay time.T
 			return out, "", m.ErrInput
 		}
 	}
-	tx, e := r.DB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	tx, e := r.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {
 		return out, "", safe(e)
 	}
-	defer tx.Rollback()
-	var epoch int64
-	if e = tx.QueryRowContext(ctx, `SELECT revision FROM reviews.activity_retention WHERE singleton`).Scan(&epoch); e != nil {
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := db.New(tx)
+	epoch, e := q.GetActivityRetentionEpoch(ctx)
+	if e != nil {
 		return out, "", safe(e)
 	}
 	if cursor == "" {
 		state.Epoch = epoch
-		if e = tx.QueryRowContext(ctx, `SELECT pg_current_snapshot()::text`).Scan(&state.Visibility); e != nil {
+		if state.Visibility, e = q.GetCurrentSnapshot(ctx); e != nil {
 			return out, "", safe(e)
 		}
 	} else if state.Epoch != epoch {
@@ -72,23 +75,22 @@ func (r *Repository) ActivitySnapshot(ctx context.Context, fromDay, toDay time.T
 	if len(state.Visibility) > 8192 {
 		return out, "", m.ErrUnavailable
 	}
-	rows, e := tx.QueryContext(ctx, `SELECT data FROM (SELECT DISTINCT ON(id COLLATE "C") id,data FROM reviews.activity_history WHERE day>=$1 AND day<$2 AND id COLLATE "C">$3 COLLATE "C" AND pg_visible_in_snapshot(recorded_xid,$4::pg_snapshot) ORDER BY id COLLATE "C",revision DESC) latest ORDER BY id COLLATE "C" LIMIT $5`, fromDay, toDay, state.After, state.Visibility, limit+1)
+	rawRows, e := q.ListActivitySnapshot(ctx, db.ListActivitySnapshotParams{
+		Column1: pgDate(fromDay),
+		Column2: pgDate(toDay),
+		Column3: state.After,
+		Column4: state.Visibility,
+		Limit:   int32(limit + 1),
+	})
 	if e != nil {
 		return out, "", safe(e)
 	}
-	for rows.Next() {
-		var raw []byte
+	for _, raw := range rawRows {
 		var d m.Activity
-		if rows.Scan(&raw) != nil || json.Unmarshal(raw, &d) != nil {
-			rows.Close()
+		if json.Unmarshal(raw, &d) != nil {
 			return out, "", m.ErrUnavailable
 		}
 		out = append(out, d)
-	}
-	e = rows.Err()
-	rows.Close()
-	if e != nil {
-		return out, "", safe(e)
 	}
 	next := ""
 	if len(out) > limit {
@@ -100,7 +102,7 @@ func (r *Repository) ActivitySnapshot(ctx context.Context, fromDay, toDay time.T
 		}
 		next = base64.RawURLEncoding.EncodeToString(raw)
 	}
-	if e = tx.Commit(); e != nil {
+	if e = tx.Commit(ctx); e != nil {
 		return nil, "", safe(e)
 	}
 	return out, next, nil
@@ -112,10 +114,9 @@ func (r *Repository) PruneActivityHistory(ctx context.Context, beforeDay time.Ti
 	if !m.ActivityDay(beforeDay) || limit < 1 || limit > 1000 {
 		return 0, m.ErrInput
 	}
-	result, e := r.DB.ExecContext(ctx, `DELETE FROM reviews.activity_history WHERE (id,revision) IN (SELECT h.id,h.revision FROM reviews.activity_history h JOIN reviews.activity_buckets b USING(id) WHERE h.day<$1 AND h.revision<b.revision ORDER BY h.day,h.id,h.revision LIMIT $2)`, activityday.Date(beforeDay), limit)
-	if e != nil {
-		return 0, safe(e)
-	}
-	n, e := result.RowsAffected()
+	n, e := db.New(r.Pool).PruneActivityHistory(ctx, db.PruneActivityHistoryParams{
+		Column1: pgDate(activityday.Date(beforeDay)),
+		Limit:   int32(limit),
+	})
 	return n, safe(e)
 }

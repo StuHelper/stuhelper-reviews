@@ -4,19 +4,14 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
-// DiagnosticEvent exposes strictly desensitized operational telemetry.
-// It never carries user subjects, school IDs, query parameters, SQL text, or review bodies.
-type DiagnosticEvent struct {
-	Operation  string
-	Dependency string
-	Category   string
-	SQLState   string
-	Duration   time.Duration
-}
-
-type DiagnosticHook func(DiagnosticEvent)
+const diagnosticTracerName = "github.com/StuHelper/stuhelper-reviews"
 
 func ClassifyDiagnosticCategory(err error) string {
 	switch {
@@ -54,42 +49,69 @@ func SanitizeSQLState(code string) string {
 	return code
 }
 
-func (s *Service) emitDiagnostic(op, dep string, start time.Time, err error) {
-	if err == nil || s == nil || s.OnDiagnostic == nil {
+// RecordDiagnosticSpan records a strictly desensitized OpenTelemetry span for an
+// operational error. It never captures user subjects, school IDs, query values,
+// SQL text, or review bodies.
+func RecordDiagnosticSpan(ctx context.Context, op, dep, category, sqlState string, start time.Time) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	dur := time.Since(start)
+	if dur < 0 {
+		dur = 0
+	}
+	attrs := []attribute.KeyValue{
+		attribute.String("reviews.operation", op),
+		attribute.String("reviews.dependency", dep),
+		attribute.String("reviews.category", category),
+		attribute.Int64("reviews.duration_ms", dur.Milliseconds()),
+	}
+	if code := SanitizeSQLState(sqlState); code != "" {
+		attrs = append(attrs, attribute.String("db.sqlstate", code))
+	}
+	_, span := otel.Tracer(diagnosticTracerName).Start(
+		ctx,
+		dep+"."+op,
+		trace.WithTimestamp(start),
+		trace.WithAttributes(attrs...),
+	)
+	if category != "ok" {
+		span.SetStatus(codes.Error, category)
+	}
+	span.End()
+}
+
+func (s *Service) emitDiagnostic(ctx context.Context, op, dep string, start time.Time, err error) {
+	if err == nil || s == nil {
 		return
 	}
-	s.OnDiagnostic(DiagnosticEvent{
-		Operation:  op,
-		Dependency: dep,
-		Category:   ClassifyDiagnosticCategory(err),
-		Duration:   time.Since(start),
-	})
+	RecordDiagnosticSpan(ctx, op, dep, ClassifyDiagnosticCategory(err), "", start)
 }
 
 func (s *Service) catalogTargetFor(ctx context.Context, op, kind, id string) (Target, error) {
 	if s.Catalog == nil {
 		err := ErrUnavailable
-		s.emitDiagnostic(op, "catalog", time.Now(), err)
+		s.emitDiagnostic(ctx, op, "catalog", time.Now(), err)
 		return Target{}, err
 	}
 	start := time.Now()
 	callCtx, cancel := s.externalCtx(ctx)
 	defer cancel()
 	out, err := s.Catalog.Target(callCtx, kind, id)
-	s.emitDiagnostic(op, "catalog", start, err)
+	s.emitDiagnostic(ctx, op, "catalog", start, err)
 	return out, wrapExternalErr(ctx, err)
 }
 
 func (s *Service) catalogEvidenceFor(ctx context.Context, op string, p Principal, course, term string) ([]Evidence, error) {
 	if s.Catalog == nil {
 		err := ErrUnavailable
-		s.emitDiagnostic(op, "catalog", time.Now(), err)
+		s.emitDiagnostic(ctx, op, "catalog", time.Now(), err)
 		return nil, err
 	}
 	start := time.Now()
 	callCtx, cancel := s.externalCtx(ctx)
 	defer cancel()
 	out, err := s.Catalog.Evidence(callCtx, p, course, term)
-	s.emitDiagnostic(op, "catalog", start, err)
+	s.emitDiagnostic(ctx, op, "catalog", start, err)
 	return out, wrapExternalErr(ctx, err)
 }

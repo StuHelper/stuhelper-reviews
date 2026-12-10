@@ -40,10 +40,10 @@ func TestClosureRetainsAnonymousVotes(t *testing.T) {
 	if _, e = f.service.Action(ctx, voter, entry.ID, "vote", r.Action{Action: "vote", Vote: 1}); !errors.Is(e, r.ErrForbidden) {
 		t.Fatal("closed vote replay accepted", e)
 	}
-	db := f.service.Repo.(*postgres.Repository).DB
+	pool := f.service.Repo.(*postgres.Repository).Pool
 	var n int
 
-	if e = db.QueryRow(`SELECT count(*) FROM reviews.audit WHERE data->>'Actor'=$1 AND data->>'Type'='reviews.voted.v1'`, voter.Subject).Scan(&n); e != nil || n != 0 {
+	if e = pool.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE data->>'Actor'=$1 AND data->>'Type'='reviews.voted.v1'`, voter.Subject).Scan(&n); e != nil || n != 0 {
 		t.Fatal("vote audit still identifies account", n, e)
 	}
 }
@@ -243,10 +243,10 @@ func TestPublicAuditPrivacyRuntimePrivilegesAndFullAccountClosure(t *testing.T) 
 	if err = f.service.AnonymizeOwner(ctx, closingUser.Subject, "44444444-4444-4444-8444-444444444444"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = migration.Exec(`UPDATE reviews.audit SET reason = reason WHERE id = 'nonexistent'`); err != nil {
+	if _, err = migration.Exec(ctx, `UPDATE reviews.audit SET reason = reason WHERE id = 'nonexistent'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = migration.Exec(`UPDATE reviews.discovery_history SET data = data WHERE id = 'nonexistent'`); err != nil {
+	if _, err = migration.Exec(ctx, `UPDATE reviews.discovery_history SET data = data WHERE id = 'nonexistent'`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -281,7 +281,7 @@ func TestPublicAuditPrivacyRuntimePrivilegesAndFullAccountClosure(t *testing.T) 
 	}
 
 	var remainingWithdrawn int
-	if err := migration.QueryRow(`SELECT count(*) FROM reviews.entries WHERE id IN ($1, $2)`, withdrawnPost.ID, withdrawnReply.ID).Scan(&remainingWithdrawn); err != nil || remainingWithdrawn != 0 {
+	if err := migration.QueryRow(ctx, `SELECT count(*) FROM reviews.entries WHERE id IN ($1, $2)`, withdrawnPost.ID, withdrawnReply.ID).Scan(&remainingWithdrawn); err != nil || remainingWithdrawn != 0 {
 		t.Fatalf("withdrawn root and reply remaining after closure: %d, err=%v", remainingWithdrawn, err)
 	}
 
@@ -349,26 +349,26 @@ func TestPublicAuditPrivacyRuntimePrivilegesAndFullAccountClosure(t *testing.T) 
 		t.Fatalf("CheckRuntime failed on valid runtime role: %v", err)
 	}
 	var runtimeRole string
-	if err = repo.DB.QueryRow(`SELECT current_user`).Scan(&runtimeRole); err != nil {
+	if err = repo.Pool.QueryRow(ctx, `SELECT current_user`).Scan(&runtimeRole); err != nil {
 		t.Fatal(err)
 	}
 	for _, tbl := range []string{"reviews.audit", "reviews.discovery_history", "reviews.activity_history"} {
-		if _, err = migration.Exec(`GRANT DELETE ON ` + tbl + ` TO ` + runtimeRole); err != nil {
+		if _, err = migration.Exec(ctx, `GRANT DELETE ON `+tbl+` TO `+runtimeRole); err != nil {
 			t.Fatal(err)
 		}
 		if err = repo.CheckRuntime(ctx); !errors.Is(err, r.ErrUnavailable) {
 			t.Fatalf("CheckRuntime accepted runtime role with DELETE on %s: %v", tbl, err)
 		}
-		if _, err = migration.Exec(`REVOKE UPDATE,DELETE,TRUNCATE ON ` + tbl + ` FROM ` + runtimeRole); err != nil {
+		if _, err = migration.Exec(ctx, `REVOKE UPDATE,DELETE,TRUNCATE ON `+tbl+` FROM `+runtimeRole); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = migration.Exec(`GRANT UPDATE(data) ON ` + tbl + ` TO ` + runtimeRole); err != nil {
+		if _, err = migration.Exec(ctx, `GRANT UPDATE(data) ON `+tbl+` TO `+runtimeRole); err != nil {
 			t.Fatal(err)
 		}
 		if err = repo.CheckRuntime(ctx); !errors.Is(err, r.ErrUnavailable) {
 			t.Errorf("CheckRuntime accepted column UPDATE on %s: %v", tbl, err)
 		}
-		if _, err = migration.Exec(`REVOKE UPDATE(data) ON ` + tbl + ` FROM ` + runtimeRole); err != nil {
+		if _, err = migration.Exec(ctx, `REVOKE UPDATE(data) ON `+tbl+` FROM `+runtimeRole); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -387,22 +387,20 @@ func TestLegacyAuthorAuditAndClosureReceipts(t *testing.T) {
 	if _, err := f.service.Action(ctx, voter, root.ID, "legacy", r.Action{Action: "vote", Vote: 1}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`UPDATE reviews.audit SET data=jsonb_set(data,'{Actor}',to_jsonb((CASE WHEN audit_action='reviews.voted.v1' THEN 'legacy-voter' ELSE 'student' END)::text)) WHERE audit_action IN ('reviews.created.v1','reviews.voted.v1'); ALTER TABLE reviews.replays DROP COLUMN owner`); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE reviews.audit SET data=jsonb_set(data,'{Actor}',to_jsonb((CASE WHEN audit_action='reviews.voted.v1' THEN 'legacy-voter' ELSE 'student' END)::text)) WHERE audit_action IN ('reviews.created.v1','reviews.voted.v1'); ALTER TABLE reviews.replays DROP COLUMN owner`); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if _, err := db.Exec(postgres.Schema); err != nil {
-			t.Fatal(err)
-		}
+		rerunMigrate(t, ctx, db)
 	}
 	var private, receipts int
-	if err := db.QueryRow(`SELECT count(*) FROM reviews.audit WHERE audit_actor IN ('student','legacy-voter') OR data->>'Actor' IN ('student','legacy-voter')`).Scan(&private); err != nil || private != 0 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE audit_actor IN ('student','legacy-voter') OR data->>'Actor' IN ('student','legacy-voter')`).Scan(&private); err != nil || private != 0 {
 		t.Errorf("identifying audit rows %d err=%v", private, err)
 	}
 	if err := f.service.AnonymizeOwner(ctx, voter.Subject, "00000000-0000-4000-8000-000000000001"); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.QueryRow(`SELECT count(*) FROM reviews.replays WHERE key IN(SELECT id FROM reviews.audit WHERE audit_action='reviews.voted.v1')`).Scan(&receipts); err != nil || receipts != 0 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM reviews.replays WHERE key IN(SELECT id FROM reviews.audit WHERE audit_action='reviews.voted.v1')`).Scan(&receipts); err != nil || receipts != 0 {
 		t.Fatal(receipts, err)
 	}
 }

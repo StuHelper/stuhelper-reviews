@@ -10,9 +10,10 @@ import (
 
 func TestTeacherSelectionMigrationPreservesAttributionAndCounts(t *testing.T) {
 	repo, _, db := activityDatabase(t)
+	ctx := context.Background()
 	run := func(q string) {
 		t.Helper()
-		if _, err := db.Exec(q); err != nil {
+		if _, err := db.Exec(ctx, q); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -25,15 +26,15 @@ func TestTeacherSelectionMigrationPreservesAttributionAndCounts(t *testing.T) {
  INSERT INTO reviews.drafts(id,owner,data) VALUES
  ('selected','owner','{"input":{"kind":"course","teacher_id":"old-alias","ratings":[4,4,4,4,4]}}'),
  ('clear','owner','{"input":{"kind":"course","teacher_id":"","ratings":[0,0,0,0,0]}}');`)
-	run(Schema)
-	run(Schema)
+	rerunActivityMigrate(t, ctx, db)
+	rerunActivityMigrate(t, ctx, db)
 	var counts [3]int
-	if err := db.QueryRow(`SELECT migrated_entries,migrated_history,migrated_drafts
+	if err := db.QueryRow(ctx, `SELECT migrated_entries,migrated_history,migrated_drafts
  FROM reviews.teacher_selection_migration`).Scan(&counts[0], &counts[1], &counts[2]); err != nil || counts != [3]int{1, 1, 2} {
 		t.Fatal(counts, err)
 	}
 	var clean bool
-	if err := db.QueryRow(`SELECT NOT EXISTS(
+	if err := db.QueryRow(ctx, `SELECT NOT EXISTS(
   SELECT 1 FROM reviews.entries WHERE data->'input' ? 'teacher_id'
   UNION ALL SELECT 1 FROM reviews.history WHERE data->'input' ? 'teacher_id'
   UNION ALL SELECT 1 FROM reviews.drafts WHERE data->'input' ? 'teacher_id')
@@ -42,7 +43,7 @@ func TestTeacherSelectionMigrationPreservesAttributionAndCounts(t *testing.T) {
  AND (SELECT data#>'{input,grade}'='{"scale":"percent","value":0}' FROM reviews.entries WHERE id='current')`).Scan(&clean); err != nil || !clean {
 		t.Fatal(clean, err)
 	}
-	if err := repo.Transaction(context.Background(), func(tx r.Transaction) error {
+	if err := repo.Transaction(ctx, func(tx r.Transaction) error {
 		entry, err := tx.Entry("legacy")
 		if err != nil {
 			return err

@@ -13,6 +13,7 @@ import (
 
 	"github.com/StuHelper/stuhelper-platform/cache"
 	"github.com/StuHelper/stuhelper-platform/policy"
+	"github.com/StuHelper/stuhelper-platform/transport"
 )
 
 type Config struct {
@@ -28,7 +29,6 @@ func DefaultConfig() Config {
 }
 
 type Service struct {
-	OnDiagnostic           DiagnosticHook
 	Favorites              FavoriteReferences
 	Disclosures            DisclosureProvider
 	CourseReading          CourseReadingPolicy
@@ -42,6 +42,7 @@ type Service struct {
 	Clock                  func() time.Time
 	VerifiedHeatWindowDays func(context.Context) (int, error)
 	summaryCache           *cache.ReadThroughCache[string, []SummaryAggregate]
+	summaryPayloadCache    *cache.ReadThroughCache[string, transport.EncodedPayload]
 }
 
 func New(repo Repository, catalog Catalog, access Access, moderation Moderation, profiles Profiles, c Config) (*Service, error) {
@@ -65,12 +66,19 @@ func New(repo Repository, catalog Catalog, access Access, moderation Moderation,
 	}
 	svc := &Service{Repo: repo, Catalog: catalog, Access: access, Moderation: moderation, Profiles: profiles, Config: c}
 	svc.summaryCache = cache.New[string, []SummaryAggregate](1024, 15*time.Second, func() time.Time { return svc.now() })
+	svc.summaryPayloadCache = cache.New[string, transport.EncodedPayload](1024, 15*time.Second, func() time.Time { return svc.now() })
 	return svc, nil
 }
 
 func (s *Service) invalidateSummaryCache() {
-	if s != nil && s.summaryCache != nil {
+	if s == nil {
+		return
+	}
+	if s.summaryCache != nil {
 		s.summaryCache.InvalidateAll()
+	}
+	if s.summaryPayloadCache != nil {
+		s.summaryPayloadCache.InvalidateAll()
 	}
 }
 func (s *Service) maxAppends() int {
@@ -187,14 +195,14 @@ func (s *Service) authorize(ctx context.Context, p Principal, action, school str
 		return Grant{}, ErrForbidden
 	}
 	if s.Access == nil {
-		s.emitDiagnostic("authorize_"+action, "access", time.Now(), ErrUnavailable)
+		s.emitDiagnostic(ctx, "authorize_"+action, "access", time.Now(), ErrUnavailable)
 		return Grant{}, ErrUnavailable
 	}
 	start := time.Now()
 	callCtx, cancel := s.externalCtx(ctx)
 	defer cancel()
 	g, err := s.Access.Authorize(callCtx, p, action, school)
-	s.emitDiagnostic("authorize_"+action, "access", start, err)
+	s.emitDiagnostic(ctx, "authorize_"+action, "access", start, err)
 	return g, wrapExternalErr(ctx, err)
 }
 func publishAction(kind string) string {
@@ -247,11 +255,11 @@ func (s *Service) check(ctx context.Context, e Entry) (string, error) {
 	defer cancel()
 	out, err := s.Moderation.Check(callCtx, Candidate{e.ID, e.Input.Kind, e.SchoolID, e.Owner, e.Input.Title, e.Input.Body, e.Revision})
 	if err != nil {
-		s.emitDiagnostic("moderation_check", "moderation", start, err)
+		s.emitDiagnostic(ctx, "moderation_check", "moderation", start, err)
 		return "", wrapExternalErr(ctx, err)
 	}
 	if !slices.Contains([]string{"published", "pending", "blocked", "review"}, out) {
-		s.emitDiagnostic("moderation_check", "moderation", start, ErrUnavailable)
+		s.emitDiagnostic(ctx, "moderation_check", "moderation", start, ErrUnavailable)
 		return "", ErrUnavailable
 	}
 	if out == "blocked" {

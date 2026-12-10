@@ -13,14 +13,14 @@ func TestClosedOwnerExpiresOnlyAfterRecordedCompletion(t *testing.T) {
 	runtime, ownerDB := database(t)
 	ctx := t.Context()
 	var role string
-	if err := runtime.DB.QueryRowContext(ctx, "SELECT current_user").Scan(&role); err != nil {
+	if err := runtime.Pool.QueryRow(ctx, "SELECT current_user").Scan(&role); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ownerDB.ExecContext(ctx, "GRANT EXECUTE ON FUNCTION reviews.mark_closure_completed(text,text,timestamptz),reviews.prune_closure_markers(integer) TO "+pgx.Identifier{role}.Sanitize()); err != nil {
+	if _, err := ownerDB.Exec(ctx, "GRANT EXECUTE ON FUNCTION reviews.mark_closure_completed(text,text,timestamptz),reviews.prune_closure_markers(integer) TO "+pgx.Identifier{role}.Sanitize()); err != nil {
 		t.Fatal(err)
 	}
 	for _, account := range []string{"expired", "current", "incomplete"} {
-		if _, err := ownerDB.ExecContext(ctx, "INSERT INTO reviews.closed_owners(owner,closure_id) VALUES($1,$2)", account, "closure-"+account); err != nil {
+		if _, err := ownerDB.Exec(ctx, "INSERT INTO reviews.closed_owners(owner,closure_id) VALUES($1,$2)", account, "closure-"+account); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -46,7 +46,7 @@ func TestClosedOwnerExpiresOnlyAfterRecordedCompletion(t *testing.T) {
 		}
 	}
 	var retained int
-	if err := ownerDB.QueryRowContext(ctx, "SELECT count(*) FROM reviews.closed_owners WHERE owner IN ('current','incomplete')").Scan(&retained); err != nil || retained != 2 {
+	if err := ownerDB.QueryRow(ctx, "SELECT count(*) FROM reviews.closed_owners WHERE owner IN ('current','incomplete')").Scan(&retained); err != nil || retained != 2 {
 		t.Fatalf("current markers: %d %v", retained, err)
 	}
 }
@@ -85,15 +85,15 @@ func TestClosedTeacherReplyStopsBeingPublicBeforeAndAfterMarkerPruning(t *testin
 		}
 	}
 	assertHidden()
-	if _, err := migration.ExecContext(ctx, `UPDATE reviews.closed_owners SET closure_completed_at=now()-interval '13 months' WHERE owner=$1`, teacher.Subject); err != nil {
+	if _, err := migration.Exec(ctx, `UPDATE reviews.closed_owners SET closure_completed_at=now()-interval '13 months' WHERE owner=$1`, teacher.Subject); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := migration.ExecContext(ctx, `SELECT reviews.prune_closure_markers(1)`); err != nil {
+	if _, err := migration.Exec(ctx, `SELECT reviews.prune_closure_markers(1)`); err != nil {
 		t.Fatal(err)
 	}
 	assertHidden()
 	var state string
-	if err := migration.QueryRowContext(ctx, `SELECT state FROM reviews.entries WHERE id=$1`, reply.ID).Scan(&state); err != nil || state != "hidden" {
+	if err := migration.QueryRow(ctx, `SELECT state FROM reviews.entries WHERE id=$1`, reply.ID).Scan(&state); err != nil || state != "hidden" {
 		t.Errorf("reply did not retain a hidden entry: %s %v", state, err)
 	}
 }

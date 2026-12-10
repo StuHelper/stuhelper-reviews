@@ -3,10 +3,12 @@ package postgres
 import (
 	"context"
 	"time"
+
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 )
 
 func (r *Repository) CommunityCursorKey(ctx context.Context) (key []byte, err error) {
 	start := time.Now()
-	err = r.DB.QueryRowContext(ctx, `SELECT key FROM reviews.list_cursor_key WHERE singleton`).Scan(&key)
-	return key, r.safeOp("community_cursor_key", start, err)
+	key, err = db.New(r.Pool).GetCommunityCursorKey(ctx)
+	return key, r.safeOp(ctx, "community_cursor_key", start, err)
 }

@@ -2,15 +2,24 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	a "github.com/StuHelper/stuhelper-reviews/auditquery"
 	"strconv"
 	"strings"
 	"unicode"
+
+	sq "github.com/Masterminds/squirrel"
+	a "github.com/StuHelper/stuhelper-reviews/auditquery"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
+	"github.com/jackc/pgx/v5"
 )
 
 var _ a.Reader = (*Repository)(nil)
+
+var psql = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+func existsSubquery(b sq.SelectBuilder) sq.Sqlizer {
+	return b.Prefix("EXISTS(").Suffix(")")
+}
 
 func auditText(v string, n int) bool {
 	return len(v) <= n && !strings.ContainsFunc(v, unicode.IsControl)
@@ -50,18 +59,19 @@ func (r *Repository) ReadAudit(ctx context.Context, q a.Request) (out a.Batch, e
 			}
 		}
 	}()
-	tx, err := r.DB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	tx, err := r.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return out, err
 	}
-	defer tx.Rollback()
-	var epoch int64
-	if err = tx.QueryRowContext(ctx, `SELECT revision FROM reviews.audit_retention WHERE singleton`).Scan(&epoch); err != nil {
+	defer func() { _ = tx.Rollback(ctx) }()
+	queries := db.New(tx)
+	epoch, err := queries.GetAuditRetentionEpoch(ctx)
+	if err != nil {
 		return out, err
 	}
 	var visibility string
 	if q.Snapshot == "" {
-		err = tx.QueryRowContext(ctx, `SELECT pg_current_snapshot()::text`).Scan(&visibility)
+		visibility, err = queries.GetCurrentSnapshot(ctx)
 		if err != nil {
 			return out, err
 		}
@@ -77,39 +87,56 @@ func (r *Repository) ReadAudit(ctx context.Context, q a.Request) (out a.Batch, e
 		return out, a.ErrUnavailable
 	}
 	scopes, _ := json.Marshal(append([]a.Scope{}, q.Scopes...))
-	args := make([]any, 0, 11)
-	addArg := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
-	}
-	visIdx := addArg(visibility)
-	scopesIdx := addArg(scopes)
-	untilIdx := addArg(q.Until)
-	limitIdx := addArg(q.Limit)
 
-	where := []string{
-		`pg_visible_in_snapshot(recorded_xid,` + visIdx + `::pg_snapshot)`,
-		`EXISTS(SELECT 1 FROM jsonb_to_recordset(` + scopesIdx + `::jsonb) s(school text,"group" text,module text) WHERE (s.school='*' OR s.school=a.audit_school) AND (s."group"='*' OR s."group"=a.audit_group) AND s.module IN ('*','reviews'))`,
-		`audit_time < ` + untilIdx,
+	scopeExists := existsSubquery(
+		sq.Select("1").
+			From(`jsonb_to_recordset(?::jsonb) s(school text,"group" text,module text)`).
+			Where("(s.school = '*' OR s.school = a.audit_school)").
+			Where(`(s."group" = '*' OR s."group" = a.audit_group)`).
+			Where("s.module IN ('*','reviews')"),
+	)
+	scopeSQL, _, err := scopeExists.ToSql()
+	if err != nil {
+		return out, err
 	}
+
+	sb := psql.Select(
+		"id::text", "audit_actor", "audit_target", "audit_action",
+		"audit_school", "audit_group", "reason", "result", "audit_time",
+	).
+		From("reviews.audit a").
+		Where(sq.Expr("pg_visible_in_snapshot(recorded_xid, ?::pg_snapshot)", visibility)).
+		Where(sq.Expr(scopeSQL, scopes)).
+		Where(sq.Lt{"audit_time": q.Until})
+
 	if q.Actor != "" {
-		where = append(where, `audit_actor=`+addArg(q.Actor))
+		sb = sb.Where(sq.Eq{"audit_actor": q.Actor})
 	}
 	if q.Target != "" {
-		where = append(where, `audit_target=`+addArg(q.Target))
+		sb = sb.Where(sq.Eq{"audit_target": q.Target})
 	}
 	if q.Action != "" {
-		where = append(where, `audit_action=`+addArg(q.Action))
+		sb = sb.Where(sq.Eq{"audit_action": q.Action})
 	}
 	if !q.From.IsZero() {
-		where = append(where, `audit_time >= `+addArg(q.From))
+		sb = sb.Where(sq.GtOrEq{"audit_time": q.From})
 	}
 	if q.Before != nil {
-		where = append(where, `(audit_time,'reviews' COLLATE "C",id::text COLLATE "C") < (`+addArg(q.Before.Time)+`,`+addArg(q.Before.Source)+`::text COLLATE "C",`+addArg(q.Before.ID)+`::text COLLATE "C")`)
+		sb = sb.Where(sq.Expr(
+			`(audit_time, 'reviews' COLLATE "C", id::text COLLATE "C") < (?, ?::text COLLATE "C", ?::text COLLATE "C")`,
+			q.Before.Time, q.Before.Source, q.Before.ID,
+		))
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id::text, audit_actor,audit_target,audit_action,audit_school,audit_group,reason,result,audit_time
- FROM reviews.audit a WHERE `+strings.Join(where, " AND ")+`
- ORDER BY audit_time DESC,id::text COLLATE "C" DESC LIMIT `+limitIdx, args...)
+
+	query, args, err := sb.
+		OrderBy("audit_time DESC", `id::text COLLATE "C" DESC`).
+		Limit(uint64(q.Limit)).
+		ToSql()
+	if err != nil {
+		return out, err
+	}
+
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return out, err
 	}
@@ -128,6 +155,6 @@ func (r *Repository) ReadAudit(ctx context.Context, q a.Request) (out a.Batch, e
 	if err = rows.Err(); err != nil {
 		return out, err
 	}
-	err = tx.Commit()
+	err = tx.Commit(ctx)
 	return out, err
 }

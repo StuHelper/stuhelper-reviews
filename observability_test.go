@@ -8,29 +8,44 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	r "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/httpapi"
 	"github.com/StuHelper/stuhelper-reviews/postgres"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
+
+func installDiagnosticSpanRecorder(t *testing.T) *tracetest.InMemoryExporter {
+	t.Helper()
+	exporter := tracetest.NewInMemoryExporter()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(exporter))
+	prev := otel.GetTracerProvider()
+	otel.SetTracerProvider(tp)
+	t.Cleanup(func() {
+		otel.SetTracerProvider(prev)
+		_ = tp.Shutdown(context.Background())
+	})
+	return exporter
+}
+
+func spanAttr(span tracetest.SpanStub, key string) string {
+	for _, kv := range span.Attributes {
+		if string(kv.Key) == key {
+			return kv.Value.Emit()
+		}
+	}
+	return ""
+}
 
 func TestDiagnosticsClientCancellationAndOutboxMetrics(t *testing.T) {
 	f := fixture(t)
 	ctx := context.Background()
 	repo := f.service.Repo.(*postgres.Repository)
-
-	var mu sync.Mutex
-	var events []r.DiagnosticEvent
-	record := func(ev r.DiagnosticEvent) {
-		mu.Lock()
-		events = append(events, ev)
-		mu.Unlock()
-	}
-	f.service.OnDiagnostic = record
-	repo.OnDiagnostic = record
+	exporter := installDiagnosticSpanRecorder(t)
 
 	// 1. OutboxMetrics starts empty, tracks oldest unconfirmed timestamp, and resets after confirmation.
 	initialStats, err := f.service.OutboxMetrics(ctx)
@@ -81,12 +96,12 @@ func TestDiagnosticsClientCancellationAndOutboxMetrics(t *testing.T) {
 		t.Fatalf("expected confirmed outbox to report 0 pending, got %+v %v", statsEmpty, err)
 	}
 
-	// 2. Desensitized diagnostics on external & PostgreSQL SQLSTATE failures.
+	// 2. Desensitized OpenTelemetry diagnostics on external & PostgreSQL SQLSTATE failures.
 	f.moderation.failed = true
 	_, _ = f.service.Create(ctx, r.Principal{Subject: "secret-student-subject"}, "mod-fail", in)
 	f.moderation.failed = false
 
-	// Trigger PostgreSQL 23505 unique constraint diagnostic via duplicate history revision in transaction.
+	// Trigger PostgreSQL 23505 unique constraint diagnostic via duplicate audit event in transaction.
 	_ = repo.Transaction(ctx, func(tx r.Transaction) error {
 		return tx.Event(r.Event{ID: "dup-audit-id", Type: "reviews.test.v1", Subject: "entry/secret", SchoolID: "school", Actor: "secret-actor", Revision: 1, At: t2})
 	})
@@ -103,7 +118,6 @@ func TestDiagnosticsClientCancellationAndOutboxMetrics(t *testing.T) {
 			}
 			return student, nil
 		},
-		OnDiagnostic: record,
 	}.Routes()
 
 	canceledCtx, cancel := context.WithCancel(context.Background())
@@ -123,57 +137,57 @@ func TestDiagnosticsClientCancellationAndOutboxMetrics(t *testing.T) {
 		t.Fatalf("expected 503 on upstream access outage, got %d %s", outageRec.Code, outageRec.Body.String())
 	}
 
-	// Verify captured diagnostics contain moderation, postgres SQLSTATE 23505, canceled, and unavailable, with zero PII/body leaks.
-	mu.Lock()
-	captured := append([]r.DiagnosticEvent{}, events...)
-	mu.Unlock()
-
+	// Verify captured OTel spans contain moderation, postgres SQLSTATE 23505, canceled, and unavailable, with zero PII/body leaks.
+	captured := exporter.GetSpans()
 	var sawModeration, sawSQLState, sawCanceled, sawHTTPUnavailable bool
 	rawDump, _ := json.Marshal(captured)
 	for _, secret := range []string{"secret-student-subject", "secret-actor", "SensitivePrivateTitle991", "SensitivePrivateBody992", "SELECT", "INSERT"} {
 		if strings.Contains(string(rawDump), secret) {
-			t.Fatalf("diagnostic event leaked sensitive string %q: %s", secret, string(rawDump))
+			t.Fatalf("diagnostic span leaked sensitive string %q: %s", secret, string(rawDump))
 		}
 	}
-	for _, ev := range captured {
-		if ev.Duration < 0 {
-			t.Fatalf("negative duration in diagnostic event: %+v", ev)
-		}
-		if ev.Dependency == "moderation" && ev.Category == "unavailable" {
+	for _, sp := range captured {
+		dep := spanAttr(sp, "reviews.dependency")
+		cat := spanAttr(sp, "reviews.category")
+		op := spanAttr(sp, "reviews.operation")
+		sqlState := spanAttr(sp, "db.sqlstate")
+		if dep == "moderation" && cat == "unavailable" {
 			sawModeration = true
 		}
-		if ev.Dependency == "postgres" && ev.SQLState == "23505" && ev.Category == "conflict" {
+		if dep == "postgres" && sqlState == "23505" && cat == "conflict" {
 			sawSQLState = true
 		}
-		if ev.Dependency == "http" && ev.Operation == "GET /api/v1/reviews" && ev.Category == "canceled" {
+		if dep == "http" && op == "GET /api/v1/reviews" && cat == "canceled" {
 			sawCanceled = true
 		}
-		if ev.Dependency == "http" && ev.Operation == "GET /api/v1/reviews" && ev.Category == "unavailable" {
+		if dep == "http" && op == "GET /api/v1/reviews" && cat == "unavailable" {
 			sawHTTPUnavailable = true
 		}
 	}
 	if !sawModeration || !sawSQLState || !sawCanceled || !sawHTTPUnavailable {
-		t.Fatalf("missing expected diagnostic events: mod=%v sql=%v cancel=%v http503=%v (%s)",
+		t.Fatalf("missing expected diagnostic spans: mod=%v sql=%v cancel=%v http503=%v (%s)",
 			sawModeration, sawSQLState, sawCanceled, sawHTTPUnavailable, fmt.Sprintf("%+v", captured))
 	}
 }
 
 func TestDisclosureDiagnosticsKeepProviderCategory(t *testing.T) {
 	f := fixture(t)
+	exporter := installDiagnosticSpanRecorder(t)
 	for _, tc := range []struct {
 		cause    error
 		category string
 	}{{context.Canceled, "canceled"}, {context.DeadlineExceeded, "timeout"}} {
+		exporter.Reset()
 		f.service.Disclosures = &disclosureFixture{err: tc.cause}
-		var observed []string
-		f.service.OnDiagnostic = func(e r.DiagnosticEvent) {
-			if e.Dependency == "disclosures" && e.Operation == "disclosure_facts" {
-				observed = append(observed, e.Category)
-			}
-		}
 		in := input("course", "autumn", 5)
 		in.Disclosures = []string{"department"}
 		_, err := f.service.Create(context.Background(), student, "diagnostic-"+tc.category, in)
+		var observed []string
+		for _, sp := range exporter.GetSpans() {
+			if spanAttr(sp, "reviews.dependency") == "disclosures" && spanAttr(sp, "reviews.operation") == "disclosure_facts" {
+				observed = append(observed, spanAttr(sp, "reviews.category"))
+			}
+		}
 		if !errors.Is(err, r.ErrUnavailable) || len(observed) != 1 || observed[0] != tc.category {
 			t.Errorf("cause %v, diagnostic categories %v, public error %v", tc.cause, observed, err)
 		}

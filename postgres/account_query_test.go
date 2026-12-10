@@ -2,16 +2,15 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
-	m "github.com/StuHelper/stuhelper-reviews"
-	aq "github.com/StuHelper/stuhelper-reviews/accountquery"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/stdlib"
 	"os"
 	"strings"
 	"testing"
 	"time"
+
+	m "github.com/StuHelper/stuhelper-reviews"
+	aq "github.com/StuHelper/stuhelper-reviews/accountquery"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
@@ -20,37 +19,41 @@ func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
 		t.Skip("isolated PostgreSQL required")
 	}
 	ctx := context.Background()
-	cfg, e := pgx.ParseConfig(dsn)
+	cfg, e := pgxpool.ParseConfig(dsn)
 	if e != nil {
 		t.Fatal(e)
 	}
-	admin, e := sql.Open("pgx", cfg.ConnString())
+	admin, e := pgxpool.NewWithConfig(ctx, cfg)
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer admin.Close()
 	name := fmt.Sprintf("iq_%d", time.Now().UnixNano())
-	if _, e = admin.Exec(`CREATE DATABASE ` + name); e != nil {
+	if _, e = admin.Exec(ctx, `CREATE DATABASE `+name); e != nil {
 		t.Fatal(e)
 	}
-	defer admin.Exec(`DROP DATABASE ` + name + ` WITH (FORCE)`)
-	cfg.Database = name
-	db := stdlib.OpenDB(*cfg)
-	defer db.Close()
-	if _, e = db.Exec(Schema); e != nil {
+	defer func() { _, _ = admin.Exec(ctx, `DROP DATABASE `+name+` WITH (FORCE)`) }()
+	dbCfg := cfg.Copy()
+	dbCfg.ConnConfig.Database = name
+	pool, e := pgxpool.NewWithConfig(ctx, dbCfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer pool.Close()
+	if e = Migrate(ctx, pool); e != nil {
 		t.Fatal(e)
 	}
 	publicRecordID := func(key string) string {
 		t.Helper()
 		var id string
-		if err := db.QueryRow(`SELECT public_id FROM reviews.entry_public_ids WHERE entry_id=$1`, key).Scan(&id); err != nil || !m.ValidPublicID(id) {
+		if err := pool.QueryRow(ctx, `SELECT public_id FROM reviews.entry_public_ids WHERE entry_id=$1`, key).Scan(&id); err != nil || !m.ValidPublicID(id) {
 			t.Fatalf("entry %q public ID: %q (%v)", key, id, err)
 		}
 		return "reviews:" + id
 	}
 	exec := func(s string, args ...any) {
 		t.Helper()
-		if _, e := db.Exec(s, args...); e != nil {
+		if _, e := pool.Exec(ctx, s, args...); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -64,24 +67,28 @@ func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
 		exec(`INSERT INTO reviews.identities(root_id,subject,data) VALUES($1,$2,jsonb_build_object('Signed',$3::boolean))`, v.id, target.Key(), v.signed)
 	}
 	// Repeat the migration against existing data, including the timestamp column.
-	if _, e = db.Exec(Schema); e != nil {
+	if e = Migrate(ctx, pool); e != nil {
 		t.Fatal(e)
 	}
 	role := name + "_reader"
-	if _, e = admin.Exec(`CREATE ROLE ` + role + ` LOGIN`); e != nil {
+	if _, e = admin.Exec(ctx, `CREATE ROLE `+role+` LOGIN`); e != nil {
 		t.Fatal(e)
 	}
-	defer admin.Exec(`DROP ROLE ` + role)
-	defer admin.Exec(`DROP DATABASE ` + name + ` WITH (FORCE)`)
+	defer func() { _, _ = admin.Exec(ctx, `DROP ROLE `+role) }()
+	defer func() { _, _ = admin.Exec(ctx, `DROP DATABASE `+name+` WITH (FORCE)`) }()
 	exec(`GRANT USAGE ON SCHEMA reviews TO ` + role)
 	exec(`GRANT SELECT ON ALL TABLES IN SCHEMA reviews TO ` + role)
-	cfg.User = role
-	runtimeDB := stdlib.OpenDB(*cfg)
+	rtCfg := dbCfg.Copy()
+	rtCfg.ConnConfig.User = role
+	runtimeDB, e := pgxpool.NewWithConfig(ctx, rtCfg)
+	if e != nil {
+		t.Fatal(e)
+	}
 	defer runtimeDB.Close()
-	if _, e = runtimeDB.Exec(`DELETE FROM reviews.entries`); e == nil {
+	if _, e = runtimeDB.Exec(ctx, `DELETE FROM reviews.entries`); e == nil {
 		t.Fatal("reader modified source")
 	}
-	repo := &Repository{DB: runtimeDB}
+	repo := &Repository{Pool: runtimeDB}
 	scope := aq.Scope{School: "school", Group: "*", Module: aq.Domain}
 
 	s := aq.Selection{Query: aq.Query{Kind: "account", Value: target.Key(), Limit: 1}, Scopes: []aq.Scope{scope}, SensitiveScopes: []aq.Scope{}}
@@ -133,5 +140,4 @@ func TestAccountQueryScopePaginationAndRuntime(t *testing.T) {
 	if e != nil || len(page) != 0 {
 		t.Fatal("closed author's signed identity leaked", page, e)
 	}
-
 }

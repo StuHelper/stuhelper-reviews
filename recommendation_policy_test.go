@@ -73,11 +73,11 @@ func TestRecommendationPolicyHTTPPublishesGlobalRevisionAndLiveSummaries(t *test
 	if got := call("PUT", "global-admin", "publish", request, 200); got != first {
 		t.Fatalf("replay changed: %s vs %s", got, first)
 	}
-	if _, err := repo.DB.ExecContext(ctx, `UPDATE reviews.presentation_history SET revision=20 WHERE revision=1`); err == nil {
+	if _, err := repo.Pool.Exec(ctx, `UPDATE reviews.presentation_history SET revision=20 WHERE revision=1`); err == nil {
 		t.Fatal("runtime role could rewrite presentation history")
 	}
 	var eventCount int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM reviews.audit WHERE reason='recommendation_policy_updated'`).Scan(&eventCount); err != nil || eventCount != 1 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE reason='recommendation_policy_updated'`).Scan(&eventCount); err != nil || eventCount != 1 {
 		t.Fatalf("audit count = %d, %v", eventCount, err)
 	}
 }

@@ -21,7 +21,7 @@ func TestModerationReadIsScopedAuditedAndUsesDiscussionHandles(t *testing.T) {
 		t.Fatal("author gained moderation access", err)
 	}
 	var reads int
-	if err := migration.QueryRow(`SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1'`).Scan(&reads); err != nil {
+	if err := migration.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1'`).Scan(&reads); err != nil {
 		t.Fatal(err)
 	}
 	if reads != 0 {
@@ -41,7 +41,7 @@ func TestModerationReadIsScopedAuditedAndUsesDiscussionHandles(t *testing.T) {
 			t.Fatal("private identity leaked to review console", key)
 		}
 	}
-	if err = migration.QueryRow(`SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1'`).Scan(&reads); err != nil || reads != 1 {
+	if err = migration.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1'`).Scan(&reads); err != nil || reads != 1 {
 		t.Fatal("moderation read was not audited", reads, err)
 	}
 	if _, err = f.service.AdminList(ctx, admin, "different-school", "", "", "", 20); !errors.Is(err, r.ErrForbidden) {
@@ -78,7 +78,7 @@ func TestAdministrativeReadsAuditEverySuccessfulCall(t *testing.T) {
 	admin := r.Principal{Subject: "admin"}
 	count := func(subject string) int {
 		var n int
-		err := db.QueryRow(`SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1' AND data->>'Subject'=$1`, subject+"/"+entry.ID).Scan(&n)
+		err := db.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1' AND data->>'Subject'=$1`, subject+"/"+entry.ID).Scan(&n)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -3,43 +3,62 @@ package postgres
 import (
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
-	m "github.com/StuHelper/stuhelper-reviews"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/santhosh-tekuri/jsonschema/v6"
 	"os"
 	"strings"
 	"testing"
 	"time"
+
+	m "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-func activityDatabase(t *testing.T) (*Repository, *Repository, *sql.DB) {
+func rerunActivityMigrate(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
 	t.Helper()
+	if _, err := pool.Exec(ctx, `DROP TABLE IF EXISTS reviews.goose_db_version, reviews.schema_migration_checksums`); err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func activityDatabase(t *testing.T) (*Repository, *Repository, *pgxpool.Pool) {
+	t.Helper()
+	ctx := context.Background()
 	dsn := os.Getenv("STUHELPER_REVIEWS_TEST_DSN")
 	if dsn == "" {
 		t.Fatal("isolated PostgreSQL required")
 	}
-	cfg, e := pgx.ParseConfig(dsn)
+	cfg, e := pgxpool.ParseConfig(dsn)
 	if e != nil {
 		t.Fatal(e)
 	}
-	admin := stdlib.OpenDB(*cfg)
+	admin, e := pgxpool.NewWithConfig(ctx, cfg)
+	if e != nil {
+		t.Fatal(e)
+	}
 	name := fmt.Sprintf("activity_%d", time.Now().UnixNano())
 	role := name + "_runtime"
 	cleaner := name + "_maintenance"
-	if _, e = admin.Exec(`CREATE DATABASE ` + name); e != nil {
+	if _, e = admin.Exec(ctx, `CREATE DATABASE `+name); e != nil {
 		t.Fatal(e)
 	}
-	cfg.Database = name
-	db := stdlib.OpenDB(*cfg)
-	if _, e = db.Exec(Schema); e != nil {
+	dbCfg := cfg.Copy()
+	dbCfg.ConnConfig.Database = name
+	pool, e := pgxpool.NewWithConfig(ctx, dbCfg)
+	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = admin.Exec(`CREATE ROLE ` + role + ` LOGIN; CREATE ROLE ` + cleaner + ` LOGIN`); e != nil {
+	if e = Migrate(ctx, pool); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = admin.Exec(ctx, `CREATE ROLE `+role+` LOGIN; CREATE ROLE `+cleaner+` LOGIN`); e != nil {
 		t.Fatal(e)
 	}
 	grants := `
@@ -49,80 +68,87 @@ func activityDatabase(t *testing.T) (*Repository, *Repository, *sql.DB) {
 		GRANT SELECT,DELETE ON reviews.activity_history TO ` + cleaner + `;
 		GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA reviews TO ` + role + `;
 		GRANT SELECT,INSERT,UPDATE,DELETE ON reviews.entries,reviews.votes,reviews.drafts,reviews.replays,reviews.activity_contributions,reviews.teacher_notes TO ` + role + `;
-		GRANT SELECT,INSERT,UPDATE ON reviews.identities,reviews.presentations,reviews.activity_buckets,reviews.outbox TO ` + role + `;
+		GRANT SELECT,INSERT,UPDATE ON reviews.identities,reviews.presentations,reviews.activity_buckets,reviews.outbox_events,reviews.inbox_receipts,reviews.inbox_revisions TO ` + role + `;
 		GRANT SELECT,INSERT ON reviews.audit,reviews.history,reviews.presentation_history,reviews.discovery_history,reviews.activity_history,reviews.closed_owners TO ` + role + `;
 		GRANT SELECT ON reviews.audit_retention,reviews.discovery_retention,reviews.activity_retention TO ` + role + `;
 		GRANT SELECT ON reviews.entry_public_ids,reviews.list_cursor_key TO ` + role + `;
 	`
-	if _, e = db.Exec(grants); e != nil {
+	if _, e = pool.Exec(ctx, grants); e != nil {
 		t.Fatal(e)
 	}
-	runtimeCfg := cfg.Copy()
-	runtimeCfg.User = role
-	runtime := stdlib.OpenDB(*runtimeCfg)
-	cleanerCfg := cfg.Copy()
-	cleanerCfg.User = cleaner
-	maintenance := stdlib.OpenDB(*cleanerCfg)
-	repo := &Repository{DB: runtime}
-	if err := repo.CheckRuntime(context.Background()); err != nil {
+	runtimeCfg := dbCfg.Copy()
+	runtimeCfg.ConnConfig.User = role
+	runtime, e := pgxpool.NewWithConfig(ctx, runtimeCfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	cleanerCfg := dbCfg.Copy()
+	cleanerCfg.ConnConfig.User = cleaner
+	maintenance, e := pgxpool.NewWithConfig(ctx, cleanerCfg)
+	if e != nil {
+		t.Fatal(e)
+	}
+	repo := &Repository{Pool: runtime}
+	if err := repo.CheckRuntime(ctx); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		maintenance.Close()
 		runtime.Close()
-		db.Close()
-		if _, e := admin.Exec(`DROP DATABASE ` + name + ` WITH(FORCE)`); e != nil {
+		pool.Close()
+		if _, e := admin.Exec(ctx, `DROP DATABASE `+name+` WITH(FORCE)`); e != nil {
 			t.Error(e)
 		}
-		if _, e := admin.Exec(`DROP ROLE ` + role + `,` + cleaner); e != nil {
+		if _, e := admin.Exec(ctx, `DROP ROLE `+role+`,`+cleaner); e != nil {
 			t.Error(e)
 		}
 		admin.Close()
 	})
-	return repo, &Repository{DB: maintenance}, db
+	return repo, &Repository{Pool: maintenance}, pool
 }
+
 func TestActivitySnapshotSchemaRollbackAndBoundedCleanup(t *testing.T) {
-	repo, maintenance, db := activityDatabase(t)
+	repo, maintenance, pool := activityDatabase(t)
 	ctx := context.Background()
 	if e := repo.CheckRuntime(ctx); e != nil {
 		t.Fatal(e)
 	}
 	day := time.Date(2026, 11, 9, 0, 0, 0, 0, time.UTC)
-	change := func(tx *sql.Tx, id string, delta int64) error {
-		return (&transaction{tx: tx, ctx: ctx}).changeActivity("course", id, "school", day, delta, 0, nil, day)
+	change := func(tx pgx.Tx, id string, delta int64) error {
+		return (&transaction{tx: tx, q: db.New(tx), ctx: ctx, repo: repo}).changeActivity("course", id, "school", day, delta, 0, nil, day)
 	}
 	apply := func(id string, delta int64) error {
-		tx, e := repo.DB.BeginTx(ctx, nil)
+		tx, e := repo.Pool.BeginTx(ctx, pgx.TxOptions{})
 		if e != nil {
 			return e
 		}
-		defer tx.Rollback()
+		defer func() { _ = tx.Rollback(ctx) }()
 		if e = change(tx, id, delta); e != nil {
 			return e
 		}
-		return tx.Commit()
+		return tx.Commit(ctx)
 	}
-	listener, e := repo.DB.Conn(ctx)
+	listener, e := repo.Pool.Acquire(ctx)
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer listener.Close()
-	if _, e = listener.ExecContext(ctx, "LISTEN "+m.OutboxChannel); e != nil {
+	defer listener.Release()
+	if _, e = listener.Exec(ctx, "LISTEN "+m.OutboxChannel); e != nil {
 		t.Fatal(e)
 	}
 	// Business-independent repository fixture observes the public snapshot and relay ports.
-	tx, e := repo.DB.BeginTx(ctx, nil)
+	tx, e := repo.Pool.BeginTx(ctx, pgx.TxOptions{})
 	if e != nil {
 		t.Fatal(e)
 	}
 	if e = change(tx, "rolled-back", 1); e != nil {
 		t.Fatal(e)
 	}
-	if e = tx.Rollback(); e != nil {
+	if e = tx.Rollback(ctx); e != nil {
 		t.Fatal(e)
 	}
 	wait, cancel := context.WithTimeout(ctx, 40*time.Millisecond)
-	e = listener.Raw(func(raw any) error { _, e := raw.(*stdlib.Conn).Conn().WaitForNotification(wait); return e })
+	_, e = listener.Conn().WaitForNotification(wait)
 	cancel()
 	if !errors.Is(e, context.DeadlineExceeded) {
 		t.Fatal("rollback notified", e)
@@ -138,22 +164,19 @@ func TestActivitySnapshotSchemaRollbackAndBoundedCleanup(t *testing.T) {
 		t.Fatal(e)
 	}
 	wait, cancel = context.WithTimeout(ctx, time.Second)
-	e = listener.Raw(func(raw any) error {
-		n, e := raw.(*stdlib.Conn).Conn().WaitForNotification(wait)
-		if e == nil && (n.Channel != m.OutboxChannel || n.Payload != "") {
-			t.Error(n)
-		}
-		return e
-	})
+	n, e := listener.Conn().WaitForNotification(wait)
 	cancel()
 	if e != nil {
 		t.Fatal(e)
 	}
-	late, e := repo.DB.BeginTx(ctx, nil)
+	if n.Channel != m.OutboxChannel || n.Payload != "" {
+		t.Error(n)
+	}
+	late, e := repo.Pool.BeginTx(ctx, pgx.TxOptions{})
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer late.Rollback()
+	defer func() { _ = late.Rollback(ctx) }()
 	if e = change(late, "z-late", 1); e != nil {
 		t.Fatal(e)
 	}
@@ -167,13 +190,13 @@ func TestActivitySnapshotSchemaRollbackAndBoundedCleanup(t *testing.T) {
 		t.Fatalf("runtime identity deleted activity history: %v", e)
 	}
 	// Empty cleanup does not invalidate a reader when no history was removed.
-	if n, e := maintenance.PruneActivityHistory(ctx, day, 1); e != nil || n != 0 {
-		t.Fatal(n, e)
+	if pruned, e := maintenance.PruneActivityHistory(ctx, day, 1); e != nil || pruned != 0 {
+		t.Fatal(pruned, e)
 	}
 	if _, _, e := repo.ActivitySnapshot(ctx, day, day.AddDate(0, 0, 1), firstCursor, 1); e != nil {
 		t.Fatal("empty cleanup invalidated cursor", e)
 	}
-	if e = late.Commit(); e != nil {
+	if e = late.Commit(ctx); e != nil {
 		t.Fatal(e)
 	}
 	if e = apply("b", -1); e != nil {
@@ -195,8 +218,8 @@ func TestActivitySnapshotSchemaRollbackAndBoundedCleanup(t *testing.T) {
 	if e != nil || len(fresh) != 3 || fresh[1].Visible || fresh[1].Revision != 2 {
 		t.Fatal(fresh, e)
 	}
-	for _, n := range fresh[1].Metrics {
-		if n != 0 {
+	for _, cnt := range fresh[1].Metrics {
+		if cnt != 0 {
 			t.Fatal("tombstone retained a count", fresh[1])
 		}
 	}
@@ -279,9 +302,9 @@ func TestActivitySnapshotSchemaRollbackAndBoundedCleanup(t *testing.T) {
 	if e = apply("a", 1); e != nil {
 		t.Fatal(e)
 	}
-	n, e := maintenance.PruneActivityHistory(ctx, day.AddDate(0, 0, 1), 1)
-	if e != nil || n != 1 {
-		t.Fatal(n, e)
+	pruned, e := maintenance.PruneActivityHistory(ctx, day.AddDate(0, 0, 1), 1)
+	if e != nil || pruned != 1 {
+		t.Fatal(pruned, e)
 	}
 	if _, _, e = repo.ActivitySnapshot(ctx, day, day.AddDate(0, 0, 1), firstCursor, 1); !errors.Is(e, m.ErrUnavailable) {
 		t.Fatal("retention didn't invalidate", e)
@@ -291,7 +314,7 @@ func TestActivitySnapshotSchemaRollbackAndBoundedCleanup(t *testing.T) {
 		t.Fatal("latest tombstone removed", current, e)
 	}
 	// A failed outbox insert cannot leave a partial counter revision.
-	if _, e = db.Exec(`ALTER TABLE reviews.outbox ADD CONSTRAINT fail_activity CHECK(data->>'type'<>'discovery.activity.v2') NOT VALID`); e != nil {
+	if _, e = pool.Exec(ctx, `ALTER TABLE reviews.outbox_events ADD CONSTRAINT fail_activity CHECK(topic<>'discovery.activity.v2') NOT VALID`); e != nil {
 		t.Fatal(e)
 	}
 	current, e = repo.ReadActivity(ctx, m.ActivityID("course", "a", day))

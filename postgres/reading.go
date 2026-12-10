@@ -1,128 +1,184 @@
 package postgres
 
 import (
-	reviews "github.com/StuHelper/stuhelper-reviews"
+	"encoding/json"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
+
+	sq "github.com/Masterminds/squirrel"
+	reviews "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 )
 
 func (t *transaction) List(f reviews.Filter) ([]reviews.Entry, error) {
-	args := make([]any, 0, 12)
-	addArg := func(v any) string {
-		args = append(args, v)
-		return "$" + strconv.Itoa(len(args))
-	}
-	viewerIdx := addArg(f.Viewer)
-	nowIdx := addArg(f.Now)
-	limitIdx := addArg(f.Limit + 1)
+	pageBuilder := sq.Select("e.id", "e.root_id", "e.owner", "e.data", "e.upvotes", "e.created_at").
+		From("reviews.entries e")
 
-	where := make([]string, 0, 10)
 	if f.Owner == "" {
-		where = append(where, "e.state='published'")
+		pageBuilder = pageBuilder.Where(sq.Eq{"e.state": "published"})
 	} else {
-		ownerIdx := addArg(f.Owner)
-		where = append(where, "e.owner="+ownerIdx+" AND e.state IN ('published','pending','hidden','deleted')")
+		pageBuilder = pageBuilder.
+			Where(sq.Eq{"e.owner": f.Owner}).
+			Where("e.state IN ('published','pending','hidden','deleted')")
 	}
-	where = append(where, "(e.expires_at IS NULL OR e.expires_at>"+nowIdx+")")
-	where = append(where, "(e.id=e.root_id OR EXISTS(SELECT 1 FROM reviews.entries root WHERE root.id=e.root_id AND root.state='published' AND (root.expires_at IS NULL OR root.expires_at>"+nowIdx+")))")
+	pageBuilder = pageBuilder.Where(sq.Expr("(e.expires_at IS NULL OR e.expires_at > ?)", f.Now))
+
+	publishedRootExists := existsSubquery(
+		sq.Select("1").
+			From("reviews.entries root").
+			Where("root.id = e.root_id").
+			Where("root.state = 'published'").
+			Where(sq.Expr("(root.expires_at IS NULL OR root.expires_at > ?)", f.Now)),
+	)
+	pageBuilder = pageBuilder.Where(sq.Or{
+		sq.Expr("e.id = e.root_id"),
+		publishedRootExists,
+	})
+
 	if f.Kind != "" {
-		where = append(where, "e.kind="+addArg(f.Kind))
+		pageBuilder = pageBuilder.Where(sq.Eq{"e.kind": f.Kind})
 	}
 	if f.TargetID != "" {
 		targets := append([]string{f.TargetID}, f.EquivalentTargets...)
 		slices.Sort(targets)
 		targets = slices.Compact(targets)
 		if len(targets) == 1 {
-			where = append(where, "e.target_id="+addArg(targets[0]))
+			pageBuilder = pageBuilder.Where(sq.Eq{"e.target_id": targets[0]})
 		} else {
-			where = append(where, "e.target_id=ANY("+addArg(targets)+"::text[])")
+			pageBuilder = pageBuilder.Where(sq.Expr("e.target_id = ANY(?::text[])", targets))
 		}
 	}
 	if f.TermID != "" {
-		where = append(where, "e.term_id="+addArg(f.TermID))
+		pageBuilder = pageBuilder.Where(sq.Eq{"e.term_id": f.TermID})
 	}
 	if f.RootID != "" {
-		where = append(where, "e.root_id="+addArg(f.RootID))
+		pageBuilder = pageBuilder.Where(sq.Eq{"e.root_id": f.RootID})
 	}
 	if f.TeacherID != "" {
 		teachers := append([]string{f.TeacherID}, f.EquivalentTeachers...)
 		slices.Sort(teachers)
 		teachers = slices.Compact(teachers)
-		where = append(where, "e.kind='course' AND (e.data->'teacher_ids') ?| "+addArg(teachers)+"::text[]")
+		pageBuilder = pageBuilder.
+			Where("e.kind = 'course'").
+			Where(sq.Expr("(e.data->'teacher_ids') ??| ?::text[]", teachers))
 	}
 	if f.SchoolID != "" {
-		where = append(where, "e.school_id="+addArg(f.SchoolID))
+		pageBuilder = pageBuilder.Where(sq.Eq{"e.school_id": f.SchoolID})
 	}
-
 	if f.Featured != nil {
-		where = append(where, "COALESCE((e.data->>'featured')::boolean,false)="+addArg(*f.Featured))
+		pageBuilder = pageBuilder.Where(sq.Expr("COALESCE((e.data->>'featured')::boolean, false) = ?", *f.Featured))
 	}
 	if f.RatingGroup != "" {
 		rating := "(e.data->'input'->'ratings'->>0)::int"
 		switch f.RatingGroup {
 		case "low":
-			where = append(where, "e.kind='course' AND "+rating+" IN (1,2)")
+			pageBuilder = pageBuilder.Where("e.kind = 'course' AND " + rating + " IN (1,2)")
 		case "mid":
-			where = append(where, "e.kind='course' AND "+rating+"=3")
+			pageBuilder = pageBuilder.Where("e.kind = 'course' AND " + rating + " = 3")
 		case "high":
-			where = append(where, "e.kind='course' AND "+rating+" IN (4,5)")
+			pageBuilder = pageBuilder.Where("e.kind = 'course' AND " + rating + " IN (4,5)")
 		default:
 			return nil, reviews.ErrInput
 		}
 	}
 	if f.HasTeacherReply != nil {
-		where = append(where, "e.id=e.root_id AND e.kind IN ('course','mentor')")
+		pageBuilder = pageBuilder.Where("e.id = e.root_id AND e.kind IN ('course','mentor')")
 		if *f.HasTeacherReply {
-			where = append(where, `EXISTS(SELECT 1 FROM reviews.entries tr WHERE tr.root_id=e.id AND tr.kind='reply' AND tr.state='published' AND (tr.expires_at IS NULL OR tr.expires_at>`+nowIdx+`) AND COALESCE((tr.data->>'teacher_reply')::boolean,false) AND NOT EXISTS(SELECT 1 FROM reviews.closed_owners c WHERE c.owner=tr.owner))`)
-		}
-	}
-	sortColumns := ""
-	order := "e.id"
-	switch f.Sort {
-	case "newest":
-		order = "e.created_at DESC,e.id DESC"
-		if f.CursorTime != nil {
-			where = append(where, "(e.created_at,e.id)<("+addArg(*f.CursorTime)+","+addArg(f.CursorID)+")")
-		}
-	case "oldest":
-		order = "e.created_at,e.id"
-		if f.CursorTime != nil {
-			where = append(where, "(e.created_at,e.id)>("+addArg(*f.CursorTime)+","+addArg(f.CursorID)+")")
-		}
-	case "upvotes":
-		order = "e.upvotes DESC,e.created_at DESC,e.id DESC"
-		if f.CursorVotes != nil && f.CursorTime != nil {
-			where = append(where, "(e.upvotes,e.created_at,e.id)<("+addArg(*f.CursorVotes)+","+addArg(*f.CursorTime)+","+addArg(f.CursorID)+")")
-		}
-	case "recommended":
-		const featured = "(CASE WHEN COALESCE((e.data->>'featured')::boolean,false) THEN 1 ELSE 0 END)"
-		const score = "(e.upvotes-(SELECT count(*) FROM reviews.votes v WHERE v.id=e.id AND v.value=-1))"
-		sortColumns = ", " + featured + " AS featured_rank, " + score + " AS net_score"
-		order = "featured_rank DESC,net_score DESC,e.upvotes DESC,e.created_at DESC,e.id DESC"
-		if f.CursorFeatured != nil && f.CursorScore != nil && f.CursorVotes != nil && f.CursorTime != nil {
-			where = append(where, "("+featured+","+score+",e.upvotes,e.created_at,e.id)<("+addArg(*f.CursorFeatured)+","+addArg(*f.CursorScore)+","+addArg(*f.CursorVotes)+","+addArg(*f.CursorTime)+","+addArg(f.CursorID)+")")
-		}
-	default:
-		if f.After != "" {
-			where = append(where, "e.id>"+addArg(f.After))
+			notClosed := existsSubquery(
+				sq.Select("1").
+					From("reviews.closed_owners c").
+					Where("c.owner = tr.owner"),
+			)
+			notClosedSQL, _, err := notClosed.ToSql()
+			if err != nil {
+				return nil, reviews.ErrUnavailable
+			}
+			teacherReplyExists := existsSubquery(
+				sq.Select("1").
+					From("reviews.entries tr").
+					Where("tr.root_id = e.id").
+					Where("tr.kind = 'reply'").
+					Where("tr.state = 'published'").
+					Where(sq.Expr("(tr.expires_at IS NULL OR tr.expires_at > ?)", f.Now)).
+					Where("COALESCE((tr.data->>'teacher_reply')::boolean, false)").
+					Where("NOT " + notClosedSQL),
+			)
+			pageBuilder = pageBuilder.Where(teacherReplyExists)
 		}
 	}
 
-	q := `WITH page AS MATERIALIZED (
- SELECT e.id,e.root_id,e.owner,e.data,e.upvotes,e.created_at` + sortColumns + `
- FROM reviews.entries e
- WHERE ` + strings.Join(where, " AND ") + ` ORDER BY ` + order + ` LIMIT ` + limitIdx + `
-) SELECT e.data,i.data,
- e.upvotes,
- (SELECT count(*) FROM reviews.votes v WHERE v.id=e.id AND v.value=-1),
- COALESCE((SELECT value FROM reviews.votes v WHERE v.id=e.id AND v.subject=` + viewerIdx + `),0)
- FROM page e
- JOIN reviews.identities i ON i.root_id=e.root_id AND i.subject=e.owner
- ORDER BY ` + order
-	return t.projected(q, args...)
+	downvotesSubSQL, _, err := sq.Select("count(*)").
+		From("reviews.votes v").
+		Where("v.id = e.id").
+		Where("v.value = -1").
+		Prefix("(").Suffix(")").
+		ToSql()
+	if err != nil {
+		return nil, reviews.ErrUnavailable
+	}
+
+	order := []string{"e.id"}
+	switch f.Sort {
+	case "newest":
+		order = []string{"e.created_at DESC", "e.id DESC"}
+		if f.CursorTime != nil {
+			pageBuilder = pageBuilder.Where(sq.Expr("(e.created_at, e.id) < (?, ?)", *f.CursorTime, f.CursorID))
+		}
+	case "oldest":
+		order = []string{"e.created_at", "e.id"}
+		if f.CursorTime != nil {
+			pageBuilder = pageBuilder.Where(sq.Expr("(e.created_at, e.id) > (?, ?)", *f.CursorTime, f.CursorID))
+		}
+	case "upvotes":
+		order = []string{"e.upvotes DESC", "e.created_at DESC", "e.id DESC"}
+		if f.CursorVotes != nil && f.CursorTime != nil {
+			pageBuilder = pageBuilder.Where(sq.Expr("(e.upvotes, e.created_at, e.id) < (?, ?, ?)", *f.CursorVotes, *f.CursorTime, f.CursorID))
+		}
+	case "recommended":
+		featured := "(CASE WHEN COALESCE((e.data->>'featured')::boolean, false) THEN 1 ELSE 0 END)"
+		score := "(e.upvotes - " + downvotesSubSQL + ")"
+		pageBuilder = pageBuilder.
+			Column(featured + " AS featured_rank").
+			Column(score + " AS net_score")
+		order = []string{"featured_rank DESC", "net_score DESC", "e.upvotes DESC", "e.created_at DESC", "e.id DESC"}
+		if f.CursorFeatured != nil && f.CursorScore != nil && f.CursorVotes != nil && f.CursorTime != nil {
+			pageBuilder = pageBuilder.Where(sq.Expr(
+				"("+featured+", "+score+", e.upvotes, e.created_at, e.id) < (?, ?, ?, ?, ?)",
+				*f.CursorFeatured, *f.CursorScore, *f.CursorVotes, *f.CursorTime, f.CursorID,
+			))
+		}
+	default:
+		if f.After != "" {
+			pageBuilder = pageBuilder.Where(sq.Gt{"e.id": f.After})
+		}
+	}
+
+	pageSQL, pageArgs, err := pageBuilder.OrderBy(order...).Limit(uint64(f.Limit + 1)).ToSql()
+	if err != nil {
+		return nil, reviews.ErrUnavailable
+	}
+
+	myVoteExpr := sq.Select("value").
+		From("reviews.votes v").
+		Where("v.id = e.id").
+		Where(sq.Eq{"v.subject": f.Viewer}).
+		Prefix("COALESCE((").
+		Suffix("), 0)")
+
+	query, args, err := psql.Select("e.data", "i.data", "e.upvotes").
+		Column(downvotesSubSQL).
+		Column(myVoteExpr).
+		From("page e").
+		Join("reviews.identities i ON i.root_id = e.root_id AND i.subject = e.owner").
+		OrderBy(order...).
+		Prefix("WITH page AS MATERIALIZED ("+pageSQL+")", pageArgs...).
+		ToSql()
+	if err != nil {
+		return nil, reviews.ErrUnavailable
+	}
+	return t.projected(query, args...)
 }
+
 func (t *transaction) AdminEntries(school, kind, state, after string, limit int, now time.Time) ([]reviews.Entry, error) {
 	return t.AdminEntriesFiltered(reviews.AdminFilter{
 		SchoolID: school,
@@ -134,46 +190,67 @@ func (t *transaction) AdminEntries(school, kind, state, after string, limit int,
 		Now:      now,
 	})
 }
+
 func (t *transaction) AdminEntriesFiltered(f reviews.AdminFilter) ([]reviews.Entry, error) {
-	cursor, order := "e.id>$6", "e.id"
-	args := []any{f.SchoolID, f.Kind, f.State, f.Limit, f.Now}
+	sb := psql.Select("e.data", "i.data", "0", "0", "0").
+		From("reviews.entries e").
+		Join("reviews.entries root ON root.id = e.root_id").
+		Join("reviews.identities i ON i.root_id = e.root_id AND i.subject = e.owner").
+		Where(sq.Eq{"e.school_id": f.SchoolID}).
+		Where("e.state <> 'withdrawn'").
+		Where("root.state <> 'withdrawn'").
+		Where(sq.Expr("(e.expires_at IS NULL OR e.expires_at > ?)", f.Now)).
+		Where(sq.Expr("(root.expires_at IS NULL OR root.expires_at > ?)", f.Now))
+
+	if f.Kind != "" {
+		sb = sb.Where(sq.Eq{"e.kind": f.Kind})
+	}
+	if f.State != "" {
+		sb = sb.Where(sq.Eq{"e.state": f.State})
+	}
+	if f.TargetID != "" {
+		sb = sb.Where(sq.Expr("(e.target_id = ? OR e.target_id = ANY(?::text[]))", f.TargetID, f.EquivalentTargets))
+	}
+	if f.RootID != "" {
+		sb = sb.Where(sq.Eq{"e.root_id": f.RootID})
+	}
+	if f.ReviewRequested != nil {
+		revReqExpr := "(COALESCE((e.data->>'review_requested')::boolean, false) AND e.state IN ('pending','published'))"
+		sb = sb.Where(sq.Expr(revReqExpr+" = ?", *f.ReviewRequested))
+	}
+	if f.Featured != nil {
+		sb = sb.Where(sq.Expr("COALESCE((e.data->>'featured')::boolean, false) = ?", *f.Featured))
+	}
+
 	switch f.Sort {
 	case "newest":
-		cursor = "($6::timestamptz IS NULL OR (e.created_at,e.id)<($6,$7))"
-		order = "e.created_at DESC,e.id DESC"
-		args = append(args, f.CursorTime, f.CursorID)
+		if f.CursorTime != nil {
+			sb = sb.Where(sq.Expr("(e.created_at, e.id) < (?, ?)", *f.CursorTime, f.CursorID))
+		}
+		sb = sb.OrderBy("e.created_at DESC", "e.id DESC")
 	case "oldest":
-		cursor = "($6::timestamptz IS NULL OR (e.created_at,e.id)>($6,$7))"
-		order = "e.created_at,e.id"
-		args = append(args, f.CursorTime, f.CursorID)
+		if f.CursorTime != nil {
+			sb = sb.Where(sq.Expr("(e.created_at, e.id) > (?, ?)", *f.CursorTime, f.CursorID))
+		}
+		sb = sb.OrderBy("e.created_at", "e.id")
 	default:
-		args = append(args, f.After)
+		sb = sb.Where(sq.Gt{"e.id": f.After}).OrderBy("e.id")
 	}
-	targetIdx := strconv.Itoa(len(args) + 1)
-	args = append(args, f.TargetID)
-	equivIdx := strconv.Itoa(len(args) + 1)
-	args = append(args, f.EquivalentTargets)
-	rootIdx := strconv.Itoa(len(args) + 1)
-	args = append(args, f.RootID)
-	revReqIdx := strconv.Itoa(len(args) + 1)
-	args = append(args, f.ReviewRequested)
-	featIdx := strconv.Itoa(len(args) + 1)
-	args = append(args, f.Featured)
-	revReqExpr := "(COALESCE((e.data->>'review_requested')::boolean,false) AND e.state IN ('pending','published'))"
-	return t.projected(`SELECT e.data,i.data,0,0,0 FROM reviews.entries e
- JOIN reviews.entries root ON root.id=e.root_id
- JOIN reviews.identities i ON i.root_id=e.root_id AND i.subject=e.owner
- WHERE e.school_id=$1 AND ($2='' OR e.kind=$2) AND ($3='' OR e.state=$3)
- AND ($`+targetIdx+`='' OR e.target_id=$`+targetIdx+` OR e.target_id=ANY($`+equivIdx+`::text[]))
- AND ($`+rootIdx+`='' OR e.root_id=$`+rootIdx+`)
- AND ($`+revReqIdx+`::boolean IS NULL OR `+revReqExpr+`=$`+revReqIdx+`)
- AND ($`+featIdx+`::boolean IS NULL OR COALESCE((e.data->>'featured')::boolean,false)=$`+featIdx+`)
- AND e.state<>'withdrawn' AND root.state<>'withdrawn'
- AND (e.expires_at IS NULL OR e.expires_at>$5) AND (root.expires_at IS NULL OR root.expires_at>$5)
- AND `+cursor+` ORDER BY `+order+` LIMIT $4`, args...)
+
+	query, args, err := sb.Limit(uint64(f.Limit)).ToSql()
+	if err != nil {
+		return nil, reviews.ErrUnavailable
+	}
+	return t.projected(query, args...)
 }
+
 func (t *transaction) IdentityByHandle(root, handle string) (reviews.Identity, error) {
-	rows, err := list[reviews.Identity](t, `SELECT data FROM reviews.identities WHERE root_id=$1 AND data->>'Handle'=$2 LIMIT 2`, root, handle)
+	start := time.Now()
+	rawRows, err := t.q.ListIdentityByHandle(t.ctx, db.ListIdentityByHandleParams{
+		RootID:  root,
+		Column2: handle,
+	})
+	rows, err := decodeMany[reviews.Identity](t, "list", start, rawRows, err)
 	if err != nil {
 		return reviews.Identity{}, err
 	}
@@ -185,6 +262,16 @@ func (t *transaction) IdentityByHandle(root, handle string) (reviews.Identity, e
 	}
 	return rows[0], nil
 }
+
 func (t *transaction) AuditRead(event reviews.Event) error {
-	return t.save(`INSERT INTO reviews.audit(id,reason,result,data) VALUES($1,$2,'success',$3)`, event, event.ID, event.Reason)
+	raw, err := json.Marshal(event)
+	if err != nil {
+		return reviews.ErrInput
+	}
+	start := time.Now()
+	return t.repo.safeOp(t.ctx, "save", start, t.q.InsertAudit(t.ctx, db.InsertAuditParams{
+		ID:     event.ID,
+		Reason: event.Reason,
+		Data:   raw,
+	}))
 }
