@@ -332,14 +332,16 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Add("Vary", reviewTextEncodingHeader)
 	scopeVary := "reviews/text:" + p.Subject + ":" + school + ":" + r.URL.Path + ":" + r.URL.RawQuery
-	transport.RespondConditionalRevision(w, r, scopeVary, rev, false, func() (any, error) {
+	if err := transport.RespondConditionalRevision(w, r, scopeVary, rev, false, func() (any, error) {
 		v, err := h.Service.CommunityPage(r.Context(), p, p.Subject, filter)
 		if err != nil {
 			return nil, err
 		}
 		v.Items, err = h.publicViews(r.Context(), v.Items)
 		return v, err
-	})
+	}); err != nil {
+		respond(w, nil, err)
+	}
 }
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
@@ -391,7 +393,7 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Add("Vary", reviewTextEncodingHeader)
 	scopeVary := "reviews/text:" + p.Subject + ":" + school + ":" + r.URL.Path + ":" + r.URL.RawQuery
-	transport.RespondConditionalRevision(w, r, scopeVary, rev, false, func() (any, error) {
+	if err := transport.RespondConditionalRevision(w, r, scopeVary, rev, false, func() (any, error) {
 		v, err := h.Service.GetWithOptions(r.Context(), p, id, opts)
 		if err != nil {
 			return nil, err
@@ -401,7 +403,9 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 			return nil, err
 		}
 		return views[0], nil
-	})
+	}); err != nil {
+		respond(w, nil, err)
+	}
 }
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
