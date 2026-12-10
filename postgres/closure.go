@@ -5,54 +5,52 @@ import (
 	"time"
 
 	r "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 )
 
 func (t *transaction) ClosedOwners(owners []string) (map[string]bool, error) {
-	rows, e := t.tx.QueryContext(t.ctx, `SELECT owner FROM reviews.closed_owners WHERE owner=ANY($1)`, owners)
+	rows, e := t.q.ListClosedOwners(t.ctx, owners)
 	if e != nil {
 		return nil, safe(e)
 	}
-	defer rows.Close()
-	out := map[string]bool{}
-	for rows.Next() {
-		var owner string
-		if e = rows.Scan(&owner); e != nil {
-			return nil, safe(e)
-		}
+	out := make(map[string]bool, len(rows))
+	for _, owner := range rows {
 		out[owner] = true
 	}
-	return out, safe(rows.Err())
+	return out, nil
 }
+
 func (t *transaction) CloseOwner(owner, id string, now time.Time) error {
 	t.metricsChanged = true
 	if e := t.Lock("closure-owner:" + owner); e != nil {
 		return e
 	}
-	_, e := t.tx.ExecContext(t.ctx, `INSERT INTO reviews.closed_owners(owner,closure_id) VALUES($1,$2) ON CONFLICT(owner) DO NOTHING`, owner, id)
-	if e != nil {
+	if e := t.q.InsertClosedOwner(t.ctx, db.InsertClosedOwnerParams{Owner: owner, ClosureID: id}); e != nil {
 		return safe(e)
 	}
-	var saved string
-	if e = t.tx.QueryRowContext(t.ctx, `SELECT closure_id FROM reviews.closed_owners WHERE owner=$1`, owner).Scan(&saved); e != nil {
+	saved, e := t.q.GetClosedOwnerClosureID(t.ctx, owner)
+	if e != nil {
 		return safe(e)
 	}
 	if saved != id {
 		return r.ErrConflict
 	}
 	// Each retained vote gets an independent random identity, with no account mapping.
-	if _, e = t.tx.ExecContext(t.ctx, `UPDATE reviews.votes SET subject='anonymous:'||gen_random_uuid()::text WHERE subject=$1`, owner); e != nil {
+	if e = t.q.AnonymizeOwnerVotes(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-	if _, e = t.tx.ExecContext(t.ctx, `DELETE FROM reviews.replays WHERE owner=$1`, owner); e != nil {
+	if e = t.q.DeleteOwnerReplays(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-	if _, e = t.tx.ExecContext(t.ctx, `DELETE FROM reviews.drafts WHERE owner=$1`, owner); e != nil {
+	if e = t.q.DeleteOwnerDrafts(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-	if _, e = t.tx.ExecContext(t.ctx, `DELETE FROM reviews.teacher_notes WHERE owner=$1`, owner); e != nil {
+	if e = t.q.DeleteOwnerTeacherNotes(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-	withdrawn, e := list[r.Entry](t, `SELECT data FROM reviews.entries WHERE owner=$1 AND state='withdrawn' AND NOT EXISTS (SELECT 1 FROM reviews.entries root WHERE root.id=reviews.entries.root_id AND root.id<>reviews.entries.id AND root.owner=$1 AND root.state='withdrawn') ORDER BY id`, owner)
+	start := time.Now()
+	withdrawnRows, e := t.q.ListOwnerWithdrawnEntries(t.ctx, owner)
+	withdrawn, e := decodeMany[r.Entry](t, "list", start, withdrawnRows, e)
 	if e != nil {
 		return e
 	}
@@ -61,8 +59,9 @@ func (t *transaction) CloseOwner(owner, id string, now time.Time) error {
 			return e
 		}
 	}
-	teacherReplies, e := list[r.Entry](t, `SELECT data FROM reviews.entries WHERE owner=$1
- AND kind='reply' AND state IN ('pending','published') AND data->>'teacher_reply'='true' ORDER BY id`, owner)
+	start = time.Now()
+	replyRows, e := t.q.ListOwnerTeacherReplies(t.ctx, owner)
+	teacherReplies, e := decodeMany[r.Entry](t, "list", start, replyRows, e)
 	if e != nil {
 		return e
 	}
@@ -80,15 +79,15 @@ func (t *transaction) CloseOwner(owner, id string, now time.Time) error {
 	if e = t.SaveEntryBatch(teacherReplies); e != nil {
 		return e
 	}
-	if _, e = t.tx.ExecContext(t.ctx, `UPDATE reviews.identities SET data=jsonb_set(data,'{Signed}','false') WHERE subject=$1 AND COALESCE((data->>'Signed')::boolean,false)`, owner); e != nil {
+	if e = t.q.ClearOwnerIdentitySigned(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-	if _, e = t.tx.ExecContext(t.ctx, `UPDATE reviews.entries SET data=(jsonb_set(data,'{input,signed}','false') #- '{input,disclosures}') WHERE owner=$1`, owner); e != nil {
+	if e = t.q.ClearOwnerEntryDisclosures(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-
 	return nil
 }
+
 func (t *transaction) closedEntry(e *r.Entry) error {
 	if err := t.Lock("closure-owner:" + e.Owner); err != nil {
 		return err
@@ -98,8 +97,8 @@ func (t *transaction) closedEntry(e *r.Entry) error {
 		return err
 	}
 	if closed[e.Owner] {
-		var exists bool
-		if err = t.tx.QueryRowContext(t.ctx, `SELECT EXISTS(SELECT 1 FROM reviews.entries WHERE id=$1)`, e.ID).Scan(&exists); err != nil {
+		exists, err := t.q.EntryExists(t.ctx, e.ID)
+		if err != nil {
 			return safe(err)
 		}
 		if !exists || e.ChangeOrigin == "author" {

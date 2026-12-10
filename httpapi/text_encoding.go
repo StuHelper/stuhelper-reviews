@@ -66,7 +66,7 @@ func respondReviewText(w http.ResponseWriter, r *http.Request, plaintext any, er
 	}
 	if len(values) != 1 || values[0] != reviewTextEncodingV1 {
 		if scope := reviewCacheScope(r); scope != "" {
-			respondConditional(w, r, "reviews/text:"+scope+":"+r.URL.Path+":"+r.URL.RawQuery, plaintext, plaintext, nil)
+			respondConditional(w, r, "reviews/text:"+scope+":"+r.URL.Path+":"+r.URL.RawQuery, plaintext, nil)
 			return
 		}
 		w.Header().Add("Vary", reviewTextEncodingHeader)

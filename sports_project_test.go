@@ -100,7 +100,7 @@ func TestModeratedProjectTeacherAndPreviewAudit(t *testing.T) {
 		t.Fatal(preview, err)
 	}
 	var reads int
-	if err := db.QueryRow(`SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1' AND data->>'Subject'=$1`, "attribution/"+root.ID).Scan(&reads); err != nil || reads != 1 {
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM reviews.audit WHERE data->>'Type'='reviews.inspected.v1' AND data->>'Subject'=$1`, "attribution/"+root.ID).Scan(&reads); err != nil || reads != 1 {
 		t.Fatal(reads, err)
 	}
 	d := r.Decision{ID: "correct", ObjectID: root.ID, Revision: 1, Action: "reassign", Reason: "Updated source", EvidenceRevision: preview.EvidenceRevision}
@@ -112,7 +112,7 @@ func TestModeratedProjectTeacherAndPreviewAudit(t *testing.T) {
 	if err != nil || !slices.Equal(after.TeacherIDs, d.TeacherIDs) || after.Revision != 2 {
 		t.Fatal(after, err)
 	}
-	if _, err = db.Exec(`UPDATE reviews.entries SET state='pending',expires_at=now(),data=data||jsonb_build_object('state','pending','expires_at',now()) WHERE id=$1`, root.ID); err != nil {
+	if _, err = db.Exec(ctx, `UPDATE reviews.entries SET state='pending',expires_at=now(),data=data||jsonb_build_object('state','pending','expires_at',now()) WHERE id=$1`, root.ID); err != nil {
 		t.Fatal(err)
 	}
 	f.now = f.now.Add(time.Hour)

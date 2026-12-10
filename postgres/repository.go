@@ -3,27 +3,57 @@ package postgres
 
 import (
 	"context"
-	"database/sql"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"maps"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/StuHelper/stuhelper-platform/migrate"
+	"github.com/StuHelper/stuhelper-platform/outbox"
 	reviews "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-//go:embed schema.sql
-var Schema string
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
+
+// Migrate applies embedded Goose SQL migrations for the reviews schema.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	return migrate.Up(ctx, pool, migrate.Options{
+		Schema: "reviews",
+		FS:     migrationsFS,
+		Dir:    "migrations",
+	})
+}
 
 type Repository struct {
-	revision     atomic.Uint64
-	DB           *sql.DB
-	OnDiagnostic reviews.DiagnosticHook
+	revision   atomic.Uint64
+	Pool       *pgxpool.Pool
+	outboxOnce sync.Once
+	outboxQ    *outbox.Queue
+}
+
+func (r *Repository) outboxQueue() *outbox.Queue {
+	r.outboxOnce.Do(func() {
+		q, err := outbox.New("reviews")
+		if err == nil {
+			r.outboxQ = q
+		}
+	})
+	return r.outboxQ
+}
+
+// OutboxQueue returns the shared platform outbox queue for the reviews schema.
+func (r *Repository) OutboxQueue() *outbox.Queue {
+	return r.outboxQueue()
 }
 
 // DirectoryRevision changes before a committed local mutation returns.
@@ -31,16 +61,32 @@ func (r *Repository) DirectoryRevision() uint64 { return r.revision.Load() }
 
 type transaction struct {
 	metricsChanged bool
-	tx             *sql.Tx
+	tx             pgx.Tx
+	q              *db.Queries
 	ctx            context.Context
 	repo           *Repository
+}
+
+func ts(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
+}
+
+func tsPtr(t *time.Time) pgtype.Timestamptz {
+	if t == nil || t.IsZero() {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: t.UTC(), Valid: true}
+}
+
+func pgDate(t time.Time) pgtype.Date {
+	return pgtype.Date{Time: time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC), Valid: true}
 }
 
 func safe(e error) error {
 	if e == nil {
 		return nil
 	}
-	if errors.Is(e, sql.ErrNoRows) {
+	if errors.Is(e, pgx.ErrNoRows) {
 		return reviews.ErrNotFound
 	}
 	if errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
@@ -53,106 +99,81 @@ func safe(e error) error {
 	return reviews.ErrUnavailable
 }
 
-func (r *Repository) safeOp(op string, start time.Time, raw error) error {
+func (r *Repository) safeOp(ctx context.Context, op string, start time.Time, raw error) error {
 	mapped := safe(raw)
-	if raw != nil && r != nil && r.OnDiagnostic != nil && !errors.Is(raw, sql.ErrNoRows) {
+	if raw != nil && !errors.Is(raw, pgx.ErrNoRows) {
 		var pg *pgconn.PgError
 		sqlState := ""
 		if errors.As(raw, &pg) {
 			sqlState = reviews.SanitizeSQLState(pg.Code)
 		}
-		r.OnDiagnostic(reviews.DiagnosticEvent{
-			Operation:  op,
-			Dependency: "postgres",
-			Category:   reviews.ClassifyDiagnosticCategory(mapped),
-			SQLState:   sqlState,
-			Duration:   time.Since(start),
-		})
+		reviews.RecordDiagnosticSpan(ctx, op, "postgres", reviews.ClassifyDiagnosticCategory(mapped), sqlState, start)
 	}
 	return mapped
 }
 
-func (r *Repository) emitCorruptJSON(op string, start time.Time) error {
-	if r != nil && r.OnDiagnostic != nil {
-		r.OnDiagnostic(reviews.DiagnosticEvent{
-			Operation:  op,
-			Dependency: "postgres",
-			Category:   "json_corrupt",
-			Duration:   time.Since(start),
-		})
-	}
+func (r *Repository) emitCorruptJSON(ctx context.Context, op string, start time.Time) error {
+	reviews.RecordDiagnosticSpan(ctx, op, "postgres", "json_corrupt", "", start)
 	return reviews.ErrUnavailable
 }
 
 func (r *Repository) Transaction(ctx context.Context, run func(reviews.Transaction) error) error {
 	start := time.Now()
-	tx, e := r.DB.BeginTx(ctx, nil)
+	tx, e := r.Pool.BeginTx(ctx, pgx.TxOptions{})
 	if e != nil {
-		return r.safeOp("begin_tx", start, e)
+		return r.safeOp(ctx, "begin_tx", start, e)
 	}
-	defer tx.Rollback()
-	work := &transaction{tx: tx, ctx: ctx, repo: r}
+	defer func() { _ = tx.Rollback(ctx) }()
+	work := &transaction{tx: tx, q: db.New(tx), ctx: ctx, repo: r}
 	if e = run(work); e != nil {
 		return e
 	}
 	commitStart := time.Now()
-	err := r.safeOp("commit_tx", commitStart, tx.Commit())
+	err := r.safeOp(ctx, "commit_tx", commitStart, tx.Commit(ctx))
 	if work.metricsChanged && err == nil {
 		r.revision.Add(1)
 	}
 	return err
 }
+
 func (t *transaction) Lock(key string) error {
 	start := time.Now()
-	_, e := t.tx.ExecContext(t.ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "reviews:"+key)
-	return t.repo.safeOp("lock", start, e)
+	e := t.q.AdvisoryLock(t.ctx, "reviews:"+key)
+	return t.repo.safeOp(t.ctx, "lock", start, e)
 }
-func read[T any](t *transaction, q string, args ...any) (T, error) {
+
+func decodeOne[T any](t *transaction, op string, start time.Time, raw []byte, err error) (T, error) {
 	var v T
-	var b []byte
-	start := time.Now()
-	if e := t.tx.QueryRowContext(t.ctx, q, args...).Scan(&b); e != nil {
-		return v, t.repo.safeOp("read", start, e)
+	if err != nil {
+		return v, t.repo.safeOp(t.ctx, op, start, err)
 	}
-	if json.Unmarshal(b, &v) != nil {
-		return v, t.repo.emitCorruptJSON("read_decode", start)
+	if json.Unmarshal(raw, &v) != nil {
+		return v, t.repo.emitCorruptJSON(t.ctx, op+"_decode", start)
 	}
 	return v, nil
 }
-func list[T any](t *transaction, q string, args ...any) ([]T, error) {
-	start := time.Now()
-	rows, e := t.tx.QueryContext(t.ctx, q, args...)
-	if e != nil {
-		return nil, t.repo.safeOp("list", start, e)
+
+func decodeMany[T any](t *transaction, op string, start time.Time, rows [][]byte, err error) ([]T, error) {
+	if err != nil {
+		return nil, t.repo.safeOp(t.ctx, op, start, err)
 	}
-	defer rows.Close()
-	out := []T{}
-	for rows.Next() {
-		var b []byte
+	out := make([]T, 0, len(rows))
+	for _, b := range rows {
 		var v T
-		if err := rows.Scan(&b); err != nil {
-			return nil, t.repo.safeOp("list_scan", start, err)
-		}
 		if json.Unmarshal(b, &v) != nil {
-			return nil, t.repo.emitCorruptJSON("list_decode", start)
+			return nil, t.repo.emitCorruptJSON(t.ctx, op+"_decode", start)
 		}
 		out = append(out, v)
 	}
-	return out, t.repo.safeOp("list_rows", start, rows.Err())
+	return out, nil
 }
-func (t *transaction) save(q string, v any, args ...any) error {
-	b, e := json.Marshal(v)
-	if e != nil {
-		return reviews.ErrInput
-	}
-	args = append(args, string(b))
-	start := time.Now()
-	_, e = t.tx.ExecContext(t.ctx, q, args...)
-	return t.repo.safeOp("save", start, e)
-}
+
 func (t *transaction) Entry(id string) (reviews.Entry, error) {
-	return read[reviews.Entry](t, `SELECT data FROM reviews.entries WHERE id=$1`, id)
+	start := time.Now()
+	raw, err := t.q.GetEntry(t.ctx, id)
+	return decodeOne[reviews.Entry](t, "read", start, raw, err)
 }
+
 func (t *transaction) SaveEntry(e reviews.Entry) error {
 	if err := t.saveEntryRows(e); err != nil {
 		return err
@@ -191,19 +212,43 @@ func (t *transaction) SaveEntryBatch(entries []reviews.Entry) error {
 	}
 	return t.applyActivityChanges(changes)
 }
+
 func (t *transaction) saveEntryRows(e reviews.Entry) error {
 	t.metricsChanged = true
 	if err := t.closedEntry(&e); err != nil {
 		return err
 	}
-	if err := t.save(`INSERT INTO reviews.entries(id,root_id,owner,school_id,kind,target_id,term_id,state,expires_at,first_published_at,created_at,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(id) DO UPDATE SET state=excluded.state,expires_at=excluded.expires_at,first_published_at=excluded.first_published_at,data=excluded.data`, e, e.ID, e.RootID, e.Owner, e.SchoolID, e.Input.Kind, e.Input.TargetID, e.Input.TermID, e.State, e.ExpiresAt, e.FirstPublishedAt, e.CreatedAt.Round(time.Microsecond)); err != nil {
-		return err
+	raw, err := json.Marshal(e)
+	if err != nil {
+		return reviews.ErrInput
 	}
-	if err := t.save(`INSERT INTO reviews.history(id,revision,data) VALUES($1,$2,$3)`, e, e.ID, e.Revision); err != nil {
-		return err
+	start := time.Now()
+	if err := t.q.UpsertEntry(t.ctx, db.UpsertEntryParams{
+		ID:               e.ID,
+		RootID:           e.RootID,
+		Owner:            e.Owner,
+		SchoolID:         e.SchoolID,
+		Kind:             e.Input.Kind,
+		TargetID:         e.Input.TargetID,
+		TermID:           e.Input.TermID,
+		State:            e.State,
+		ExpiresAt:        tsPtr(e.ExpiresAt),
+		FirstPublishedAt: tsPtr(e.FirstPublishedAt),
+		CreatedAt:        ts(e.CreatedAt.Round(time.Microsecond)),
+		Data:             raw,
+	}); err != nil {
+		return t.repo.safeOp(t.ctx, "save", start, err)
+	}
+	if err := t.q.InsertHistory(t.ctx, db.InsertHistoryParams{
+		ID:       e.ID,
+		Revision: e.Revision,
+		Data:     raw,
+	}); err != nil {
+		return t.repo.safeOp(t.ctx, "save", start, err)
 	}
 	return t.saveDiscovery(e)
 }
+
 func (t *transaction) DeleteEntry(e reviews.Entry) error {
 	t.metricsChanged = true
 	current, err := t.Entry(e.ID)
@@ -218,18 +263,19 @@ func (t *transaction) DeleteEntry(e reviews.Entry) error {
 	if err = t.saveDiscovery(e); err != nil {
 		return err
 	}
-	q := `DELETE FROM reviews.entries WHERE id=$1`
 	if e.ID == e.RootID {
-		q = `DELETE FROM reviews.entries WHERE root_id=$1`
+		err = t.q.DeleteEntriesByRootID(t.ctx, e.ID)
+	} else {
+		err = t.q.DeleteEntryByID(t.ctx, e.ID)
 	}
-	_, err = t.tx.ExecContext(t.ctx, q, e.ID)
 	if err != nil {
 		return safe(err)
 	}
 	return t.refreshActivity(e.RootID, e.UpdatedAt)
 }
+
 func (t *transaction) projected(q string, args ...any) ([]reviews.Entry, error) {
-	rows, err := t.tx.QueryContext(t.ctx, q, args...)
+	rows, err := t.tx.Query(t.ctx, q, args...)
 	if err != nil {
 		return nil, safe(err)
 	}
@@ -247,12 +293,22 @@ func (t *transaction) projected(q string, args ...any) ([]reviews.Entry, error) 
 	}
 	return out, safe(rows.Err())
 }
+
 func (t *transaction) Expired(now time.Time, limit int) ([]reviews.Entry, error) {
-	return list[reviews.Entry](t, `SELECT data FROM reviews.entries WHERE state IN ('withdrawn','pending') AND expires_at<=$1 ORDER BY expires_at,id LIMIT $2`, now, limit)
+	start := time.Now()
+	rows, err := t.q.ListExpiredEntries(t.ctx, db.ListExpiredEntriesParams{
+		ExpiresAt: ts(now),
+		Limit:     int32(limit),
+	})
+	return decodeMany[reviews.Entry](t, "list", start, rows, err)
 }
+
 func (t *transaction) Identity(root, subject string) (reviews.Identity, error) {
-	return read[reviews.Identity](t, `SELECT data FROM reviews.identities WHERE root_id=$1 AND subject=$2`, root, subject)
+	start := time.Now()
+	raw, err := t.q.GetIdentity(t.ctx, db.GetIdentityParams{RootID: root, Subject: subject})
+	return decodeOne[reviews.Identity](t, "read", start, raw, err)
 }
+
 func (t *transaction) SaveIdentity(v reviews.Identity) error {
 	if e := t.Lock("closure-owner:" + v.Subject); e != nil {
 		return e
@@ -262,21 +318,31 @@ func (t *transaction) SaveIdentity(v reviews.Identity) error {
 		return e
 	}
 	if closed[v.Subject] {
-		var exists bool
-		if e = t.tx.QueryRowContext(t.ctx, `SELECT EXISTS(SELECT 1 FROM reviews.identities WHERE root_id=$1 AND subject=$2)`, v.RootID, v.Subject).Scan(&exists); e != nil {
+		exists, e := t.q.IdentityExists(t.ctx, db.IdentityExistsParams{RootID: v.RootID, Subject: v.Subject})
+		if e != nil {
 			return safe(e)
 		}
 		if !exists || v.Signed {
 			return reviews.ErrForbidden
 		}
 	}
-	return t.save(`INSERT INTO reviews.identities(root_id,subject,data) VALUES($1,$2,$3) ON CONFLICT(root_id,subject) DO UPDATE SET data=excluded.data`, v, v.RootID, v.Subject)
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return reviews.ErrInput
+	}
+	start := time.Now()
+	return t.repo.safeOp(t.ctx, "save", start, t.q.UpsertIdentity(t.ctx, db.UpsertIdentityParams{
+		RootID:  v.RootID,
+		Subject: v.Subject,
+		Data:    raw,
+	}))
 }
+
 func (t *transaction) Vote(id, subject string) (int, error) {
-	var v int
-	e := t.tx.QueryRowContext(t.ctx, `SELECT value FROM reviews.votes WHERE id=$1 AND subject=$2`, id, subject).Scan(&v)
-	return v, safe(e)
+	v, e := t.q.GetVote(t.ctx, db.GetVoteParams{ID: id, Subject: subject})
+	return int(v), safe(e)
 }
+
 func (t *transaction) SetVote(id, subject string, v int, at time.Time) error {
 	if e := t.Lock("closure-owner:" + subject); e != nil {
 		return e
@@ -289,10 +355,14 @@ func (t *transaction) SetVote(id, subject string, v int, at time.Time) error {
 		return reviews.NewErrorDetail(reviews.ErrForbidden, "account_closed", "", nil)
 	}
 	if v == 0 {
-		var removed int
-		e = t.tx.QueryRowContext(t.ctx, `DELETE FROM reviews.votes WHERE id=$1 AND subject=$2 RETURNING value`, id, subject).Scan(&removed)
+		_, e = t.q.DeleteVote(t.ctx, db.DeleteVoteParams{ID: id, Subject: subject})
 	} else {
-		_, e = t.tx.ExecContext(t.ctx, `INSERT INTO reviews.votes(id,subject,value,created_at) VALUES($1,$2,$3,$4) ON CONFLICT(id,subject) DO UPDATE SET value=excluded.value`, id, subject, v, at)
+		e = t.q.UpsertVote(t.ctx, db.UpsertVoteParams{
+			ID:        id,
+			Subject:   subject,
+			Value:     int32(v),
+			CreatedAt: ts(at),
+		})
 	}
 	if e != nil {
 		return safe(e)
@@ -303,25 +373,45 @@ func (t *transaction) SetVote(id, subject string, v int, at time.Time) error {
 	}
 	return t.refreshActivity(entry.RootID, at)
 }
+
 func (t *transaction) VoteCounts(id string) (int, int, error) {
-	var up, down int
-	e := t.tx.QueryRowContext(t.ctx, `SELECT count(*) FILTER(WHERE value=1),count(*) FILTER(WHERE value=-1) FROM reviews.votes WHERE id=$1`, id).Scan(&up, &down)
-	return up, down, safe(e)
+	row, e := t.q.GetVoteCounts(t.ctx, id)
+	return int(row.Upvotes), int(row.Downvotes), safe(e)
 }
+
 func (t *transaction) Voted(subject, after string, limit int, now time.Time) ([]reviews.Entry, error) {
-	return t.projected(`SELECT e.data,i.data,
- (SELECT count(*) FROM reviews.votes v WHERE v.id=e.id AND v.value=1),
- (SELECT count(*) FROM reviews.votes v WHERE v.id=e.id AND v.value=-1),mine.value
- FROM reviews.entries e JOIN reviews.votes mine ON mine.id=e.id AND mine.subject=$1
- JOIN reviews.entries root ON root.id=e.root_id
- JOIN reviews.identities i ON i.root_id=e.root_id AND i.subject=e.owner
- WHERE e.id>$2 AND e.state='published' AND root.state='published'
- AND (e.expires_at IS NULL OR e.expires_at>$4) AND (root.expires_at IS NULL OR root.expires_at>$4)
- ORDER BY e.id LIMIT $3`, subject, after, limit, now)
+	rows, err := t.q.ListVotedEntries(t.ctx, db.ListVotedEntriesParams{
+		Subject:   subject,
+		ID:        after,
+		Limit:     int32(limit),
+		ExpiresAt: ts(now),
+	})
+	if err != nil {
+		return nil, safe(err)
+	}
+	out := make([]reviews.Entry, 0, len(rows))
+	for _, row := range rows {
+		var entry reviews.Entry
+		projection := &reviews.Projection{
+			Upvotes:   int(row.Upvotes),
+			Downvotes: int(row.Downvotes),
+			MyVote:    int(row.MyVote),
+		}
+		if json.Unmarshal(row.EntryData, &entry) != nil || json.Unmarshal(row.IdentityData, &projection.Identity) != nil {
+			return nil, reviews.ErrUnavailable
+		}
+		entry.Projection = projection
+		out = append(out, entry)
+	}
+	return out, nil
 }
+
 func (t *transaction) Draft(id string) (reviews.Draft, error) {
-	return read[reviews.Draft](t, `SELECT data FROM reviews.drafts WHERE id=$1`, id)
+	start := time.Now()
+	raw, err := t.q.GetDraft(t.ctx, id)
+	return decodeOne[reviews.Draft](t, "read", start, raw, err)
 }
+
 func (t *transaction) SaveDraft(v reviews.Draft) error {
 	if e := t.Lock("closure-owner:" + v.Owner); e != nil {
 		return e
@@ -333,62 +423,115 @@ func (t *transaction) SaveDraft(v reviews.Draft) error {
 	if closed[v.Owner] {
 		return reviews.ErrForbidden
 	}
-	return t.save(`INSERT INTO reviews.drafts(id,owner,data) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET data=excluded.data`, v, v.ID, v.Owner)
-}
-func (t *transaction) DeleteDraft(id string) error {
-	_, e := t.tx.ExecContext(t.ctx, `DELETE FROM reviews.drafts WHERE id=$1`, id)
-	return safe(e)
-}
-func (t *transaction) Drafts(subject, after string, limit int) ([]reviews.Draft, error) {
-	return list[reviews.Draft](t, `SELECT data FROM reviews.drafts WHERE owner=$1 AND id>$2 ORDER BY id LIMIT $3`, subject, after, limit)
-}
-func (t *transaction) Withdrawals(subject, after string, limit int, now time.Time) ([]reviews.Entry, error) {
-	rows, e := t.tx.QueryContext(t.ctx, `SELECT e.data,i.data FROM reviews.entries e JOIN reviews.identities i ON i.root_id=e.root_id AND i.subject=e.owner WHERE e.owner=$1 AND e.id>$2 AND e.state='withdrawn' AND e.expires_at>$4 ORDER BY e.id LIMIT $3`, subject, after, limit, now)
-	if e != nil {
-		return nil, safe(e)
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return reviews.ErrInput
 	}
-	defer rows.Close()
-	out := []reviews.Entry{}
-	for rows.Next() {
-		var raw, rawIdentity []byte
+	start := time.Now()
+	return t.repo.safeOp(t.ctx, "save", start, t.q.UpsertDraft(t.ctx, db.UpsertDraftParams{
+		ID:    v.ID,
+		Owner: v.Owner,
+		Data:  raw,
+	}))
+}
+
+func (t *transaction) DeleteDraft(id string) error {
+	return safe(t.q.DeleteDraft(t.ctx, id))
+}
+
+func (t *transaction) Drafts(subject, after string, limit int) ([]reviews.Draft, error) {
+	start := time.Now()
+	rows, err := t.q.ListDrafts(t.ctx, db.ListDraftsParams{
+		Owner: subject,
+		ID:    after,
+		Limit: int32(limit),
+	})
+	return decodeMany[reviews.Draft](t, "list", start, rows, err)
+}
+
+func (t *transaction) Withdrawals(subject, after string, limit int, now time.Time) ([]reviews.Entry, error) {
+	rows, err := t.q.ListWithdrawals(t.ctx, db.ListWithdrawalsParams{
+		Owner:     subject,
+		ID:        after,
+		Limit:     int32(limit),
+		ExpiresAt: ts(now),
+	})
+	if err != nil {
+		return nil, safe(err)
+	}
+	out := make([]reviews.Entry, 0, len(rows))
+	for _, row := range rows {
 		var entry reviews.Entry
 		var identity reviews.Identity
-		if rows.Scan(&raw, &rawIdentity) != nil || json.Unmarshal(raw, &entry) != nil || json.Unmarshal(rawIdentity, &identity) != nil {
+		if json.Unmarshal(row.EntryData, &entry) != nil || json.Unmarshal(row.IdentityData, &identity) != nil {
 			return nil, reviews.ErrUnavailable
 		}
 		entry.Input.Signed = identity.Signed
 		out = append(out, entry)
 	}
-	return out, safe(rows.Err())
+	return out, nil
 }
+
 func (t *transaction) Replay(key string) (reviews.Replay, error) {
-	return read[reviews.Replay](t, `SELECT data FROM reviews.replays WHERE key=$1`, key)
+	start := time.Now()
+	raw, err := t.q.GetReplay(t.ctx, key)
+	return decodeOne[reviews.Replay](t, "read", start, raw, err)
 }
+
 func (t *transaction) SaveReplay(key string, v reviews.Replay) error {
-	var expires any
-	if !v.Until.IsZero() {
-		expires = v.Until
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return reviews.ErrInput
 	}
-	return t.save(`INSERT INTO reviews.replays(key,object_id,owner,expires_at,data) VALUES($1,$2,$3,$4,$5) ON CONFLICT(key) DO UPDATE SET owner=excluded.owner,expires_at=excluded.expires_at,data=excluded.data`, v, key, v.ObjectID, v.Owner, expires)
+	var expires pgtype.Timestamptz
+	if !v.Until.IsZero() {
+		expires = ts(v.Until)
+	}
+	start := time.Now()
+	return t.repo.safeOp(t.ctx, "save", start, t.q.UpsertReplay(t.ctx, db.UpsertReplayParams{
+		Key:       key,
+		ObjectID:  v.ObjectID,
+		Owner:     v.Owner,
+		ExpiresAt: expires,
+		Data:      raw,
+	}))
 }
+
 func (r *Repository) PruneReplays(ctx context.Context, before time.Time, limit int) (int64, error) {
 	if before.IsZero() || limit < 1 || limit > 1000 {
 		return 0, reviews.ErrInput
 	}
-	res, err := r.DB.ExecContext(ctx, `DELETE FROM reviews.replays WHERE key IN (SELECT key FROM reviews.replays WHERE expires_at IS NOT NULL AND expires_at<=$1 ORDER BY expires_at,key LIMIT $2 FOR UPDATE SKIP LOCKED)`, before, limit)
-	if err != nil {
-		return 0, safe(err)
-	}
-	n, err := res.RowsAffected()
+	n, err := db.New(r.Pool).PruneReplays(ctx, db.PruneReplaysParams{
+		ExpiresAt: ts(before),
+		Limit:     int32(limit),
+	})
 	return n, safe(err)
 }
+
 func (t *transaction) Event(v reviews.Event) error {
-	if e := t.save(`INSERT INTO reviews.audit(id,reason,result,data) VALUES($1,$2,'success',$3)`, v, v.ID, v.Reason); e != nil {
-		return e
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return reviews.ErrInput
+	}
+	start := time.Now()
+	if err := t.q.InsertAudit(t.ctx, db.InsertAuditParams{
+		ID:     v.ID,
+		Reason: v.Reason,
+		Data:   raw,
+	}); err != nil {
+		return t.repo.safeOp(t.ctx, "save", start, err)
 	}
 	data, e := json.Marshal(map[string]any{"revision": v.Revision})
 	if e != nil {
 		return reviews.ErrInput
 	}
-	return t.saveEnvelope(reviews.Envelope{SpecVersion: "1.0", ID: v.ID, Source: "reviews", Type: v.Type, Subject: v.Subject, Time: v.At, Data: data})
+	return t.saveEnvelope(reviews.Envelope{
+		SpecVersion: "1.0",
+		ID:          v.ID,
+		Source:      "reviews",
+		Type:        v.Type,
+		Subject:     v.Subject,
+		Time:        v.At,
+		Data:        data,
+	})
 }

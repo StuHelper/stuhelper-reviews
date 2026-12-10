@@ -78,17 +78,17 @@ func TestHeatWindowPersistsOnlyWithinVerifiedRange(t *testing.T) {
 	if result, err := fixture.service.SaveHeatWeights(ctx, admin, "restore", request); err != nil || result.Revision != 2 {
 		t.Fatalf("stable replay after a deployment limit changes: %+v, %v", result, err)
 	}
-	if _, err := repo.DB.ExecContext(ctx, `UPDATE reviews.presentations SET data=jsonb_set(data, '{revision}', '4') WHERE school_id='*'`); err != nil {
+	if _, err := repo.Pool.Exec(ctx, `UPDATE reviews.presentations SET data=jsonb_set(data, '{revision}', '4') WHERE school_id='*'`); err != nil {
 		t.Fatal(err)
 	}
 	check(4, 30, 0)
 	var historicalDays, auditCount int
-	if err := db.QueryRowContext(ctx, `SELECT heat_window_days,
+	if err := db.QueryRow(ctx, `SELECT heat_window_days,
 		(SELECT count(*) FROM reviews.audit WHERE reason='heat_window_updated')
 		FROM reviews.presentation_history WHERE school_id='*' AND revision=1`).Scan(&historicalDays, &auditCount); err != nil || historicalDays != 7 || auditCount != 2 {
 		t.Fatalf("immutable revision and audits: %d %d %v", historicalDays, auditCount, err)
 	}
-	if _, err := repo.DB.ExecContext(ctx, "UPDATE reviews.presentation_history SET heat_window_days=5 WHERE revision=1"); err == nil {
+	if _, err := repo.Pool.Exec(ctx, "UPDATE reviews.presentation_history SET heat_window_days=5 WHERE revision=1"); err == nil {
 		t.Fatal("runtime role could rewrite history")
 	}
 }

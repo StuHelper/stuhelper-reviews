@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/StuHelper/stuhelper-reviews/postgres"
 	"slices"
 	"sync"
 	"testing"
@@ -437,12 +436,10 @@ func TestLegacySoftDeletionRemainsRestorable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(`UPDATE reviews.entries SET expires_at=now()-interval '2 days',data=jsonb_set(data,'{expires_at}',to_jsonb(now()-interval '2 days')) WHERE id=$1`, root.ID); err != nil {
+	if _, err = db.Exec(ctx, `UPDATE reviews.entries SET expires_at=now()-interval '2 days',data=jsonb_set(data,'{expires_at}',to_jsonb(now()-interval '2 days')) WHERE id=$1`, root.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(postgres.Schema); err != nil {
-		t.Fatal(err)
-	}
+	rerunMigrate(t, ctx, db)
 	if _, err = f.service.Sweep(ctx, 10); err != nil {
 		t.Fatal(err)
 	}
@@ -497,7 +494,7 @@ func TestSweepFailureRollsBackOnlyItsDiscussion(t *testing.T) {
 	}
 	for i, id := range ids {
 		var exists, event bool
-		if err = db.QueryRow(`SELECT EXISTS(SELECT FROM reviews.entries WHERE id=$1),EXISTS(SELECT FROM reviews.audit WHERE audit_target='entry/'||$1 AND audit_action='reviews.expired.v1')`, id).Scan(&exists, &event); err != nil {
+		if err = db.QueryRow(ctx, `SELECT EXISTS(SELECT FROM reviews.entries WHERE id=$1),EXISTS(SELECT FROM reviews.audit WHERE audit_target='entry/'||$1 AND audit_action='reviews.expired.v1')`, id).Scan(&exists, &event); err != nil {
 			t.Fatal(err)
 		}
 		if exists != (i == 1) || event != (i == 0) {

@@ -61,7 +61,7 @@ func TestPresentationHTTPPreservesRatingTexts(t *testing.T) {
 		t.Fatal("rating update failed", updated, e)
 	}
 	var history int
-	if e = migration.QueryRow(`SELECT count(*) FROM reviews.presentation_history WHERE school_id='school'`).Scan(&history); e != nil || history != 2 {
+	if e = migration.QueryRow(ctx, `SELECT count(*) FROM reviews.presentation_history WHERE school_id='school'`).Scan(&history); e != nil || history != 2 {
 		t.Fatal("history lost", history, e)
 	}
 }

@@ -16,7 +16,7 @@ import (
 func TestExternalDependencyTimeoutsAndLockFreeTransactions(t *testing.T) {
 	f := fixture(t)
 	repo := f.service.Repo.(*postgres.Repository)
-	repo.DB.SetMaxOpenConns(1)
+	singleConnPool(t, repo)
 	ctx := context.Background()
 
 	root := create(t, f, "tx-root", input("course", "autumn", 4))

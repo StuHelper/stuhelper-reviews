@@ -1,61 +1,80 @@
 package postgres
 
-import r "github.com/StuHelper/stuhelper-reviews"
-
-const teacherNoteColumns = `owner,teacher_id,revision,assessment,references_text,office_hours,updated_at,deleted`
-
-func scanTeacherNote(row interface{ Scan(...any) error }) (r.TeacherNoteRecord, error) {
-	var note r.TeacherNoteRecord
-	err := row.Scan(&note.Owner, &note.TeacherID, &note.Revision, &note.Assessment, &note.References,
-		&note.OfficeHours, &note.UpdatedAt, &note.Deleted)
-	note.UpdatedAt = note.UpdatedAt.UTC()
-	return note, safe(err)
-}
+import (
+	r "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
+)
 
 func (t *transaction) TeacherNotes(school string, courses []string, viewer string, after r.TeacherNotePosition, limit int) ([]r.TeacherNoteRecord, error) {
-	rows, err := t.tx.QueryContext(t.ctx, `SELECT `+teacherNoteColumns+` FROM (
- SELECT DISTINCT ON(owner) `+teacherNoteColumns+` FROM reviews.teacher_notes n
- WHERE n.school_id=$1 AND n.course_id=ANY($2)
- ORDER BY owner,revision DESC,updated_at DESC,course_id
- ) notes WHERE NOT deleted
- AND ($4='' OR (owner=$3)<($4=$3)
-  OR ((owner=$3)=($4=$3) AND (updated_at<$5 OR (updated_at=$5 AND owner COLLATE "C">$4 COLLATE "C"))))
- ORDER BY (owner=$3) DESC,updated_at DESC,owner COLLATE "C" LIMIT $6`,
-		school, courses, viewer, after.Owner, after.UpdatedAt, limit)
+	rows, err := t.q.ListTeacherNotes(t.ctx, db.ListTeacherNotesParams{
+		SchoolID:  school,
+		Column2:   courses,
+		Column3:   viewer,
+		Column4:   after.Owner,
+		UpdatedAt: ts(after.UpdatedAt),
+		Limit:     int32(limit),
+	})
 	if err != nil {
 		return nil, safe(err)
 	}
-	defer rows.Close()
-	out := []r.TeacherNoteRecord{}
-	for rows.Next() {
-		note, err := scanTeacherNote(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, note)
+	out := make([]r.TeacherNoteRecord, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, r.TeacherNoteRecord{
+			Owner:       row.Owner,
+			TeacherID:   row.TeacherID,
+			Revision:    row.Revision,
+			Assessment:  row.Assessment,
+			References:  row.ReferencesText,
+			OfficeHours: row.OfficeHours,
+			UpdatedAt:   row.UpdatedAt.Time.UTC(),
+			Deleted:     row.Deleted,
+		})
 	}
-	return out, safe(rows.Err())
+	return out, nil
 }
 
 func (t *transaction) OwnTeacherNote(school string, courses []string, owner string) (r.TeacherNoteRecord, error) {
-	return scanTeacherNote(t.tx.QueryRowContext(t.ctx, `SELECT `+teacherNoteColumns+` FROM reviews.teacher_notes
- WHERE school_id=$1 AND course_id=ANY($2) AND owner=$3 ORDER BY revision DESC,updated_at DESC,course_id LIMIT 1`,
-		school, courses, owner))
+	row, err := t.q.GetOwnTeacherNote(t.ctx, db.GetOwnTeacherNoteParams{
+		SchoolID: school,
+		Column2:  courses,
+		Owner:    owner,
+	})
+	if err != nil {
+		return r.TeacherNoteRecord{}, safe(err)
+	}
+	return r.TeacherNoteRecord{
+		Owner:       row.Owner,
+		TeacherID:   row.TeacherID,
+		Revision:    row.Revision,
+		Assessment:  row.Assessment,
+		References:  row.ReferencesText,
+		OfficeHours: row.OfficeHours,
+		UpdatedAt:   row.UpdatedAt.Time.UTC(),
+		Deleted:     row.Deleted,
+	}, nil
 }
 
 func (t *transaction) SaveTeacherNote(school, course string, aliases []string, note r.TeacherNoteRecord) error {
 	// The account lock spans all course aliases. Updating the canonical row
 	// retires any older rows for the same account left by directory merges.
-	if _, err := t.tx.ExecContext(t.ctx, `DELETE FROM reviews.teacher_notes
- WHERE school_id=$1 AND course_id=ANY($2) AND course_id<>$3 AND owner=$4`, school, aliases, course, note.Owner); err != nil {
+	if err := t.q.DeleteAliasTeacherNotes(t.ctx, db.DeleteAliasTeacherNotesParams{
+		SchoolID: school,
+		Column2:  aliases,
+		CourseID: course,
+		Owner:    note.Owner,
+	}); err != nil {
 		return safe(err)
 	}
-	_, err := t.tx.ExecContext(t.ctx, `INSERT INTO reviews.teacher_notes
- (school_id,course_id,owner,teacher_id,revision,assessment,references_text,office_hours,updated_at,deleted)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
- ON CONFLICT(school_id,course_id,owner) DO UPDATE SET
- teacher_id=excluded.teacher_id,revision=excluded.revision,assessment=excluded.assessment,
- references_text=excluded.references_text,office_hours=excluded.office_hours,updated_at=excluded.updated_at,deleted=excluded.deleted`,
-		school, course, note.Owner, note.TeacherID, note.Revision, note.Assessment, note.References, note.OfficeHours, note.UpdatedAt, note.Deleted)
-	return safe(err)
+	return safe(t.q.UpsertTeacherNote(t.ctx, db.UpsertTeacherNoteParams{
+		SchoolID:       school,
+		CourseID:       course,
+		Owner:          note.Owner,
+		TeacherID:      note.TeacherID,
+		Revision:       note.Revision,
+		Assessment:     note.Assessment,
+		ReferencesText: note.References,
+		OfficeHours:    note.OfficeHours,
+		UpdatedAt:      ts(note.UpdatedAt),
+		Deleted:        note.Deleted,
+	}))
 }

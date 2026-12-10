@@ -3,12 +3,15 @@ package reviews
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"maps"
 	"math"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/StuHelper/stuhelper-platform/transport"
 )
 
 // RecommendationPolicy contains the accepted product defaults. The five input dimensions
@@ -113,10 +116,12 @@ type SummaryStampTransaction interface {
 
 type SummarySnapshotReader interface {
 	SummaryAggregatesWithStamp(context.Context, SummaryQuery) ([]SummaryAggregate, SummaryStamp, error)
+	SummaryReferenceIDsWithStamp(context.Context, SummaryQuery) ([]SummaryReferenceIDs, SummaryStamp, error)
 }
 
 type staleSummarySnapshot struct {
-	rows []SummaryAggregate
+	rows     []SummaryAggregate
+	termRefs map[string]SummaryReference
 }
 
 func (*staleSummarySnapshot) Error() string { return "summary snapshot changed" }
@@ -239,6 +244,197 @@ func (s *Service) ReadSummaries(ctx context.Context, p Principal, kind string, i
 	return out, nil
 }
 
+// ReadSummariesConditional authorizes the caller live, resolves the current
+// summary stamp, and returns an ETag revision plus a lazy pre-encoded L3 cache
+// loader so HTTP 304 responses perform zero detail aggregation or JSON encoding.
+func (s *Service) ReadSummariesConditional(ctx context.Context, p Principal, kind string, ids []string, charts bool) (string, func() (transport.EncodedPayload, error), error) {
+	school, err := s.contentScope(ctx, p, "")
+	if err != nil {
+		return "", nil, err
+	}
+	if !validSummaryKind(kind) || len(ids) < 1 || len(ids) > 100 {
+		return "", nil, ErrInput
+	}
+	ids = slices.Clone(ids)
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	for _, id := range ids {
+		if !validID(id) {
+			return "", nil, ErrInput
+		}
+	}
+	catalog, ok := s.Catalog.(SummaryCatalog)
+	if !ok {
+		return "", nil, ErrUnavailable
+	}
+	targets, err := s.catalogSummaryTargets(ctx, catalog, kind, ids)
+	if err != nil {
+		return "", nil, err
+	}
+	canonical := []string{}
+	for _, id := range ids {
+		ref, ok := targets[id]
+		if !ok || ref.Inactive {
+			return "", nil, ErrNotFound
+		}
+		if ref.SchoolID != school {
+			return "", nil, ErrForbidden
+		}
+		if ref.Kind != kind || ref.ID != id {
+			return "", nil, ErrInput
+		}
+		if ref.CanonicalID != "" {
+			id = ref.CanonicalID
+		}
+		canonical = append(canonical, id)
+	}
+	slices.Sort(canonical)
+	canonical = slices.Compact(canonical)
+	policy, _, err := s.CurrentRecommendationPolicy(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	targetAliases, err := s.summaryTargetAliases(ctx, catalog, school, kind, canonical)
+	if err != nil {
+		return "", nil, err
+	}
+	expanded := append(slices.Clone(canonical), slices.Collect(maps.Keys(targetAliases))...)
+	slices.Sort(expanded)
+	expanded = slices.Compact(expanded)
+	query := SummaryQuery{
+		Kind:            kind,
+		SchoolID:        school,
+		Targets:         canonical,
+		ExpandedTargets: expanded,
+		Charts:          charts,
+		TargetAliases:   targetAliases,
+		Now:             s.now(),
+	}
+	if kind == "course" {
+		query.AssessmentMethods = assessmentMethods[:]
+		query.CourseAliases = targetAliases
+	}
+	stamp, revOK, termMeta, termRefs, err := s.resolveSummarySnapshot(ctx, catalog, &query)
+	if err != nil {
+		return "", nil, err
+	}
+	if !revOK {
+		v, err := s.ReadSummaries(ctx, p, kind, ids, charts)
+		if err != nil {
+			return "", nil, err
+		}
+		rev := hash([]any{kind, school, canonical, charts, policy, v.GeneratedAt.UnixNano(), len(v.Items), termMeta})
+		payload, err := transport.EncodeJSONPayload(rev, v)
+		if err != nil {
+			return "", nil, ErrUnavailable
+		}
+		return rev, func() (transport.EncodedPayload, error) { return payload, nil }, nil
+	}
+	formatETag := func(st SummaryStamp, q SummaryQuery, tm []summaryTermMeta) string {
+		return fmt.Sprintf("sum:%s:%d:%d:%d:%s",
+			kind, st.Count, st.RevisionSum, st.Digest,
+			hash([]any{school, canonical, charts, policy, targetAliases, q.CourseAliases, q.TermAliases, tm})[:16],
+		)
+	}
+	etagRev := formatETag(stamp, query, termMeta)
+	load := func() (transport.EncodedPayload, error) {
+		build := func(loadCtx context.Context) (transport.EncodedPayload, error) {
+			var rows []SummaryAggregate
+			finalQuery := query
+			finalStamp := stamp
+			finalTermMeta := termMeta
+			finalTermRefs := termRefs
+			changed := false
+			if snapshotReader, ok := s.Repo.(SummarySnapshotReader); ok {
+				var loadErr error
+				rows, finalQuery, finalStamp, finalTermMeta, finalTermRefs, changed, loadErr = s.loadConsistentSummaryRows(
+					loadCtx, catalog, snapshotReader, query, stamp, termMeta, termRefs,
+				)
+				if loadErr != nil {
+					return transport.EncodedPayload{}, loadErr
+				}
+			} else {
+				txErr := s.Repo.Transaction(loadCtx, func(tx Transaction) error {
+					reader, ok := tx.(SummaryTransaction)
+					if !ok {
+						return ErrUnavailable
+					}
+					var err error
+					rows, err = reader.SummaryAggregates(query)
+					return err
+				})
+				if txErr != nil {
+					return transport.EncodedPayload{}, txErr
+				}
+			}
+			latest := emptySummaryEpoch
+			for _, row := range rows {
+				if row.LatestAt.After(latest) {
+					latest = row.LatestAt.UTC()
+				}
+			}
+			metrics, err := s.foldSummariesWithTermRefs(loadCtx, catalog, kind, school, rows, charts, policy, finalTermRefs)
+			if err != nil {
+				return transport.EncodedPayload{}, err
+			}
+			out := ReviewSummaries{
+				GeneratedAt: emptySummaryEpoch,
+				Policy:      policy,
+				Items:       make([]ReviewSummary, 0, len(canonical)),
+			}
+			if !latest.IsZero() {
+				out.GeneratedAt = latest.UTC()
+			}
+			byID := map[string]ReviewSummary{}
+			for _, metric := range metrics {
+				byID[metric.TargetID] = metric
+			}
+			for _, id := range canonical {
+				v, ok := byID[id]
+				if !ok {
+					v = ReviewSummary{TargetID: id, Kind: kind, Recommendation: "unrated"}
+					if charts {
+						v.Distribution = make([]RatingDistribution, 5)
+						v.Terms = []TermSummary{}
+					}
+				}
+				out.Items = append(out.Items, v)
+			}
+			if changed {
+				freshETag := formatETag(finalStamp, finalQuery, finalTermMeta)
+				payload, err := transport.EncodeJSONPayload(freshETag, out)
+				if err != nil {
+					return transport.EncodedPayload{}, ErrUnavailable
+				}
+				return transport.EncodedPayload{}, &staleSummaryPayload{payload: payload}
+			}
+			payload, err := transport.EncodeJSONPayload(etagRev, out)
+			if err != nil {
+				return transport.EncodedPayload{}, ErrUnavailable
+			}
+			return payload, nil
+		}
+		if s.summaryPayloadCache == nil {
+			payload, err := build(ctx)
+			var stale *staleSummaryPayload
+			if errors.As(err, &stale) {
+				return stale.payload, nil
+			}
+			return payload, err
+		}
+		payload, err := s.summaryPayloadCache.Get(ctx, etagRev, build)
+		if err != nil {
+			var stale *staleSummaryPayload
+			if errors.As(err, &stale) {
+				return stale.payload, nil
+			}
+			return transport.EncodedPayload{}, err
+		}
+		return payload, nil
+	}
+	return etagRev, load, nil
+}
+
 // CheckDirectoryAccess applies the current read rule before returning cached aggregate counts.
 func (s *Service) CheckDirectoryAccess(ctx context.Context, p Principal, school string) error {
 	_, err := s.contentScope(ctx, p, school)
@@ -292,7 +488,7 @@ func (s *Service) summaryMetricsWithTime(ctx context.Context, kind, school strin
 	if kind == "course" && len(targets) > 0 {
 		query.AssessmentMethods = assessmentMethods[:]
 	}
-	rows, err := s.readSummaryRows(ctx, port, query)
+	rows, termRefs, err := s.readSummaryRowsWithTermRefs(ctx, port, query)
 	if err != nil {
 		return nil, time.Time{}, err
 	}
@@ -302,17 +498,26 @@ func (s *Service) summaryMetricsWithTime(ctx context.Context, kind, school strin
 			latest = row.LatestAt.UTC()
 		}
 	}
-	items, err := s.foldSummaries(ctx, port, kind, school, rows, charts, policy)
+	items, err := s.foldSummariesWithTermRefs(ctx, port, kind, school, rows, charts, policy, termRefs)
 	return items, latest, err
 }
 
 func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, query SummaryQuery) ([]SummaryAggregate, error) {
+	rows, _, err := s.readSummaryRowsWithTermRefs(ctx, port, query)
+	return rows, err
+}
+
+func (s *Service) readSummaryRowsWithTermRefs(ctx context.Context, port SummaryCatalog, query SummaryQuery) ([]SummaryAggregate, map[string]SummaryReference, error) {
 	kind, school, targets := query.Kind, query.SchoolID, query.Targets
 	var err error
+	var stamp SummaryStamp
+	var revOK bool
+	var termMeta []summaryTermMeta
+	var termRefs map[string]SummaryReference
 	if len(targets) > 0 {
 		query.TargetAliases, err = s.summaryTargetAliases(ctx, port, school, kind, targets)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		query.ExpandedTargets = append(slices.Clone(targets), slices.Collect(maps.Keys(query.TargetAliases))...)
 		slices.Sort(query.ExpandedTargets)
@@ -320,25 +525,26 @@ func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, quer
 		if kind == "course" {
 			query.CourseAliases = query.TargetAliases
 		}
-		if err := s.resolveSummaryReferences(ctx, port, &query); err != nil {
-			return nil, err
+		stamp, revOK, termMeta, termRefs, err = s.resolveSummarySnapshot(ctx, port, &query)
+		if err != nil {
+			return nil, nil, err
 		}
 	} else {
 		query.CourseAliases, err = s.catalogSummaryAliases(ctx, port, school, "course")
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		query.TargetAliases = query.CourseAliases
 		if kind == "teacher" {
 			query.TargetAliases, err = s.catalogSummaryAliases(ctx, port, school, "teacher")
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if query.Charts {
 			query.TermAliases, err = s.catalogSummaryAliases(ctx, port, school, "term")
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 	}
@@ -355,40 +561,46 @@ func (s *Service) readSummaryRows(ctx context.Context, port SummaryCatalog, quer
 		})
 		return rows, err
 	}
-	if s.summaryCache != nil && len(targets) > 0 {
-		if snapshotReader, ok := s.Repo.(SummarySnapshotReader); ok {
-			stamp, revOK, stampErr := s.summaryStamp(ctx, query)
-			if stampErr != nil {
-				return nil, stampErr
-			}
-			if revOK {
+	if len(targets) > 0 {
+		if snapshotReader, ok := s.Repo.(SummarySnapshotReader); ok && revOK {
+			if s.summaryCache != nil {
 				cacheKey := hash([]any{
 					query.Kind, query.SchoolID, query.Targets, query.ExpandedTargets, query.Charts,
 					query.AssessmentMethods, query.CourseAliases, query.TargetAliases, query.TermAliases, stamp,
 				})
 				cached, err := s.summaryCache.Get(ctx, cacheKey, func(loadCtx context.Context) ([]SummaryAggregate, error) {
-					rows, actualStamp, loadErr := snapshotReader.SummaryAggregatesWithStamp(loadCtx, query)
+					rows, _, _, _, freshRefs, changed, loadErr := s.loadConsistentSummaryRows(
+						loadCtx, port, snapshotReader, query, stamp, termMeta, termRefs,
+					)
 					if loadErr != nil {
 						return nil, loadErr
 					}
-					if actualStamp != stamp {
-						// Return fresh rows without poisoning the cache under the stale stamp key.
-						return nil, &staleSummarySnapshot{rows: rows}
+					if changed {
+						// Return snapshot-consistent rows without poisoning the cache under the stale stamp key.
+						return nil, &staleSummarySnapshot{rows: rows, termRefs: freshRefs}
 					}
 					return rows, nil
 				})
 				if err != nil {
 					var stale *staleSummarySnapshot
 					if errors.As(err, &stale) {
-						return slices.Clone(stale.rows), nil
+						return slices.Clone(stale.rows), stale.termRefs, nil
 					}
-					return nil, err
+					return nil, nil, err
 				}
-				return slices.Clone(cached), nil
+				return slices.Clone(cached), termRefs, nil
 			}
+			rows, _, _, _, finalRefs, _, err := s.loadConsistentSummaryRows(
+				ctx, port, snapshotReader, query, stamp, termMeta, termRefs,
+			)
+			if err != nil {
+				return nil, nil, err
+			}
+			return rows, finalRefs, nil
 		}
 	}
-	return loadRows(ctx)
+	rows, err := loadRows(ctx)
+	return rows, termRefs, err
 }
 
 func (s *Service) summaryTargetAliases(ctx context.Context, port SummaryCatalog, school, kind string, targets []string) (map[string]string, error) {
@@ -455,9 +667,82 @@ func (s *Service) summaryTargetAliases(ctx context.Context, port SummaryCatalog,
 	return out, nil
 }
 
-func (s *Service) resolveSummaryReferences(ctx context.Context, port SummaryCatalog, q *SummaryQuery) error {
+type staleSummaryPayload struct {
+	payload transport.EncodedPayload
+}
+
+func (e *staleSummaryPayload) Error() string { return "stale summary payload" }
+
+type summaryTermMeta struct {
+	ID           string
+	Name         string
+	TermOrderKey int
+}
+
+func (s *Service) resolveSummarySnapshot(ctx context.Context, port SummaryCatalog, q *SummaryQuery) (SummaryStamp, bool, []summaryTermMeta, map[string]SummaryReference, error) {
+	if sr, ok := s.Repo.(SummarySnapshotReader); ok {
+		refs, stamp, err := sr.SummaryReferenceIDsWithStamp(ctx, *q)
+		if err != nil {
+			return SummaryStamp{}, false, nil, nil, err
+		}
+		termMeta, termRefs, err := s.resolveSummaryAliasesFromRefs(ctx, port, q, refs)
+		if err != nil {
+			return SummaryStamp{}, false, nil, nil, err
+		}
+		return stamp, true, termMeta, termRefs, nil
+	}
+	termMeta, termRefs, err := s.resolveSummaryReferencesWithTermMeta(ctx, port, q)
+	if err != nil {
+		return SummaryStamp{}, false, nil, nil, err
+	}
+	stamp, revOK, err := s.summaryStamp(ctx, *q)
+	if err != nil {
+		return SummaryStamp{}, false, nil, nil, err
+	}
+	return stamp, revOK, termMeta, termRefs, nil
+}
+
+func (s *Service) loadConsistentSummaryRows(
+	ctx context.Context,
+	port SummaryCatalog,
+	sr SummarySnapshotReader,
+	initialQuery SummaryQuery,
+	initialStamp SummaryStamp,
+	initialTermMeta []summaryTermMeta,
+	initialTermRefs map[string]SummaryReference,
+) ([]SummaryAggregate, SummaryQuery, SummaryStamp, []summaryTermMeta, map[string]SummaryReference, bool, error) {
+	rows, actualStamp, err := sr.SummaryAggregatesWithStamp(ctx, initialQuery)
+	if err != nil {
+		return nil, SummaryQuery{}, SummaryStamp{}, nil, nil, false, err
+	}
+	if actualStamp == initialStamp {
+		return rows, initialQuery, actualStamp, initialTermMeta, initialTermRefs, false, nil
+	}
+	const maxSnapshotRetries = 5
+	for range maxSnapshotRetries {
+		freshQuery := initialQuery
+		if freshQuery.Kind == "teacher" {
+			freshQuery.CourseAliases = nil
+		}
+		freshQuery.TermAliases = nil
+		refStamp, _, freshMeta, freshRefs, err := s.resolveSummarySnapshot(ctx, port, &freshQuery)
+		if err != nil {
+			return nil, SummaryQuery{}, SummaryStamp{}, nil, nil, false, err
+		}
+		freshRows, aggStamp, err := sr.SummaryAggregatesWithStamp(ctx, freshQuery)
+		if err != nil {
+			return nil, SummaryQuery{}, SummaryStamp{}, nil, nil, false, err
+		}
+		if aggStamp == refStamp {
+			return freshRows, freshQuery, aggStamp, freshMeta, freshRefs, true, nil
+		}
+	}
+	return nil, SummaryQuery{}, SummaryStamp{}, nil, nil, false, ErrUnavailable
+}
+
+func (s *Service) resolveSummaryReferencesWithTermMeta(ctx context.Context, port SummaryCatalog, q *SummaryQuery) ([]summaryTermMeta, map[string]SummaryReference, error) {
 	if q.Kind != "teacher" && !q.Charts {
-		return nil
+		return nil, nil, nil
 	}
 	var refs []SummaryReferenceIDs
 	err := s.Repo.Transaction(ctx, func(tx Transaction) error {
@@ -470,8 +755,16 @@ func (s *Service) resolveSummaryReferences(ctx context.Context, port SummaryCata
 		return err
 	})
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
+	return s.resolveSummaryAliasesFromRefs(ctx, port, q, refs)
+}
+
+func (s *Service) resolveSummaryAliasesFromRefs(ctx context.Context, port SummaryCatalog, q *SummaryQuery, refs []SummaryReferenceIDs) ([]summaryTermMeta, map[string]SummaryReference, error) {
+	if q.Kind != "teacher" && !q.Charts {
+		return nil, nil, nil
+	}
+	var err error
 	courses, terms := map[string]bool{}, map[string]bool{}
 	for _, ref := range refs {
 		if ref.Course != "" {
@@ -484,27 +777,83 @@ func (s *Service) resolveSummaryReferences(ctx context.Context, port SummaryCata
 	if port != nil {
 		if q.Kind == "teacher" {
 			if q.CourseAliases, err = s.scopedSummaryAliases(ctx, port, q.SchoolID, "course", courses); err != nil {
-				return err
+				return nil, nil, err
 			}
 		}
-		q.TermAliases, err = s.scopedSummaryAliases(ctx, port, q.SchoolID, "term", terms)
-		return err
+		termRefs, termAliases, err := s.scopedSummaryRefs(ctx, port, q.SchoolID, "term", terms)
+		if err != nil {
+			return nil, nil, err
+		}
+		q.TermAliases = termAliases
+		if !q.Charts || len(terms) == 0 {
+			return nil, termRefs, nil
+		}
+		canonicalTerms := make([]string, 0, len(terms))
+		for id := range terms {
+			if canon, ok := termAliases[id]; ok {
+				canonicalTerms = append(canonicalTerms, canon)
+			} else {
+				canonicalTerms = append(canonicalTerms, id)
+			}
+		}
+		slices.Sort(canonicalTerms)
+		canonicalTerms = slices.Compact(canonicalTerms)
+		if len(canonicalTerms) > 100 {
+			return nil, nil, ErrUnavailable
+		}
+		missing := []string{}
+		for _, id := range canonicalTerms {
+			if _, ok := termRefs[id]; !ok {
+				missing = append(missing, id)
+			}
+		}
+		if len(missing) > 0 {
+			extra, err := s.catalogSummaryTargets(ctx, port, "term", missing)
+			if err != nil {
+				return nil, nil, err
+			}
+			for id, ref := range extra {
+				termRefs[id] = ref
+			}
+		}
+		resolved := make(map[string]SummaryReference, len(canonicalTerms))
+		meta := make([]summaryTermMeta, 0, len(canonicalTerms))
+		for _, id := range canonicalTerms {
+			ref := termRefs[id]
+			resolved[id] = ref
+			name := ""
+			if ref.Kind == "term" && ref.SchoolID == q.SchoolID {
+				name = ref.Name
+			}
+			meta = append(meta, summaryTermMeta{
+				ID:           id,
+				Name:         name,
+				TermOrderKey: ref.TermOrderKey,
+			})
+		}
+		return meta, resolved, nil
 	}
 	if catalog, ok := s.Catalog.(ReferenceCatalog); ok && len(courses) > 0 {
 		ids := slices.Sorted(maps.Keys(courses))
 		q.CourseAliases, err = s.catalogCanonicalCourses(ctx, catalog, ids)
 	}
-	return err
+	return nil, nil, err
 }
 
 // Unknown historical references retain their original keys. Only send the
 // distinct, already scoped course and term IDs to the catalog.
 func (s *Service) scopedSummaryAliases(ctx context.Context, port SummaryCatalog, school, kind string, ids map[string]bool) (map[string]string, error) {
+	_, aliases, err := s.scopedSummaryRefs(ctx, port, school, kind, ids)
+	return aliases, err
+}
+
+func (s *Service) scopedSummaryRefs(ctx context.Context, port SummaryCatalog, school, kind string, ids map[string]bool) (map[string]SummaryReference, map[string]string, error) {
+	outRefs := map[string]SummaryReference{}
 	aliases := map[string]string{}
 	for batch := range slices.Chunk(slices.Sorted(maps.Keys(ids)), 100) {
 		refs, err := s.catalogSummaryTargets(ctx, port, kind, batch)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, id := range batch {
 			ref, ok := refs[id]
@@ -512,14 +861,15 @@ func (s *Service) scopedSummaryAliases(ctx context.Context, port SummaryCatalog,
 				continue
 			}
 			if ref.ID != id || ref.Kind != kind || ref.SchoolID != school || ref.CanonicalID != "" && !validID(ref.CanonicalID) {
-				return nil, ErrUnavailable
+				return nil, nil, ErrUnavailable
 			}
+			outRefs[id] = ref
 			if ref.CanonicalID != "" && ref.CanonicalID != id {
 				aliases[id] = ref.CanonicalID
 			}
 		}
 	}
-	return aliases, nil
+	return outRefs, aliases, nil
 }
 
 type summaryAccumulator struct {
@@ -583,6 +933,10 @@ func summarizeCourses(courses iter.Seq[SummaryAggregate], charts bool, policy Re
 }
 
 func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kind, school string, rows []SummaryAggregate, charts bool, policy RecommendationPolicy) ([]ReviewSummary, error) {
+	return s.foldSummariesWithTermRefs(ctx, catalog, kind, school, rows, charts, policy, nil)
+}
+
+func (s *Service) foldSummariesWithTermRefs(ctx context.Context, catalog SummaryCatalog, kind, school string, rows []SummaryAggregate, charts bool, policy RecommendationPolicy, preloadedTermRefs map[string]SummaryReference) ([]ReviewSummary, error) {
 	if !charts {
 		// Repository groups by canonical target/course with an empty term, so
 		// each row is one course's complete aggregate. Group contiguous targets
@@ -626,10 +980,24 @@ func (s *Service) foldSummaries(ctx context.Context, catalog SummaryCatalog, kin
 		if len(termIDs) > 100 {
 			return nil, ErrUnavailable
 		}
-		var err error
-		termNames, err = s.catalogSummaryTargets(ctx, catalog, "term", termIDs)
-		if err != nil {
-			return nil, err
+		missing := make([]string, 0, len(termIDs))
+		for _, id := range termIDs {
+			if preloadedTermRefs != nil {
+				if ref, ok := preloadedTermRefs[id]; ok {
+					termNames[id] = ref
+					continue
+				}
+			}
+			missing = append(missing, id)
+		}
+		if len(missing) > 0 {
+			fetched, err := s.catalogSummaryTargets(ctx, catalog, "term", missing)
+			if err != nil {
+				return nil, err
+			}
+			for id, ref := range fetched {
+				termNames[id] = ref
+			}
 		}
 	}
 	out := make([]ReviewSummary, 0, len(grouped))

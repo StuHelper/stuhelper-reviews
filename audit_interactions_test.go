@@ -126,9 +126,9 @@ func TestCancelVoteOnHiddenContentReturnsOnlyOwnReceipt(t *testing.T) {
 	}
 	countVoteEvents := func(want int) {
 		t.Helper()
-		db := f.service.Repo.(*postgres.Repository).DB
+		pool := f.service.Repo.(*postgres.Repository).Pool
 		var count int
-		err := db.QueryRowContext(ctx, "SELECT count(*) FROM reviews.outbox WHERE data->>'type'='reviews.voted.v1'").Scan(&count)
+		err := pool.QueryRow(ctx, "SELECT count(*) FROM reviews.outbox_events WHERE topic='reviews.voted.v1'").Scan(&count)
 		if err != nil || count != want {
 			t.Fatalf("vote events: got %d, want %d; %v", count, want, err)
 		}

@@ -7,6 +7,7 @@ import (
 
 	m "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/internal/activityday"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 )
 
 type rootActivity struct {
@@ -39,22 +40,20 @@ func (t *transaction) rootActivityChanges(rootID string, at time.Time) ([]activi
 		return nil, e
 	}
 	old := map[string]rootActivity{}
-	rows, e := t.tx.QueryContext(t.ctx, `SELECT id,kind,target_id,school_id,day,reviews,interactions FROM reviews.activity_contributions WHERE root_id=$1 ORDER BY id LIMIT 10001`, rootID)
+	oldRows, e := t.q.ListRootActivityContributions(t.ctx, rootID)
 	if e != nil {
 		return nil, safe(e)
 	}
-	for rows.Next() {
-		var v rootActivity
-		if e = rows.Scan(&v.ID, &v.Kind, &v.Target, &v.School, &v.Day, &v.Reviews, &v.Interactions); e != nil {
-			rows.Close()
-			return nil, safe(e)
+	for _, row := range oldRows {
+		old[row.ID] = rootActivity{
+			ID:           row.ID,
+			Kind:         row.Kind,
+			Target:       row.TargetID,
+			School:       row.SchoolID,
+			Day:          row.Day.Time.UTC(),
+			Reviews:      row.Reviews,
+			Interactions: row.Interactions,
 		}
-		old[v.ID] = v
-	}
-	e = rows.Err()
-	rows.Close()
-	if e != nil {
-		return nil, safe(e)
 	}
 	if len(old) > 10000 {
 		return nil, m.ErrUnavailable
@@ -75,38 +74,30 @@ func (t *transaction) rootActivityChanges(rootID string, at time.Time) ([]activi
 		if root.Input.Kind == "mentor" {
 			targets["teacher:"+root.ActivityTargetID] = root.ActivityTargetID
 		}
-		rows, e = t.tx.QueryContext(t.ctx, `SELECT (occurred_at AT TIME ZONE $3)::date AS day,sum(reviews),sum(interactions)
- FROM reviews.activity_facts($1,$2) GROUP BY day ORDER BY day LIMIT 10001`, rootID, at, activityday.Zone)
+		factRows, e := t.q.ListRootActivityFacts(t.ctx, db.ListRootActivityFactsParams{
+			Column1: rootID,
+			Column2: ts(at),
+			Column3: activityday.Zone,
+		})
 		if e != nil {
 			return nil, safe(e)
 		}
-		for rows.Next() {
-			var day time.Time
-			var reviews, interactions int64
-			if e = rows.Scan(&day, &reviews, &interactions); e != nil {
-				rows.Close()
-				return nil, safe(e)
-			}
-			if reviews == 0 && interactions == 0 {
+		for _, fact := range factRows {
+			if fact.Reviews == 0 && fact.Interactions == 0 {
 				continue
 			}
+			day := fact.Day.Time.UTC()
 			for key, target := range targets {
 				kind := "course"
 				if key[:7] == "teacher" {
 					kind = "teacher"
 				}
 				id := m.ActivityID(kind, target, day)
-				next[id] = rootActivity{id, kind, target, root.SchoolID, day, reviews, interactions}
+				next[id] = rootActivity{id, kind, target, root.SchoolID, day, fact.Reviews, fact.Interactions}
 			}
 			if len(next) > 10000 {
-				rows.Close()
 				return nil, m.ErrUnavailable
 			}
-		}
-		e = rows.Err()
-		rows.Close()
-		if e != nil {
-			return nil, safe(e)
 		}
 	}
 	keys := map[string]bool{}
@@ -143,9 +134,18 @@ func (t *transaction) applyActivityChanges(changes []activityChange) error {
 			return e
 		}
 		if after.ID == "" {
-			_, e = t.tx.ExecContext(t.ctx, `DELETE FROM reviews.activity_contributions WHERE root_id=$1 AND id=$2`, rootID, id)
+			e = t.q.DeleteActivityContribution(t.ctx, db.DeleteActivityContributionParams{RootID: rootID, ID: id})
 		} else {
-			_, e = t.tx.ExecContext(t.ctx, `INSERT INTO reviews.activity_contributions(root_id,id,kind,target_id,school_id,day,reviews,interactions) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(root_id,id) DO UPDATE SET reviews=EXCLUDED.reviews,interactions=EXCLUDED.interactions`, rootID, id, after.Kind, after.Target, after.School, after.Day, after.Reviews, after.Interactions)
+			e = t.q.UpsertActivityContribution(t.ctx, db.UpsertActivityContributionParams{
+				RootID:       rootID,
+				ID:           id,
+				Kind:         after.Kind,
+				TargetID:     after.Target,
+				SchoolID:     after.School,
+				Day:          pgDate(after.Day),
+				Reviews:      after.Reviews,
+				Interactions: after.Interactions,
+			})
 		}
 		if e != nil {
 			return safe(e)

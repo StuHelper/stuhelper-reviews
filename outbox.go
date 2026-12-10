@@ -33,7 +33,7 @@ func (s *Service) OutboxMetrics(ctx context.Context) (OutboxStats, error) {
 	}
 	start := time.Now()
 	stats, err := port.OutboxMetrics(ctx)
-	s.emitDiagnostic("outbox_metrics", "postgres", start, err)
+	s.emitDiagnostic(ctx, "outbox_metrics", "postgres", start, err)
 	return stats, err
 }
 

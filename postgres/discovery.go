@@ -3,9 +3,11 @@ package postgres
 import (
 	"encoding/json"
 	"fmt"
-	m "github.com/StuHelper/stuhelper-reviews"
 	"slices"
 	"time"
+
+	m "github.com/StuHelper/stuhelper-reviews"
+	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 )
 
 func (t *transaction) writeDiscovery(d m.DiscoveryDocument) error {
@@ -17,14 +19,27 @@ func (t *transaction) writeDiscovery(d m.DiscoveryDocument) error {
 		d.CourseID = ""
 		d.TeacherIDs = nil
 	}
-	if e := t.save(`INSERT INTO reviews.discovery_history(id,revision,data) VALUES($1,$2,$3)`, d, d.Target.ID, d.Revision); e != nil {
-		return e
-	}
 	data, e := json.Marshal(d)
 	if e != nil {
 		return m.ErrInput
 	}
-	return t.saveEnvelope(m.Envelope{SpecVersion: "1.0", ID: fmt.Sprintf("discovery:%s:%d", d.Target.ID, d.Revision), Source: "reviews", Type: "reviews.discovery.v1", Subject: d.Target.ID, Time: d.At, Data: data})
+	start := time.Now()
+	if err := t.q.InsertDiscoveryHistory(t.ctx, db.InsertDiscoveryHistoryParams{
+		ID:       d.Target.ID,
+		Revision: d.Revision,
+		Data:     data,
+	}); err != nil {
+		return t.repo.safeOp(t.ctx, "save", start, err)
+	}
+	return t.saveEnvelope(m.Envelope{
+		SpecVersion: "1.0",
+		ID:          fmt.Sprintf("discovery:%s:%d", d.Target.ID, d.Revision),
+		Source:      "reviews",
+		Type:        "reviews.discovery.v1",
+		Subject:     d.Target.ID,
+		Time:        d.At,
+		Data:        data,
+	})
 }
 
 // Search indexes course-review roots. Mentor comments and discussion replies
@@ -33,7 +48,15 @@ func (t *transaction) saveDiscovery(e m.Entry) error {
 	if e.Input.Kind != "course" || e.RootID != e.ID {
 		return nil
 	}
-	d := m.DiscoveryDocument{Target: m.DiscoveryTarget{Source: "reviews", ID: e.ID, Kind: "review"}, Revision: e.Revision, Title: e.Input.Title, SchoolID: e.SchoolID, Visible: e.State == "published", CourseID: e.Input.TargetID, At: e.UpdatedAt}
+	d := m.DiscoveryDocument{
+		Target:   m.DiscoveryTarget{Source: "reviews", ID: e.ID, Kind: "review"},
+		Revision: e.Revision,
+		Title:    e.Input.Title,
+		SchoolID: e.SchoolID,
+		Visible:  e.State == "published",
+		CourseID: e.Input.TargetID,
+		At:       e.UpdatedAt,
+	}
 	d.TeacherIDs = append([]string{}, e.TeacherIDs...)
 	slices.Sort(d.TeacherIDs)
 	d.TeacherIDs = slices.Compact(d.TeacherIDs)
@@ -47,30 +70,38 @@ func (t *transaction) saveDiscovery(e m.Entry) error {
 	}
 	return t.writeDiscovery(d)
 }
+
 func (t *transaction) DiscoveryCurrent(school string, ids []string, now time.Time) ([]m.DiscoveryDocument, error) {
-	return list[m.DiscoveryDocument](t, `SELECT h.data FROM reviews.entries e JOIN reviews.discovery_history h ON h.id=e.id AND h.revision=(e.data->>'revision')::bigint WHERE e.id=ANY($1::text[]) AND e.school_id=$2 AND e.kind='course' AND e.id=e.root_id AND e.state='published' AND (e.expires_at IS NULL OR e.expires_at>$3) AND (h.data->>'visible')::boolean ORDER BY e.id COLLATE "C"`, ids, school, now)
+	start := time.Now()
+	rows, err := t.q.ListDiscoveryCurrent(t.ctx, db.ListDiscoveryCurrentParams{
+		Column1:   ids,
+		SchoolID:  school,
+		ExpiresAt: ts(now),
+	})
+	return decodeMany[m.DiscoveryDocument](t, "list", start, rows, err)
 }
 
 func (t *transaction) DiscoveryVotes(subject, school, after string, limit int, now time.Time) ([]m.DiscoveryVote, error) {
-	rows, err := t.tx.QueryContext(t.ctx, `SELECT v.id,v.value FROM reviews.votes v JOIN reviews.entries e ON e.id=v.id
- WHERE v.subject=$1 AND e.school_id=$2 AND v.id>$3 AND e.kind='course' AND e.id=e.root_id AND e.state='published'
- AND (e.expires_at IS NULL OR e.expires_at>$4) ORDER BY v.id LIMIT $5`, subject, school, after, now, limit)
+	rows, err := t.q.ListDiscoveryVotes(t.ctx, db.ListDiscoveryVotesParams{
+		Subject:   subject,
+		SchoolID:  school,
+		ID:        after,
+		ExpiresAt: ts(now),
+		Limit:     int32(limit),
+	})
 	if err != nil {
 		return nil, safe(err)
 	}
-	defer rows.Close()
-	out := []m.DiscoveryVote{}
-	for rows.Next() {
-		var id string
-		var value int
-		if err := rows.Scan(&id, &value); err != nil {
-			return nil, safe(err)
-		}
+	out := make([]m.DiscoveryVote, 0, len(rows))
+	for _, row := range rows {
 		choice := "up"
-		if value < 0 {
+		if row.Value < 0 {
 			choice = "down"
 		}
-		out = append(out, m.DiscoveryVote{Target: m.DiscoveryTarget{Source: "reviews", Kind: "review", ID: id}, Choice: choice})
+		out = append(out, m.DiscoveryVote{
+			Target: m.DiscoveryTarget{Source: "reviews", Kind: "review", ID: row.ID},
+			Choice: choice,
+		})
 	}
-	return out, safe(rows.Err())
+	return out, nil
 }

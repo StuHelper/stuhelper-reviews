@@ -27,7 +27,6 @@ type Handler struct {
 	Authenticate Authenticate
 	// PublicOrigin is the trusted browser origin when a reverse proxy terminates TLS.
 	PublicOrigin string
-	OnDiagnostic reviews.DiagnosticHook
 }
 
 type responseTracker struct {
@@ -35,7 +34,6 @@ type responseTracker struct {
 	req       *http.Request
 	clientCtx context.Context
 	start     time.Time
-	hook      reviews.DiagnosticHook
 }
 
 func (t *responseTracker) Write(p []byte) (int, error) {
@@ -92,7 +90,6 @@ func (h Handler) Routes() http.Handler {
 			req:            r,
 			clientCtx:      r.Context(),
 			start:          time.Now(),
-			hook:           h.OnDiagnostic,
 		}
 		tracker.Header().Set("Cache-Control", "no-store")
 		tracker.Header().Set("X-Content-Type-Options", "nosniff")
@@ -147,14 +144,7 @@ func respond(w http.ResponseWriter, v any, e error) {
 		w.Header().Set("Content-Type", "application/json")
 		tracker, tracked := w.(*responseTracker)
 		if tracked && errors.Is(e, context.Canceled) && errors.Is(tracker.clientCtx.Err(), context.Canceled) {
-			if tracker.hook != nil {
-				tracker.hook(reviews.DiagnosticEvent{
-					Operation:  tracker.operationName(),
-					Dependency: "http",
-					Category:   "canceled",
-					Duration:   time.Since(tracker.start),
-				})
-			}
+			reviews.RecordDiagnosticSpan(tracker.clientCtx, tracker.operationName(), "http", "canceled", "", tracker.start)
 			w.WriteHeader(StatusClientClosedRequest)
 			_ = json.NewEncoder(w).Encode(map[string]string{"code": "canceled"})
 			return
@@ -170,13 +160,8 @@ func respond(w http.ResponseWriter, v any, e error) {
 				code = x.e.Error()
 			}
 		}
-		if tracked && tracker.hook != nil {
-			tracker.hook(reviews.DiagnosticEvent{
-				Operation:  tracker.operationName(),
-				Dependency: "http",
-				Category:   reviews.ClassifyDiagnosticCategory(e),
-				Duration:   time.Since(tracker.start),
-			})
+		if tracked {
+			reviews.RecordDiagnosticSpan(tracker.req.Context(), tracker.operationName(), "http", reviews.ClassifyDiagnosticCategory(e), "", tracker.start)
 		}
 		payload := errorResponse{Code: code}
 		var detail reviews.ErrorDetail
@@ -193,23 +178,129 @@ func respond(w http.ResponseWriter, v any, e error) {
 	writeJSON(w, "application/json", v)
 }
 
-func respondConditional(w http.ResponseWriter, r *http.Request, scopeVary string, etagPayload, body any, e error) {
+func reviewViewRevision(b *strings.Builder, v reviews.View) {
+	b.WriteString(v.ID)
+	b.WriteByte(':')
+	b.WriteString(strconv.FormatInt(v.Revision, 10))
+	b.WriteByte(':')
+	b.WriteString(v.State)
+	b.WriteByte(':')
+	b.WriteString(strconv.Itoa(v.Upvotes))
+	b.WriteByte(':')
+	b.WriteString(strconv.Itoa(v.Downvotes))
+	b.WriteByte(':')
+	if v.ReplyCount != nil {
+		b.WriteString(strconv.Itoa(*v.ReplyCount))
+	}
+	b.WriteByte(':')
+	b.WriteString(strconv.Itoa(v.MyVote))
+	b.WriteByte(':')
+	b.WriteString(strconv.FormatBool(v.Mine))
+	b.WriteByte(':')
+	b.WriteString(strconv.FormatBool(v.CanEdit))
+	b.WriteByte(':')
+	b.WriteString(strconv.FormatBool(v.Featured))
+	b.WriteByte(':')
+	b.WriteString(strconv.FormatBool(v.Author.Anonymous))
+	b.WriteByte(':')
+	b.WriteString(v.Author.Handle)
+	if v.Author.Profile != nil {
+		b.WriteByte('|')
+		b.WriteString(v.Author.Profile.Name)
+		b.WriteByte('|')
+		b.WriteString(v.Author.Profile.Avatar)
+	}
+	for _, d := range v.Author.Disclosures {
+		b.WriteByte('^')
+		b.WriteString(d.Key)
+		b.WriteByte('=')
+		b.WriteString(d.Value)
+	}
+	b.WriteByte(':')
+	b.WriteString(v.ParentAuthorHandle)
+	b.WriteByte(':')
+	if v.ParentVisible != nil {
+		b.WriteString(strconv.FormatBool(*v.ParentVisible))
+	}
+	b.WriteByte(':')
+	b.WriteString(strconv.Itoa(len(v.Appends)))
+	for _, ap := range v.Appends {
+		b.WriteByte('+')
+		b.WriteString(ap.ID)
+		b.WriteByte(':')
+		b.WriteString(ap.State)
+	}
+	if v.ReplyPreview != nil {
+		for _, rp := range *v.ReplyPreview {
+			b.WriteByte(',')
+			reviewViewRevision(b, rp)
+		}
+	}
+	b.WriteByte(';')
+}
+
+func conditionalRevisionFor(body any) (string, bool) {
+	switch v := body.(type) {
+	case reviews.View:
+		var b strings.Builder
+		reviewViewRevision(&b, v)
+		sum := sha256.Sum256([]byte(b.String()))
+		return "view:" + hex.EncodeToString(sum[:16]), true
+	case reviews.Page:
+		var b strings.Builder
+		b.WriteString(v.Next)
+		b.WriteByte('|')
+		for _, item := range v.Items {
+			reviewViewRevision(&b, item)
+		}
+		sum := sha256.Sum256([]byte(b.String()))
+		return "page:" + hex.EncodeToString(sum[:16]), true
+	case reviews.TeacherNotePage:
+		var b strings.Builder
+		b.WriteString(strconv.FormatBool(v.CanEdit))
+		b.WriteByte('|')
+		b.WriteString(v.Next)
+		for _, item := range v.Items {
+			b.WriteByte(';')
+			b.WriteString(item.TeacherID)
+			b.WriteByte(':')
+			b.WriteString(item.TeacherName)
+			b.WriteByte(':')
+			b.WriteString(strconv.FormatInt(item.Revision, 10))
+			b.WriteByte(':')
+			b.WriteString(strconv.FormatInt(item.UpdatedAt.UnixNano(), 10))
+			b.WriteByte(':')
+			b.WriteString(strconv.FormatBool(item.Mine))
+		}
+		sum := sha256.Sum256([]byte(b.String()))
+		return "tn:" + hex.EncodeToString(sum[:16]), true
+	default:
+		return "", false
+	}
+}
+
+func respondConditional(w http.ResponseWriter, r *http.Request, scopeVary string, body any, e error) {
 	if e != nil {
 		respond(w, nil, e)
 		return
 	}
-	encoded, err := json.Marshal(etagPayload)
+	if rev, ok := conditionalRevisionFor(body); ok {
+		transport.RespondConditionalJSON(w, r, transport.ConditionalOptions{
+			ScopeVary:    scopeVary,
+			ETagRevision: rev,
+			Public:       false,
+			ComputeBody:  func() (any, error) { return body, nil },
+		})
+		return
+	}
+	payload, err := transport.EncodeJSONPayload("pending", body)
 	if err != nil {
 		respond(w, nil, reviews.ErrUnavailable)
 		return
 	}
-	sum := sha256.Sum256(encoded)
-	transport.RespondConditionalJSON(w, r, transport.ConditionalOptions{
-		ScopeVary:    scopeVary,
-		ETagRevision: hex.EncodeToString(sum[:16]),
-		Public:       false,
-		ComputeBody:  func() (any, error) { return body, nil },
-	})
+	sum := sha256.Sum256(payload.RawJSON)
+	payload.ETagRevision = hex.EncodeToString(sum[:16])
+	transport.RespondConditionalBytes(w, r, scopeVary, false, payload)
 }
 
 func writeJSON(w http.ResponseWriter, mediaType string, v any) {
@@ -452,7 +543,7 @@ func (h Handler) statistics(w http.ResponseWriter, r *http.Request) {
 	}
 	var school string
 	v, e := h.Service.ReadStatsPage(reviews.WithResolvedSchool(r.Context(), &school), p, q.Get("kind"), q.Get("target_id"), from, until, q.Get("after"), n)
-	respondConditional(w, r, "reviews/statistics:"+p.Subject+":"+school+":"+r.URL.RawQuery, v, v, e)
+	respondConditional(w, r, "reviews/statistics:"+p.Subject+":"+school+":"+r.URL.RawQuery, v, e)
 }
 func (h Handler) mine(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)

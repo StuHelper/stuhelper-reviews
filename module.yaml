@@ -254,3 +254,11 @@ scenario_tests:
     - ui_backend_test.go#TestSummariesUpvoteAndAuditUseIndexesWithoutFullScan
     - list_filtering_test.go#TestRecommendedSortFiltersBoundedRefillAndCoTeachers
     - list_filtering_test.go#TestTeacherIDsRequireExplicitHTTPOption
+  MIGRATE-GOOSE-01:
+    - postgres/standards_test.go#TestReviewsLegacyUpgradeAndGooseIdempotency
+  OUTBOX-LEASE-01:
+    - postgres/standards_test.go#TestReviewsOutboxConcurrentRelayLease
+  SQL-SAFETY-01:
+    - postgres/standards_test.go#TestReviewsSquirrelSQLSafetyInjection
+  CACHE-L3-ETAG-01:
+    - cache_etag_test.go#TestReviewsL3CacheAndConditionalETag304
