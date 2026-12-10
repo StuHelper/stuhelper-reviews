@@ -3,11 +3,41 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 
 	r "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 	"github.com/jackc/pgx/v5"
 )
+
+// CommunityListRevision returns a lightweight MVCC revision token for conditional HTTP 304 checks.
+func (repo *Repository) CommunityListRevision(ctx context.Context, school, kind, targetOrRoot string) (string, error) {
+	row, err := db.New(repo.Pool).GetCommunityListRevision(ctx, db.GetCommunityListRevisionParams{
+		Column1: school,
+		Column2: kind,
+		Column3: targetOrRoot,
+	})
+	if err != nil {
+		return "", safe(err)
+	}
+	return fmt.Sprintf("cl:%d:%d:%d:%d:%d", row.Count, row.RevisionSum, row.UpvoteSum, row.VoteCount, row.Digest), nil
+}
+
+// EntryRevision returns a lightweight PK revision token for published review conditional 304 checks.
+func (repo *Repository) EntryRevision(ctx context.Context, school, id string) (string, bool, error) {
+	row, err := db.New(repo.Pool).GetEntryRevision(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", false, nil
+		}
+		return "", false, safe(err)
+	}
+	if row.State != "published" || row.SchoolID != school {
+		return "", false, nil
+	}
+	return fmt.Sprintf("er:%d:%d:%d:%s", row.Revision, row.Upvotes, row.VoteCount, row.UpdatedAt), true, nil
+}
 
 // SummaryReferenceIDsWithStamp computes both the MVCC-exact stamp and distinct
 // course/term reference IDs inside a single REPEATABLE READ read-only transaction

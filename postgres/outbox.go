@@ -10,42 +10,7 @@ import (
 	"github.com/StuHelper/stuhelper-reviews/postgres/internal/db"
 )
 
-var (
-	_ m.OutboxReader    = (*Repository)(nil)
-	_ m.OutboxInspector = (*Repository)(nil)
-)
-
-func (r *Repository) PendingOutbox(ctx context.Context, limit int, excludeSubjects []string) ([]m.Envelope, error) {
-	if limit < 1 || limit > 100 || len(excludeSubjects) > 1000 {
-		return nil, m.ErrInput
-	}
-	var out []m.Envelope
-	err := r.Transaction(ctx, func(tx m.Transaction) error {
-		t := tx.(*transaction)
-		start := time.Now()
-		rows, e := t.q.ListPendingOutbox(t.ctx, db.ListPendingOutboxParams{
-			Limit:   int32(limit),
-			Column2: excludeSubjects,
-		})
-		out, e = decodeMany[m.Envelope](t, "list", start, rows, e)
-		return e
-	})
-	return out, err
-}
-
-func (r *Repository) ConfirmOutbox(ctx context.Context, id string) error {
-	if id == "" || len(id) > 200 {
-		return m.ErrInput
-	}
-	n, e := db.New(r.Pool).ConfirmOutboxByEnvelopeID(ctx, id)
-	if e != nil {
-		return safe(e)
-	}
-	if n == 0 {
-		return m.ErrNotFound
-	}
-	return nil
-}
+var _ m.OutboxInspector = (*Repository)(nil)
 
 func (r *Repository) PruneOutbox(ctx context.Context, before time.Time, limit int) (int64, error) {
 	if before.IsZero() || limit < 1 || limit > 1000 {
@@ -60,16 +25,18 @@ func (r *Repository) PruneOutbox(ctx context.Context, before time.Time, limit in
 
 func (r *Repository) OutboxMetrics(ctx context.Context) (m.OutboxStats, error) {
 	start := time.Now()
-	row, err := db.New(r.Pool).GetOutboxMetrics(ctx)
+	q := r.outboxQueue()
+	if q == nil {
+		return m.OutboxStats{}, m.ErrUnavailable
+	}
+	stats, err := q.BacklogStats(ctx, r.Pool)
 	if err != nil {
 		return m.OutboxStats{}, r.safeOp(ctx, "outbox_metrics", start, err)
 	}
-	out := m.OutboxStats{PendingCount: row.PendingCount}
-	if row.PendingCount > 0 && row.OldestPendingAt.Valid {
-		tsVal := row.OldestPendingAt.Time.UTC()
-		out.OldestPendingAt = &tsVal
-	}
-	return out, nil
+	return m.OutboxStats{
+		PendingCount:    stats.PendingCount,
+		OldestPendingAt: stats.OldestPendingAt,
+	}, nil
 }
 
 func (t *transaction) saveEnvelope(v m.Envelope) error {
@@ -100,5 +67,5 @@ func (t *transaction) saveEnvelope(v m.Envelope) error {
 	}); err != nil {
 		return t.repo.safeOp(t.ctx, "save", start, err)
 	}
-	return safe(t.q.NotifyChannel(t.ctx, m.OutboxChannel))
+	return nil
 }

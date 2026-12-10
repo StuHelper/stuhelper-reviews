@@ -6,15 +6,7 @@ import (
 	"time"
 )
 
-const OutboxChannel = "reviews_outbox"
-
-// OutboxReader is a trusted relay port. The relay serializes each source/subject
-// and confirms only after every subscribed consumer durably accepts the event.
-// Exclude up to 1000 subjects currently backing off or awaiting manual handling.
-type OutboxReader interface {
-	PendingOutbox(context.Context, int, []string) ([]Envelope, error)
-	ConfirmOutbox(context.Context, string) error
-}
+const OutboxChannel = "stuhelper_outbox"
 
 // OutboxStats reports unconfirmed outbox backlog count and the oldest pending event timestamp.
 type OutboxStats struct {

@@ -60,8 +60,8 @@ bash scripts/check-with-postgres.sh
 
 `module.yaml` 的 `scenario_tests` 使用 `文件#测试函数` 指向实际测试。CI 在隔离 PostgreSQL 上验证资格与学校范围、归属、并发写入、撤回和到期、草稿与审核、账号注销及审计。隔离数据库不使用生产数据。
 
-## 生产基线与待验证事项
+## 生产状态与待验证事项
 
-HTTP 契约版本见 [OpenAPI](contracts/reviews.openapi.json)。正式组合和验收结果见 [Ops 生产基线](https://github.com/StuHelper/stuhelper-ops/blob/develop/docs/development/production-baseline.md)。
+HTTP 契约版本见 [OpenAPI](contracts/reviews.openapi.json)。正式组合和验收结果见 [Ops 生产状态](https://github.com/StuHelper/stuhelper-ops/blob/develop/docs/development/production-baseline.md)。
 
-真实账号的评价提交、编辑和删除由负责人按 Ops 生产基线验收。业务规模下的性能基准待验证。
+真实账号的评价提交、编辑和删除由负责人按 Ops 生产状态验收。业务规模下的性能基准待验证。

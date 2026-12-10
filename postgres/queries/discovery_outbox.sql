@@ -63,46 +63,5 @@ SELECT data FROM (
 ORDER BY id COLLATE "C"
 LIMIT $3;
 
--- name: ListPendingOutbox :many
-SELECT e.payload FROM reviews.outbox_events AS e
-WHERE e.sent_at IS NULL
-  AND (
-    (e.status = 'pending' AND e.next_attempt_at <= clock_timestamp())
-    OR (e.status = 'delivering' AND e.lease_until IS NOT NULL AND e.lease_until <= clock_timestamp())
-  )
-  AND NOT ((e.payload->>'subject') = ANY(COALESCE($2::text[], ARRAY[]::text[])))
-  AND NOT EXISTS (
-    SELECT 1
-    FROM reviews.outbox_events AS prior
-    WHERE prior.aggregate_id = e.aggregate_id
-      AND prior.seq < e.seq
-      AND prior.status IN ('pending', 'delivering', 'dead_letter')
-      AND NOT (
-        (prior.status = 'pending' AND prior.next_attempt_at <= clock_timestamp())
-        OR (prior.status = 'delivering' AND prior.lease_until IS NOT NULL AND prior.lease_until <= clock_timestamp())
-      )
-  )
-ORDER BY (e.payload->>'source') COLLATE "C", (e.payload->>'subject') COLLATE "C", e.seq
-LIMIT $1;
-
--- name: ConfirmOutboxByEnvelopeID :execrows
-UPDATE reviews.outbox_events
-SET status = 'delivered',
-    sent_at = COALESCE(sent_at, now()),
-    lease_owner = NULL,
-    lease_until = NULL
-WHERE ((payload->>'id') = $1::text OR id::text = $1::text)
-  AND (status <> 'delivering' OR lease_until IS NULL OR lease_until <= clock_timestamp());
-
 -- name: PruneOutbox :one
 SELECT reviews.prune_delivered_outbox($1::timestamptz, $2::integer)::bigint AS deleted;
-
--- name: GetOutboxMetrics :one
-SELECT
-  count(*)::bigint AS pending_count,
-  min((payload->>'time')::timestamptz)::timestamptz AS oldest_pending_at
-FROM reviews.outbox_events
-WHERE sent_at IS NULL AND status IN ('pending', 'delivering');
-
--- name: NotifyChannel :exec
-SELECT pg_notify($1::text, '');

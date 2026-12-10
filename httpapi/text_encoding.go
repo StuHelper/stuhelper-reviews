@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
@@ -11,18 +10,9 @@ import (
 	reviews "github.com/StuHelper/stuhelper-reviews"
 )
 
-type reviewCacheScopeKey struct{}
-
-func withReviewCacheScope(r *http.Request, subject, school string) *http.Request {
-	if subject == "" || school == "" {
-		return r
-	}
-	return r.WithContext(context.WithValue(r.Context(), reviewCacheScopeKey{}, subject+":"+school))
-}
-
-func reviewCacheScope(r *http.Request) string {
-	v, _ := r.Context().Value(reviewCacheScopeKey{}).(string)
-	return v
+func wantsReviewTextEncoding(r *http.Request) bool {
+	values := r.Header.Values(reviewTextEncodingHeader)
+	return len(values) == 1 && values[0] == reviewTextEncodingV1
 }
 
 const (
@@ -65,10 +55,6 @@ func respondReviewText(w http.ResponseWriter, r *http.Request, plaintext any, er
 		return
 	}
 	if len(values) != 1 || values[0] != reviewTextEncodingV1 {
-		if scope := reviewCacheScope(r); scope != "" {
-			respondConditional(w, r, "reviews/text:"+scope+":"+r.URL.Path+":"+r.URL.RawQuery, plaintext, nil)
-			return
-		}
 		w.Header().Add("Vary", reviewTextEncodingHeader)
 		respond(w, plaintext, nil)
 		return

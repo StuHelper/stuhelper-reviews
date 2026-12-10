@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/StuHelper/stuhelper-platform/transport"
 )
 
 // CommunityReadAdmission keeps the current school grant available to the
@@ -99,6 +101,101 @@ func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target s
 	out.Next, e = sealCommunityCursor(aead, scope, out.Next, cursor.Pages+1)
 	return out, e
 }
+
+type conditionalRevisionReader interface {
+	CommunityListRevision(ctx context.Context, school, kind, targetOrRoot string) (string, error)
+	EntryRevision(ctx context.Context, school, id string) (string, bool, error)
+}
+
+// CommunityListRevision returns a lightweight revision token for GET /api/v1/reviews
+// conditional ETag short-circuiting. Returns ok=false when the query needs full validation
+// or the repository does not support lightweight revision probing.
+func (s *Service) CommunityListRevision(ctx context.Context, school string, f Filter) (string, bool, error) {
+	port, ok := s.Repo.(conditionalRevisionReader)
+	if !ok {
+		return "", false, nil
+	}
+	if f.Limit < 1 || f.Limit > 100 || f.After != "" || f.TeacherID != "" || f.TermID != "" || f.RatingGroup != "" || (f.Sort != "" && f.Sort != "newest" && f.Sort != "oldest" && f.Sort != "helpful" && f.Sort != "recommended") {
+		return "", false, nil
+	}
+	if f.Kind != "" && f.Kind != "course" && f.Kind != "teacher" && f.Kind != "reply" {
+		return "", false, nil
+	}
+	targetOrRoot := f.TargetID
+	if f.TargetID != "" {
+		if f.Kind != "course" && f.Kind != "teacher" {
+			return "", false, nil
+		}
+		target, err := s.catalogTarget(ctx, f.Kind, f.TargetID)
+		if err != nil || target.SchoolID != school {
+			return "", false, nil
+		}
+		targetOrRoot = target.ID
+	} else if f.RootID != "" {
+		if f.Kind != "" && f.Kind != "reply" {
+			return "", false, nil
+		}
+		targetOrRoot = f.RootID
+	}
+	rev, err := port.CommunityListRevision(ctx, school, f.Kind, targetOrRoot)
+	if err != nil {
+		return "", false, err
+	}
+	pres, err := s.ReadPresentation(ctx, Principal{Subject: "system"}, school)
+	if err == nil {
+		rev += ":" + hash(pres)
+	}
+	return rev, true, nil
+}
+
+// EntryRevision returns a lightweight revision token for GET /api/v1/reviews/{id}
+// when the entry is currently published in the caller's school.
+func (s *Service) EntryRevision(ctx context.Context, p Principal, school, id string) (string, bool, error) {
+	port, ok := s.Repo.(conditionalRevisionReader)
+	if !ok {
+		return "", false, nil
+	}
+	if err := s.checkCourseReading(ctx, p, "course"); err != nil {
+		return "", false, nil
+	}
+	return port.EntryRevision(ctx, school, id)
+}
+
+// AuthorizeCommunityRead verifies live school read access and optional course
+// reading policy before an L3 conditional cache lookup.
+func (s *Service) AuthorizeCommunityRead(ctx context.Context, p Principal, kind string) (string, error) {
+	school, err := s.contentScope(ctx, p, "")
+	if err != nil {
+		return "", err
+	}
+	if kind != "" {
+		if err := s.checkCourseReading(ctx, p, kind); err != nil {
+			return "", err
+		}
+	}
+	return school, nil
+}
+
+// ReadStatsPageEncoded serves GET /api/v1/reviews/statistics via live school
+// and target authorization followed by L3 read-through EncodedPayload caching.
+func (s *Service) ReadStatsPageEncoded(ctx context.Context, p Principal, kind, target string, from, until *time.Time, after string, limit int) (transport.EncodedPayload, error) {
+	school, e := s.contentScope(ctx, p, "")
+	if e != nil {
+		return transport.EncodedPayload{}, e
+	}
+	object, e := s.catalogTarget(ctx, kind, target)
+	if e != nil {
+		return transport.EncodedPayload{}, e
+	}
+	if object.SchoolID != school {
+		return transport.EncodedPayload{}, ErrForbidden
+	}
+	key := "stats:" + hash([]any{p.Subject, school, kind, object.ID, from, until, after, limit})
+	return s.LoadReadPayload(ctx, key, func(loadCtx context.Context) (any, error) {
+		return s.ReadStatsPage(loadCtx, p, kind, target, from, until, after, limit)
+	})
+}
+
 func (s *Service) ReadPresentation(ctx context.Context, p Principal, school string) (PresentationView, error) {
 	if !validID(school) {
 		return PresentationView{}, ErrInput

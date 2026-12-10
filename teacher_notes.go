@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/StuHelper/stuhelper-platform/transport"
 )
 
 type TeacherNoteText struct {
@@ -178,6 +180,22 @@ func (s *Service) ListTeacherNotes(ctx context.Context, p Principal, course, aft
 	return out, nil
 }
 
+// ListTeacherNotesEncoded serves GET /api/v1/reviews/courses/{course_id}/teacher-notes
+// via live course authorization followed by L3 read-through EncodedPayload caching.
+func (s *Service) ListTeacherNotesEncoded(ctx context.Context, p Principal, course, after string, limit int) (transport.EncodedPayload, error) {
+	if limit < 1 || limit > 100 {
+		return transport.EncodedPayload{}, ErrInput
+	}
+	target, _, err := s.teacherNoteCourse(ctx, p, course)
+	if err != nil {
+		return transport.EncodedPayload{}, err
+	}
+	key := "tn:" + hash([]any{p.Subject, target.SchoolID, target.ID, after, limit})
+	return s.LoadReadPayload(ctx, key, func(loadCtx context.Context) (any, error) {
+		return s.ListTeacherNotes(loadCtx, p, course, after, limit)
+	})
+}
+
 func (s *Service) PutTeacherNote(ctx context.Context, p Principal, course, key string, in TeacherNoteInput) (TeacherNote, error) {
 	in.Assessment = strings.TrimSpace(in.Assessment)
 	in.References = strings.TrimSpace(in.References)
@@ -277,6 +295,7 @@ func (s *Service) writeTeacherNote(ctx context.Context, p Principal, course, key
 	if err != nil {
 		return TeacherNote{}, err
 	}
+	s.invalidateSummaryCache()
 	// A receipt cannot surface a teacher ID removed from the current identity.
 	if !remove && !slices.Contains(ids, saved.TeacherID) {
 		return TeacherNote{}, ErrForbidden

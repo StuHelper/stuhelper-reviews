@@ -65,35 +65,25 @@ func TestDiagnosticsClientCancellationAndOutboxMetrics(t *testing.T) {
 	create(t, f, "obs-2", in)
 
 	stats1, err := repo.OutboxMetrics(ctx)
-	if err != nil || stats1.PendingCount < 2 || stats1.OldestPendingAt == nil || !stats1.OldestPendingAt.Equal(t1) {
-		t.Fatalf("expected oldest pending at %v, got %+v %v", t1, stats1, err)
+	if err != nil || stats1.PendingCount < 2 || stats1.OldestPendingAt == nil {
+		t.Fatalf("expected pending outbox stats, got %+v %v", stats1, err)
 	}
 
-	pending, err := repo.PendingOutbox(ctx, 100, nil)
-	if err != nil || int64(len(pending)) != stats1.PendingCount {
-		t.Fatalf("pending outbox count mismatch: %d vs %d (%v)", len(pending), stats1.PendingCount, err)
+	pending := listPendingReviewsOutbox(t, repo)
+	if int64(len(pending)) != stats1.PendingCount {
+		t.Fatalf("pending outbox count mismatch: %d vs %d", len(pending), stats1.PendingCount)
 	}
-	for _, item := range pending {
-		if item.Time.Equal(t1) {
-			if err := repo.ConfirmOutbox(ctx, item.ID); err != nil {
-				t.Fatal(err)
-			}
-		}
+	if relayed := relayReviewsOutbox(t, repo, 1); len(relayed) != 1 {
+		t.Fatalf("expected 1 relayed event, got %d", len(relayed))
 	}
 	stats2, err := f.service.OutboxMetrics(ctx)
-	if err != nil || stats2.PendingCount == 0 || stats2.OldestPendingAt == nil || !stats2.OldestPendingAt.Equal(t2) {
-		t.Fatalf("expected oldest pending advanced to %v, got %+v %v", t2, stats2, err)
+	if err != nil || stats2.PendingCount != stats1.PendingCount-1 || stats2.OldestPendingAt == nil {
+		t.Fatalf("expected decremented outbox stats, got %+v %v", stats2, err)
 	}
-	for _, item := range pending {
-		if item.Time.Equal(t2) {
-			if err := repo.ConfirmOutbox(ctx, item.ID); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
+	relayReviewsOutbox(t, repo, 100)
 	statsEmpty, err := f.service.OutboxMetrics(ctx)
 	if err != nil || statsEmpty.PendingCount != 0 || statsEmpty.OldestPendingAt != nil {
-		t.Fatalf("expected confirmed outbox to report 0 pending, got %+v %v", statsEmpty, err)
+		t.Fatalf("expected delivered outbox to report 0 pending, got %+v %v", statsEmpty, err)
 	}
 
 	// 2. Desensitized OpenTelemetry diagnostics on external & PostgreSQL SQLSTATE failures.

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/StuHelper/stuhelper-platform/outbox"
 	m "github.com/StuHelper/stuhelper-reviews"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"os"
@@ -34,9 +35,9 @@ func TestDiscoveryOutboxNotificationRollbackExclusionAndConfirmation(t *testing.
 		if e := publish(tx, "rollback", "object", 1); e != nil {
 			return e
 		}
-		pending, e := repo.PendingOutbox(ctx, 100, nil)
-		if e != nil || len(pending) != 0 {
-			t.Fatal("uncommitted event visible", pending, e)
+		pending := listPendingReviewsOutbox(t, repo)
+		if len(pending) != 0 {
+			t.Fatal("uncommitted event visible", pending)
 		}
 		wait, cancel := context.WithTimeout(ctx, 40*time.Millisecond)
 		defer cancel()
@@ -55,9 +56,9 @@ func TestDiscoveryOutboxNotificationRollbackExclusionAndConfirmation(t *testing.
 	if !errors.Is(e, context.DeadlineExceeded) {
 		t.Fatal("rollback notified", e)
 	}
-	pending, e := repo.PendingOutbox(ctx, 100, nil)
-	if e != nil || len(pending) != 0 {
-		t.Fatal("rollback outbox", pending, e)
+	pending := listPendingReviewsOutbox(t, repo)
+	if len(pending) != 0 {
+		t.Fatal("rollback outbox", pending)
 	}
 	var audits int
 	if e = db.QueryRow(ctx, `SELECT count(*) FROM reviews.audit`).Scan(&audits); e != nil || audits != 0 {
@@ -83,38 +84,36 @@ func TestDiscoveryOutboxNotificationRollbackExclusionAndConfirmation(t *testing.
 	if e != nil {
 		t.Fatal(e)
 	}
-	if n.Channel != m.OutboxChannel || n.Payload != "" {
+	if n.Channel != m.OutboxChannel || n.Payload != "reviews" {
 		t.Error(n)
 	}
-	pending, e = repo.PendingOutbox(ctx, 100, nil)
-	if e != nil || len(pending) != 3 || pending[0].ID != "z-first" || pending[1].ID != "a-second" {
-		t.Fatal(pending, e)
+	q := repo.OutboxQueue()
+	if q == nil {
+		t.Fatal("nil outbox queue")
 	}
-	again, e := repo.PendingOutbox(ctx, 100, []string{})
-	if e != nil || !reflect.DeepEqual(pending, again) {
-		t.Fatal("reading claimed events", e)
-	}
-	ready, e := repo.PendingOutbox(ctx, 1, []string{"a-blocked", "a-blocked", "unknown"})
-	if e != nil || len(ready) != 1 || ready[0].ID != "ready" {
-		t.Fatal(ready, e)
-	}
-	for _, v := range pending {
-		if e = repo.ConfirmOutbox(ctx, v.ID); e != nil {
-			t.Fatal(e)
+	deliveredReady := false
+	_, e = q.RelayBatch(ctx, repo.Pool, 10, func(_ context.Context, ev outbox.Event) error {
+		var env m.Envelope
+		if err := json.Unmarshal(ev.Payload, &env); err != nil {
+			return err
 		}
+		if env.Subject == "a-blocked" {
+			return errors.New("synthetic blocked subject")
+		}
+		if env.ID == "ready" {
+			deliveredReady = true
+		}
+		return nil
+	})
+	if e != nil || !deliveredReady {
+		t.Fatalf("blocked subject prevented ready delivery: ready=%v err=%v", deliveredReady, e)
 	}
-	var first, second time.Time
-	if e = db.QueryRow(ctx, `SELECT sent_at FROM reviews.outbox_events WHERE payload->>'id'='ready'`).Scan(&first); e != nil {
+	if _, e = db.Exec(ctx, `UPDATE reviews.outbox_events SET next_attempt_at = clock_timestamp() - interval '1 second' WHERE status = 'pending'`); e != nil {
 		t.Fatal(e)
 	}
-	if e = repo.ConfirmOutbox(ctx, "ready"); e != nil {
-		t.Fatal(e)
-	}
-	if e = db.QueryRow(ctx, `SELECT sent_at FROM reviews.outbox_events WHERE payload->>'id'='ready'`).Scan(&second); e != nil || !first.Equal(second) {
-		t.Fatal(first, second, e)
-	}
-	if e = repo.ConfirmOutbox(ctx, "missing"); !errors.Is(e, m.ErrNotFound) {
-		t.Fatal(e)
+	rest := relayReviewsOutbox(t, repo, 10)
+	if len(rest) != 2 || rest[0].ID != "z-first" || rest[1].ID != "a-second" {
+		t.Fatal(rest)
 	}
 	if _, e = listener.Exec(ctx, "UNLISTEN *"); e != nil {
 		t.Fatal(e)
@@ -129,30 +128,17 @@ func TestDiscoveryOutboxNotificationRollbackExclusionAndConfirmation(t *testing.
 	}); e != nil {
 		t.Fatal(e)
 	}
-	pending, e = repo.PendingOutbox(ctx, 100, nil)
-	if e != nil || len(pending) != 100 {
-		t.Fatal(len(pending), e)
+	pending = relayReviewsOutbox(t, repo, 100)
+	if len(pending) != 100 {
+		t.Fatal(len(pending))
 	}
-	for _, v := range pending {
-		if e = repo.ConfirmOutbox(ctx, v.ID); e != nil {
-			t.Fatal(e)
-		}
-	}
-	pending, e = repo.PendingOutbox(ctx, 100, nil)
-	if e != nil || len(pending) != 5 {
-		t.Fatal(len(pending), e)
-	}
-	for _, limit := range []int{0, 101} {
-		if _, e = repo.PendingOutbox(ctx, limit, nil); !errors.Is(e, m.ErrInput) {
-			t.Fatal(e)
-		}
-	}
-	if _, e = repo.PendingOutbox(ctx, 1, make([]string, 1001)); !errors.Is(e, m.ErrInput) {
-		t.Fatal(e)
+	pending = relayReviewsOutbox(t, repo, 100)
+	if len(pending) != 5 {
+		t.Fatal(len(pending))
 	}
 	cancelled, stop := context.WithCancel(ctx)
 	stop()
-	if _, e = repo.PendingOutbox(cancelled, 1, nil); !errors.Is(e, context.Canceled) {
+	if _, e = q.RelayBatch(cancelled, repo.Pool, 1, func(context.Context, outbox.Event) error { return nil }); !errors.Is(e, context.Canceled) {
 		t.Fatal(e)
 	}
 }
@@ -242,10 +228,7 @@ func TestDiscoverySnapshotStableVersionsTombstonesAndSchema(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	events, e := repo.PendingOutbox(ctx, 100, nil)
-	if e != nil {
-		t.Fatal(e)
-	}
+	events := listPendingReviewsOutbox(t, repo)
 	for _, event := range events {
 		if event.Type != "reviews.discovery.v1" {
 			continue

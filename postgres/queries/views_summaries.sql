@@ -254,6 +254,30 @@ ON CONFLICT(school_id, course_id, owner) DO UPDATE SET
   updated_at = excluded.updated_at,
   deleted = excluded.deleted;
 
+-- name: GetCommunityListRevision :one
+SELECT
+  count(*)::bigint AS count,
+  COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
+  COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
+  COALESCE((SELECT count(*) FROM reviews.votes), 0)::bigint AS vote_count,
+  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', ''), 0)), 0)::bigint AS digest
+FROM reviews.entries
+WHERE school_id = $1::text
+  AND ($2::text = '' OR kind = $2::text)
+  AND ($3::text = '' OR target_id = $3::text OR root_id = $3::text);
+
+-- name: GetEntryRevision :one
+SELECT
+  school_id,
+  kind,
+  COALESCE((data->>'revision')::bigint, 0)::bigint AS revision,
+  state,
+  upvotes,
+  (SELECT count(*) FROM reviews.votes v WHERE v.id = reviews.entries.id)::bigint AS vote_count,
+  COALESCE(data->>'updated_at', '')::text AS updated_at
+FROM reviews.entries
+WHERE id = $1::text;
+
 -- name: GetSummaryStampCourse :one
 SELECT
   count(*)::bigint AS count,
