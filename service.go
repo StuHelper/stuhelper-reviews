@@ -43,6 +43,7 @@ type Service struct {
 	VerifiedHeatWindowDays func(context.Context) (int, error)
 	summaryCache           *cache.ReadThroughCache[string, []SummaryAggregate]
 	summaryPayloadCache    *cache.ReadThroughCache[string, transport.EncodedPayload]
+	readPayloadCache       *cache.ReadThroughCache[string, transport.EncodedPayload]
 }
 
 func New(repo Repository, catalog Catalog, access Access, moderation Moderation, profiles Profiles, c Config) (*Service, error) {
@@ -67,6 +68,7 @@ func New(repo Repository, catalog Catalog, access Access, moderation Moderation,
 	svc := &Service{Repo: repo, Catalog: catalog, Access: access, Moderation: moderation, Profiles: profiles, Config: c}
 	svc.summaryCache = cache.New[string, []SummaryAggregate](1024, 15*time.Second, func() time.Time { return svc.now() })
 	svc.summaryPayloadCache = cache.New[string, transport.EncodedPayload](1024, 15*time.Second, func() time.Time { return svc.now() })
+	svc.readPayloadCache = cache.New[string, transport.EncodedPayload](2048, 15*time.Second, func() time.Time { return svc.now() })
 	return svc, nil
 }
 
@@ -80,6 +82,41 @@ func (s *Service) invalidateSummaryCache() {
 	if s.summaryPayloadCache != nil {
 		s.summaryPayloadCache.InvalidateAll()
 	}
+	if s.readPayloadCache != nil {
+		s.readPayloadCache.InvalidateAll()
+	}
+}
+
+// LoadReadPayload loads a pre-encoded JSON payload through the L3 read-through
+// cache (singleflight + expirable LRU). Callers must perform live authorization
+// before invoking this method.
+func (s *Service) LoadReadPayload(ctx context.Context, key string, load func(context.Context) (any, error)) (transport.EncodedPayload, error) {
+	if s == nil || s.readPayloadCache == nil {
+		v, err := load(ctx)
+		if err != nil {
+			return transport.EncodedPayload{}, err
+		}
+		payload, err := transport.EncodeJSONPayload("pending", v)
+		if err != nil {
+			return transport.EncodedPayload{}, ErrUnavailable
+		}
+		sum := sha256.Sum256(payload.RawJSON)
+		payload.ETagRevision = hex.EncodeToString(sum[:16])
+		return payload, nil
+	}
+	return s.readPayloadCache.Get(ctx, key, func(loadCtx context.Context) (transport.EncodedPayload, error) {
+		v, err := load(loadCtx)
+		if err != nil {
+			return transport.EncodedPayload{}, err
+		}
+		payload, err := transport.EncodeJSONPayload("pending", v)
+		if err != nil {
+			return transport.EncodedPayload{}, ErrUnavailable
+		}
+		sum := sha256.Sum256(payload.RawJSON)
+		payload.ETagRevision = hex.EncodeToString(sum[:16])
+		return payload, nil
+	})
 }
 func (s *Service) maxAppends() int {
 	if s.Config.MaxAppends <= 0 {
@@ -657,6 +694,9 @@ func (s *Service) publishReply(ctx context.Context, p Principal, parent, key str
 		out = result(entry)
 		return s.record(t, rk, h, "replied", p, entry, out)
 	})
+	if err == nil {
+		s.invalidateSummaryCache()
+	}
 	return out, err
 }
 func (s *Service) Action(ctx context.Context, p Principal, id, key string, in Action) (out Result, err error) {

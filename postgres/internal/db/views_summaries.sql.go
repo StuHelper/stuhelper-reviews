@@ -89,6 +89,46 @@ func (q *Queries) DeleteAliasTeacherNotes(ctx context.Context, arg DeleteAliasTe
 	return err
 }
 
+const getCommunityListRevision = `-- name: GetCommunityListRevision :one
+SELECT
+  count(*)::bigint AS count,
+  COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
+  COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
+  COALESCE((SELECT count(*) FROM reviews.votes), 0)::bigint AS vote_count,
+  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', ''), 0)), 0)::bigint AS digest
+FROM reviews.entries
+WHERE school_id = $1::text
+  AND ($2::text = '' OR kind = $2::text)
+  AND ($3::text = '' OR target_id = $3::text OR root_id = $3::text)
+`
+
+type GetCommunityListRevisionParams struct {
+	Column1 string
+	Column2 string
+	Column3 string
+}
+
+type GetCommunityListRevisionRow struct {
+	Count       int64
+	RevisionSum int64
+	UpvoteSum   int64
+	VoteCount   int64
+	Digest      int64
+}
+
+func (q *Queries) GetCommunityListRevision(ctx context.Context, arg GetCommunityListRevisionParams) (GetCommunityListRevisionRow, error) {
+	row := q.db.QueryRow(ctx, getCommunityListRevision, arg.Column1, arg.Column2, arg.Column3)
+	var i GetCommunityListRevisionRow
+	err := row.Scan(
+		&i.Count,
+		&i.RevisionSum,
+		&i.UpvoteSum,
+		&i.VoteCount,
+		&i.Digest,
+	)
+	return i, err
+}
+
 const getDraftCount = `-- name: GetDraftCount :one
 SELECT count(*)::bigint FROM reviews.drafts WHERE owner = $1
 `
@@ -98,6 +138,44 @@ func (q *Queries) GetDraftCount(ctx context.Context, owner string) (int64, error
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const getEntryRevision = `-- name: GetEntryRevision :one
+SELECT
+  school_id,
+  kind,
+  COALESCE((data->>'revision')::bigint, 0)::bigint AS revision,
+  state,
+  upvotes,
+  (SELECT count(*) FROM reviews.votes v WHERE v.id = reviews.entries.id)::bigint AS vote_count,
+  COALESCE(data->>'updated_at', '')::text AS updated_at
+FROM reviews.entries
+WHERE id = $1::text
+`
+
+type GetEntryRevisionRow struct {
+	SchoolID  string
+	Kind      string
+	Revision  int64
+	State     string
+	Upvotes   int32
+	VoteCount int64
+	UpdatedAt string
+}
+
+func (q *Queries) GetEntryRevision(ctx context.Context, dollar_1 string) (GetEntryRevisionRow, error) {
+	row := q.db.QueryRow(ctx, getEntryRevision, dollar_1)
+	var i GetEntryRevisionRow
+	err := row.Scan(
+		&i.SchoolID,
+		&i.Kind,
+		&i.Revision,
+		&i.State,
+		&i.Upvotes,
+		&i.VoteCount,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getOwnReplyDraft = `-- name: GetOwnReplyDraft :one

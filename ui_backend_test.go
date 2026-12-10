@@ -418,23 +418,21 @@ func TestSummariesUpvoteAndAuditUseIndexesWithoutFullScan(t *testing.T) {
 		t.Fatalf("expected bounded 25 expired replays pruned, got n=%d err=%v", prunedAfterExpiry, err)
 	}
 
-	pendingOutbox, err := repo.PendingOutbox(ctx, 10, nil)
-	if err != nil || len(pendingOutbox) < 4 {
-		t.Fatalf("expected pending outbox events, got %d err=%v", len(pendingOutbox), err)
+	pendingOutbox := listPendingReviewsOutbox(t, repo)
+	if len(pendingOutbox) < 4 {
+		t.Fatalf("expected pending outbox events, got %d", len(pendingOutbox))
 	}
-	for _, ev := range pendingOutbox[:3] {
-		if err := repo.ConfirmOutbox(ctx, ev.ID); err != nil {
-			t.Fatal(err)
-		}
+	if relayed := relayReviewsOutbox(t, repo, 3); len(relayed) != 3 {
+		t.Fatalf("expected 3 relayed outbox events, got %d", len(relayed))
 	}
 	// Unconfirmed rows must never be deleted by PruneOutbox; confirmed rows older than cutoff are boundedly deleted.
 	prunedOutbox, err := outboxPruner(t, migration).PruneOutbox(ctx, time.Now().UTC().Add(time.Minute), 2)
 	if err != nil || prunedOutbox != 2 {
 		t.Fatalf("expected bounded 2 confirmed outbox rows pruned, got n=%d err=%v", prunedOutbox, err)
 	}
-	stillPending, err := repo.PendingOutbox(ctx, 100, nil)
-	if err != nil || len(stillPending) == 0 {
-		t.Fatalf("unconfirmed outbox events were lost: %d err=%v", len(stillPending), err)
+	stillPending := listPendingReviewsOutbox(t, repo)
+	if len(stillPending) == 0 {
+		t.Fatalf("unconfirmed outbox events were lost: %d", len(stillPending))
 	}
 }
 

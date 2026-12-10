@@ -63,10 +63,7 @@ func TestDiscoveryCourseLifecycleCurrentAdmissionAndAttribution(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	events, e := repo.PendingOutbox(ctx, 100, nil)
-	if e != nil {
-		t.Fatal(e)
-	}
+	events := listPendingReviewsOutbox(t, repo)
 	var states []bool
 	var titles []string
 	for _, event := range events {

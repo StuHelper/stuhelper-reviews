@@ -55,24 +55,6 @@ func (q *Queries) ClaimDiscoveryRetirements(ctx context.Context, dollar_1 int32)
 	return items, nil
 }
 
-const confirmOutboxByEnvelopeID = `-- name: ConfirmOutboxByEnvelopeID :execrows
-UPDATE reviews.outbox_events
-SET status = 'delivered',
-    sent_at = COALESCE(sent_at, now()),
-    lease_owner = NULL,
-    lease_until = NULL
-WHERE ((payload->>'id') = $1::text OR id::text = $1::text)
-  AND (status <> 'delivering' OR lease_until IS NULL OR lease_until <= clock_timestamp())
-`
-
-func (q *Queries) ConfirmOutboxByEnvelopeID(ctx context.Context, dollar_1 string) (int64, error) {
-	result, err := q.db.Exec(ctx, confirmOutboxByEnvelopeID, dollar_1)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const getAuditRetentionEpoch = `-- name: GetAuditRetentionEpoch :one
 SELECT revision FROM reviews.audit_retention WHERE singleton
 `
@@ -115,26 +97,6 @@ func (q *Queries) GetDiscoveryRetentionEpoch(ctx context.Context) (int64, error)
 	var revision int64
 	err := row.Scan(&revision)
 	return revision, err
-}
-
-const getOutboxMetrics = `-- name: GetOutboxMetrics :one
-SELECT
-  count(*)::bigint AS pending_count,
-  min((payload->>'time')::timestamptz)::timestamptz AS oldest_pending_at
-FROM reviews.outbox_events
-WHERE sent_at IS NULL AND status IN ('pending', 'delivering')
-`
-
-type GetOutboxMetricsRow struct {
-	PendingCount    int64
-	OldestPendingAt pgtype.Timestamptz
-}
-
-func (q *Queries) GetOutboxMetrics(ctx context.Context) (GetOutboxMetricsRow, error) {
-	row := q.db.QueryRow(ctx, getOutboxMetrics)
-	var i GetOutboxMetricsRow
-	err := row.Scan(&i.PendingCount, &i.OldestPendingAt)
-	return i, err
 }
 
 const insertDiscoveryHistory = `-- name: InsertDiscoveryHistory :exec
@@ -284,69 +246,12 @@ func (q *Queries) ListDiscoveryVotes(ctx context.Context, arg ListDiscoveryVotes
 	return items, nil
 }
 
-const listPendingOutbox = `-- name: ListPendingOutbox :many
-SELECT e.payload FROM reviews.outbox_events AS e
-WHERE e.sent_at IS NULL
-  AND (
-    (e.status = 'pending' AND e.next_attempt_at <= clock_timestamp())
-    OR (e.status = 'delivering' AND e.lease_until IS NOT NULL AND e.lease_until <= clock_timestamp())
-  )
-  AND NOT ((e.payload->>'subject') = ANY(COALESCE($2::text[], ARRAY[]::text[])))
-  AND NOT EXISTS (
-    SELECT 1
-    FROM reviews.outbox_events AS prior
-    WHERE prior.aggregate_id = e.aggregate_id
-      AND prior.seq < e.seq
-      AND prior.status IN ('pending', 'delivering', 'dead_letter')
-      AND NOT (
-        (prior.status = 'pending' AND prior.next_attempt_at <= clock_timestamp())
-        OR (prior.status = 'delivering' AND prior.lease_until IS NOT NULL AND prior.lease_until <= clock_timestamp())
-      )
-  )
-ORDER BY (e.payload->>'source') COLLATE "C", (e.payload->>'subject') COLLATE "C", e.seq
-LIMIT $1
-`
-
-type ListPendingOutboxParams struct {
-	Limit   int32
-	Column2 []string
-}
-
-func (q *Queries) ListPendingOutbox(ctx context.Context, arg ListPendingOutboxParams) ([][]byte, error) {
-	rows, err := q.db.Query(ctx, listPendingOutbox, arg.Limit, arg.Column2)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := [][]byte{}
-	for rows.Next() {
-		var payload []byte
-		if err := rows.Scan(&payload); err != nil {
-			return nil, err
-		}
-		items = append(items, payload)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const maintainDiscoveryHistory = `-- name: MaintainDiscoveryHistory :exec
 SELECT reviews.maintain_discovery_history($1::integer)
 `
 
 func (q *Queries) MaintainDiscoveryHistory(ctx context.Context, dollar_1 int32) error {
 	_, err := q.db.Exec(ctx, maintainDiscoveryHistory, dollar_1)
-	return err
-}
-
-const notifyChannel = `-- name: NotifyChannel :exec
-SELECT pg_notify($1::text, '')
-`
-
-func (q *Queries) NotifyChannel(ctx context.Context, dollar_1 string) error {
-	_, err := q.db.Exec(ctx, notifyChannel, dollar_1)
 	return err
 }
 
