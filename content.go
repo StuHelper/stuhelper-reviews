@@ -190,7 +190,15 @@ func (s *Service) ReadStatsPageEncoded(ctx context.Context, p Principal, kind, t
 	if object.SchoolID != school {
 		return transport.EncodedPayload{}, ErrForbidden
 	}
-	key := "stats:" + hash([]any{p.Subject, school, kind, object.ID, from, until, after, limit})
+	rev := ""
+	if port, ok := s.Repo.(conditionalRevisionReader); ok {
+		r, err := port.CommunityListRevision(ctx, school, kind, object.ID)
+		if err != nil {
+			return transport.EncodedPayload{}, err
+		}
+		rev = r
+	}
+	key := "stats:" + rev + ":" + hash([]any{p.Subject, school, kind, object.ID, from, until, after, limit})
 	return s.LoadReadPayload(ctx, key, func(loadCtx context.Context) (any, error) {
 		return s.ReadStatsPage(loadCtx, p, kind, target, from, until, after, limit)
 	})
