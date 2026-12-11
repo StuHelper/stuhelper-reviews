@@ -12,16 +12,20 @@ import (
 )
 
 // CommunityListRevision returns a lightweight MVCC revision token for conditional HTTP 304 checks.
-func (repo *Repository) CommunityListRevision(ctx context.Context, school, kind, targetOrRoot string) (string, error) {
+func (repo *Repository) CommunityListRevision(ctx context.Context, school, kind string, targets []string, includeReplies bool) (string, error) {
+	if targets == nil {
+		targets = []string{}
+	}
 	row, err := db.New(repo.Pool).GetCommunityListRevision(ctx, db.GetCommunityListRevisionParams{
 		Column1: school,
 		Column2: kind,
-		Column3: targetOrRoot,
+		Column3: targets,
+		Column4: includeReplies,
 	})
 	if err != nil {
 		return "", safe(err)
 	}
-	return fmt.Sprintf("cl:%d:%d:%d:%d:%d", row.Count, row.RevisionSum, row.UpvoteSum, row.VoteCount, row.Digest), nil
+	return fmt.Sprintf("cl:%d:%d:%d:%d:%d:%d", row.Count, row.RevisionSum, row.UpvoteSum, row.VoteCount, row.VoteDigest, row.Digest), nil
 }
 
 // EntryRevision returns a lightweight PK revision token for published review conditional 304 checks.
@@ -39,7 +43,7 @@ func (repo *Repository) EntryRevision(ctx context.Context, school, id string) (s
 	if row.Kind == "reply" && row.RootState != "published" {
 		return "", false, nil
 	}
-	return fmt.Sprintf("er:%d:%d:%d:%s:%d:%s:%s", row.Revision, row.Upvotes, row.VoteCount, row.UpdatedAt, row.AppendsDigest, row.RootState, row.ParentStamp), true, nil
+	return fmt.Sprintf("er:%d:%d:%d:%d:%s:%d:%s:%s", row.Revision, row.Upvotes, row.VoteCount, row.VoteDigest, row.UpdatedAt, row.AppendsDigest, row.RootState, row.ParentStamp), true, nil
 }
 
 // SummaryReferenceIDsWithStamp computes both the MVCC-exact stamp and distinct

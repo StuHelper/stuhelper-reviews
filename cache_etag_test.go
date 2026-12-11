@@ -72,7 +72,7 @@ type failingConditionalReviewsRepo struct {
 	onTx     func()
 }
 
-func (f *failingConditionalReviewsRepo) CommunityListRevision(_ context.Context, _, _, _ string) (string, error) {
+func (f *failingConditionalReviewsRepo) CommunityListRevision(_ context.Context, _, _ string, _ []string, _ bool) (string, error) {
 	if p := f.listRev.Load(); p != nil {
 		return *p, nil
 	}

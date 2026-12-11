@@ -260,15 +260,29 @@ SELECT
   COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
   COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
   COALESCE((SELECT count(*) FROM reviews.votes), 0)::bigint AS vote_count,
+  COALESCE((SELECT bit_xor(hashtextextended(v.id || ':' || v.subject || ':' || v.value::text, 0)) FROM reviews.votes v), 0)::bigint AS vote_digest,
   COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', '') || ':' || COALESCE((data->'appends')::text, '[]'), 0)), 0)::bigint AS digest
 FROM reviews.entries
 WHERE school_id = $1::text
   AND (
     (
       ($2::text = '' OR kind = $2::text)
-      AND ($3::text = '' OR target_id = $3::text OR root_id = $3::text)
+      AND (cardinality($3::text[]) = 0 OR target_id = ANY($3::text[]) OR root_id = ANY($3::text[]))
     )
-    OR ($2::text = 'reply' AND $3::text <> '' AND id = $3::text)
+    OR ($2::text = 'reply' AND cardinality($3::text[]) > 0 AND id = ANY($3::text[]))
+    OR (
+      $4::boolean
+      AND kind = 'reply'
+      AND (
+        cardinality($3::text[]) = 0
+        OR root_id IN (
+          SELECT r.id FROM reviews.entries r
+          WHERE r.school_id = $1::text
+            AND ($2::text = '' OR r.kind = $2::text)
+            AND (r.target_id = ANY($3::text[]) OR r.root_id = ANY($3::text[]))
+        )
+      )
+    )
   );
 
 -- name: GetEntryRevision :one
@@ -279,6 +293,7 @@ SELECT
   e.state,
   e.upvotes,
   (SELECT count(*) FROM reviews.votes v WHERE v.id = e.id)::bigint AS vote_count,
+  COALESCE((SELECT bit_xor(hashtextextended(v.id || ':' || v.subject || ':' || v.value::text, 0)) FROM reviews.votes v WHERE v.id = e.id), 0)::bigint AS vote_digest,
   COALESCE(e.data->>'updated_at', '')::text AS updated_at,
   COALESCE(hashtextextended(COALESCE(e.data->'appends', '[]'::jsonb)::text, 0), 0)::bigint AS appends_digest,
   COALESCE((SELECT r.state FROM reviews.entries r WHERE r.id = e.root_id), '')::text AS root_state,
