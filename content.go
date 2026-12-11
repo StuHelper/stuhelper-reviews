@@ -3,6 +3,7 @@ package reviews
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/StuHelper/stuhelper-platform/transport"
@@ -84,7 +85,7 @@ func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target s
 	if object.SchoolID != school {
 		return Statistics{}, ErrForbidden
 	}
-	scope := hash([]any{"statistics", p.Subject, school, kind, object.ID, from, until})
+	scope := hash([]any{"statistics", school, kind, object.ID, from, until})
 	aead, e := s.communityCursorCipher(ctx)
 	if e != nil {
 		return Statistics{}, e
@@ -103,7 +104,7 @@ func (s *Service) ReadStatsPage(ctx context.Context, p Principal, kind, target s
 }
 
 type conditionalRevisionReader interface {
-	CommunityListRevision(ctx context.Context, school, kind, targetOrRoot string) (string, error)
+	CommunityListRevision(ctx context.Context, school, kind string, targets []string, includeReplies bool) (string, error)
 	EntryRevision(ctx context.Context, school, id string) (string, bool, error)
 }
 
@@ -121,7 +122,7 @@ func (s *Service) CommunityListRevision(ctx context.Context, school string, f Fi
 	if f.Kind != "" && f.Kind != "course" && f.Kind != "teacher" && f.Kind != "reply" {
 		return "", false, nil
 	}
-	targetOrRoot := f.TargetID
+	var targets []string
 	if f.TargetID != "" {
 		if f.Kind != "course" && f.Kind != "teacher" {
 			return "", false, nil
@@ -130,14 +131,18 @@ func (s *Service) CommunityListRevision(ctx context.Context, school string, f Fi
 		if err != nil || target.SchoolID != school {
 			return "", false, nil
 		}
-		targetOrRoot = target.ID
+		ids, err := s.equivalentIDs(ctx, f.Kind, target.ID)
+		if err != nil {
+			return "", false, nil
+		}
+		targets = ids
 	} else if f.RootID != "" {
 		if f.Kind != "" && f.Kind != "reply" {
 			return "", false, nil
 		}
-		targetOrRoot = f.RootID
+		targets = []string{f.RootID}
 	}
-	rev, err := port.CommunityListRevision(ctx, school, f.Kind, targetOrRoot)
+	rev, err := port.CommunityListRevision(ctx, school, f.Kind, targets, f.IncludeReplyPreview)
 	if err != nil {
 		return "", false, err
 	}
@@ -155,25 +160,14 @@ func (s *Service) EntryRevision(ctx context.Context, p Principal, school, id str
 	if !ok {
 		return "", false, nil
 	}
-	if err := s.checkCourseReading(ctx, p, "course"); err != nil {
-		return "", false, nil
-	}
 	return port.EntryRevision(ctx, school, id)
 }
 
-// AuthorizeCommunityRead verifies live school read access and optional course
-// reading policy before an L3 conditional cache lookup.
-func (s *Service) AuthorizeCommunityRead(ctx context.Context, p Principal, kind string) (string, error) {
-	school, err := s.contentScope(ctx, p, "")
-	if err != nil {
-		return "", err
-	}
-	if kind != "" {
-		if err := s.checkCourseReading(ctx, p, kind); err != nil {
-			return "", err
-		}
-	}
-	return school, nil
+// AuthorizeCommunityRead verifies live school read access before conditional
+// ETag or L3 cache lookup. CourseReading is a publication-only FAQ gate and
+// must never block community reads.
+func (s *Service) AuthorizeCommunityRead(ctx context.Context, p Principal, _ string) (string, error) {
+	return s.contentScope(ctx, p, "")
 }
 
 // ReadStatsPageEncoded serves GET /api/v1/reviews/statistics via live school
@@ -190,15 +184,34 @@ func (s *Service) ReadStatsPageEncoded(ctx context.Context, p Principal, kind, t
 	if object.SchoolID != school {
 		return transport.EncodedPayload{}, ErrForbidden
 	}
-	rev := ""
-	if port, ok := s.Repo.(conditionalRevisionReader); ok {
-		r, err := port.CommunityListRevision(ctx, school, kind, object.ID)
-		if err != nil {
-			return transport.EncodedPayload{}, err
-		}
-		rev = r
+	targets, e := s.equivalentIDs(ctx, kind, object.ID)
+	if e != nil {
+		return transport.EncodedPayload{}, e
 	}
-	key := "stats:" + rev + ":" + hash([]any{p.Subject, school, kind, object.ID, from, until, after, limit})
+	rev := ""
+	q := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, From: from, Until: until, Now: s.now()}
+	if err := s.Repo.Transaction(ctx, func(t Transaction) error {
+		if sr, ok := t.(SummaryStampTransaction); ok {
+			stamp, err := sr.SummaryStamp(q)
+			if err != nil {
+				return err
+			}
+			rev = fmt.Sprintf("st:%d:%d:%d", stamp.Count, stamp.RevisionSum, stamp.Digest)
+		}
+		return nil
+	}); err != nil {
+		return transport.EncodedPayload{}, err
+	}
+	if rev == "" {
+		if port, ok := s.Repo.(conditionalRevisionReader); ok {
+			r, err := port.CommunityListRevision(ctx, school, "", nil, false)
+			if err != nil {
+				return transport.EncodedPayload{}, err
+			}
+			rev = r
+		}
+	}
+	key := "stats:" + rev + ":" + hash([]any{school, kind, object.ID, from, until, after, limit})
 	return s.LoadReadPayload(ctx, key, func(loadCtx context.Context) (any, error) {
 		return s.ReadStatsPage(loadCtx, p, kind, target, from, until, after, limit)
 	})

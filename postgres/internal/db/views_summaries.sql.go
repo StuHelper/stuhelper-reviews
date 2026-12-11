@@ -95,17 +95,37 @@ SELECT
   COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
   COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
   COALESCE((SELECT count(*) FROM reviews.votes), 0)::bigint AS vote_count,
-  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', ''), 0)), 0)::bigint AS digest
+  COALESCE((SELECT bit_xor(hashtextextended(v.id || ':' || v.subject || ':' || v.value::text, 0)) FROM reviews.votes v), 0)::bigint AS vote_digest,
+  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', '') || ':' || COALESCE((data->'appends')::text, '[]'), 0)), 0)::bigint AS digest
 FROM reviews.entries
 WHERE school_id = $1::text
-  AND ($2::text = '' OR kind = $2::text)
-  AND ($3::text = '' OR target_id = $3::text OR root_id = $3::text)
+  AND (
+    (
+      ($2::text = '' OR kind = $2::text)
+      AND (cardinality($3::text[]) = 0 OR target_id = ANY($3::text[]) OR root_id = ANY($3::text[]))
+    )
+    OR ($2::text = 'reply' AND cardinality($3::text[]) > 0 AND id = ANY($3::text[]))
+    OR (
+      $4::boolean
+      AND kind = 'reply'
+      AND (
+        cardinality($3::text[]) = 0
+        OR root_id IN (
+          SELECT r.id FROM reviews.entries r
+          WHERE r.school_id = $1::text
+            AND ($2::text = '' OR r.kind = $2::text)
+            AND (r.target_id = ANY($3::text[]) OR r.root_id = ANY($3::text[]))
+        )
+      )
+    )
+  )
 `
 
 type GetCommunityListRevisionParams struct {
 	Column1 string
 	Column2 string
-	Column3 string
+	Column3 []string
+	Column4 bool
 }
 
 type GetCommunityListRevisionRow struct {
@@ -113,17 +133,24 @@ type GetCommunityListRevisionRow struct {
 	RevisionSum int64
 	UpvoteSum   int64
 	VoteCount   int64
+	VoteDigest  int64
 	Digest      int64
 }
 
 func (q *Queries) GetCommunityListRevision(ctx context.Context, arg GetCommunityListRevisionParams) (GetCommunityListRevisionRow, error) {
-	row := q.db.QueryRow(ctx, getCommunityListRevision, arg.Column1, arg.Column2, arg.Column3)
+	row := q.db.QueryRow(ctx, getCommunityListRevision,
+		arg.Column1,
+		arg.Column2,
+		arg.Column3,
+		arg.Column4,
+	)
 	var i GetCommunityListRevisionRow
 	err := row.Scan(
 		&i.Count,
 		&i.RevisionSum,
 		&i.UpvoteSum,
 		&i.VoteCount,
+		&i.VoteDigest,
 		&i.Digest,
 	)
 	return i, err
@@ -142,25 +169,33 @@ func (q *Queries) GetDraftCount(ctx context.Context, owner string) (int64, error
 
 const getEntryRevision = `-- name: GetEntryRevision :one
 SELECT
-  school_id,
-  kind,
-  COALESCE((data->>'revision')::bigint, 0)::bigint AS revision,
-  state,
-  upvotes,
-  (SELECT count(*) FROM reviews.votes v WHERE v.id = reviews.entries.id)::bigint AS vote_count,
-  COALESCE(data->>'updated_at', '')::text AS updated_at
-FROM reviews.entries
-WHERE id = $1::text
+  e.school_id,
+  e.kind,
+  COALESCE((e.data->>'revision')::bigint, 0)::bigint AS revision,
+  e.state,
+  e.upvotes,
+  (SELECT count(*) FROM reviews.votes v WHERE v.id = e.id)::bigint AS vote_count,
+  COALESCE((SELECT bit_xor(hashtextextended(v.id || ':' || v.subject || ':' || v.value::text, 0)) FROM reviews.votes v WHERE v.id = e.id), 0)::bigint AS vote_digest,
+  COALESCE(e.data->>'updated_at', '')::text AS updated_at,
+  COALESCE(hashtextextended(COALESCE(e.data->'appends', '[]'::jsonb)::text, 0), 0)::bigint AS appends_digest,
+  COALESCE((SELECT r.state FROM reviews.entries r WHERE r.id = e.root_id), '')::text AS root_state,
+  COALESCE((SELECT p.state || ':' || COALESCE(p.data->>'revision', '0') || ':' || COALESCE(p.data->>'updated_at', '') FROM reviews.entries p WHERE p.id = COALESCE(e.data->>'parent_id', '')), '')::text AS parent_stamp
+FROM reviews.entries e
+WHERE e.id = $1::text
 `
 
 type GetEntryRevisionRow struct {
-	SchoolID  string
-	Kind      string
-	Revision  int64
-	State     string
-	Upvotes   int32
-	VoteCount int64
-	UpdatedAt string
+	SchoolID      string
+	Kind          string
+	Revision      int64
+	State         string
+	Upvotes       int32
+	VoteCount     int64
+	VoteDigest    int64
+	UpdatedAt     string
+	AppendsDigest int64
+	RootState     string
+	ParentStamp   string
 }
 
 func (q *Queries) GetEntryRevision(ctx context.Context, dollar_1 string) (GetEntryRevisionRow, error) {
@@ -173,7 +208,11 @@ func (q *Queries) GetEntryRevision(ctx context.Context, dollar_1 string) (GetEnt
 		&i.State,
 		&i.Upvotes,
 		&i.VoteCount,
+		&i.VoteDigest,
 		&i.UpdatedAt,
+		&i.AppendsDigest,
+		&i.RootState,
+		&i.ParentStamp,
 	)
 	return i, err
 }
