@@ -36,7 +36,10 @@ func (repo *Repository) EntryRevision(ctx context.Context, school, id string) (s
 	if row.State != "published" || row.SchoolID != school {
 		return "", false, nil
 	}
-	return fmt.Sprintf("er:%d:%d:%d:%s", row.Revision, row.Upvotes, row.VoteCount, row.UpdatedAt), true, nil
+	if row.Kind == "reply" && row.RootState != "published" {
+		return "", false, nil
+	}
+	return fmt.Sprintf("er:%d:%d:%d:%s:%d:%s:%s", row.Revision, row.Upvotes, row.VoteCount, row.UpdatedAt, row.AppendsDigest, row.RootState, row.ParentStamp), true, nil
 }
 
 // SummaryReferenceIDsWithStamp computes both the MVCC-exact stamp and distinct

@@ -95,11 +95,16 @@ SELECT
   COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
   COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
   COALESCE((SELECT count(*) FROM reviews.votes), 0)::bigint AS vote_count,
-  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', ''), 0)), 0)::bigint AS digest
+  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', '') || ':' || COALESCE((data->'appends')::text, '[]'), 0)), 0)::bigint AS digest
 FROM reviews.entries
 WHERE school_id = $1::text
-  AND ($2::text = '' OR kind = $2::text)
-  AND ($3::text = '' OR target_id = $3::text OR root_id = $3::text)
+  AND (
+    (
+      ($2::text = '' OR kind = $2::text)
+      AND ($3::text = '' OR target_id = $3::text OR root_id = $3::text)
+    )
+    OR ($2::text = 'reply' AND $3::text <> '' AND id = $3::text)
+  )
 `
 
 type GetCommunityListRevisionParams struct {
@@ -142,25 +147,31 @@ func (q *Queries) GetDraftCount(ctx context.Context, owner string) (int64, error
 
 const getEntryRevision = `-- name: GetEntryRevision :one
 SELECT
-  school_id,
-  kind,
-  COALESCE((data->>'revision')::bigint, 0)::bigint AS revision,
-  state,
-  upvotes,
-  (SELECT count(*) FROM reviews.votes v WHERE v.id = reviews.entries.id)::bigint AS vote_count,
-  COALESCE(data->>'updated_at', '')::text AS updated_at
-FROM reviews.entries
-WHERE id = $1::text
+  e.school_id,
+  e.kind,
+  COALESCE((e.data->>'revision')::bigint, 0)::bigint AS revision,
+  e.state,
+  e.upvotes,
+  (SELECT count(*) FROM reviews.votes v WHERE v.id = e.id)::bigint AS vote_count,
+  COALESCE(e.data->>'updated_at', '')::text AS updated_at,
+  COALESCE(hashtextextended(COALESCE(e.data->'appends', '[]'::jsonb)::text, 0), 0)::bigint AS appends_digest,
+  COALESCE((SELECT r.state FROM reviews.entries r WHERE r.id = e.root_id), '')::text AS root_state,
+  COALESCE((SELECT p.state || ':' || COALESCE(p.data->>'revision', '0') || ':' || COALESCE(p.data->>'updated_at', '') FROM reviews.entries p WHERE p.id = COALESCE(e.data->>'parent_id', '')), '')::text AS parent_stamp
+FROM reviews.entries e
+WHERE e.id = $1::text
 `
 
 type GetEntryRevisionRow struct {
-	SchoolID  string
-	Kind      string
-	Revision  int64
-	State     string
-	Upvotes   int32
-	VoteCount int64
-	UpdatedAt string
+	SchoolID      string
+	Kind          string
+	Revision      int64
+	State         string
+	Upvotes       int32
+	VoteCount     int64
+	UpdatedAt     string
+	AppendsDigest int64
+	RootState     string
+	ParentStamp   string
 }
 
 func (q *Queries) GetEntryRevision(ctx context.Context, dollar_1 string) (GetEntryRevisionRow, error) {
@@ -174,6 +185,9 @@ func (q *Queries) GetEntryRevision(ctx context.Context, dollar_1 string) (GetEnt
 		&i.Upvotes,
 		&i.VoteCount,
 		&i.UpdatedAt,
+		&i.AppendsDigest,
+		&i.RootState,
+		&i.ParentStamp,
 	)
 	return i, err
 }
