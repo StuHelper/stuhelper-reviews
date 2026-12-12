@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"github.com/StuHelper/stuhelper-platform/account"
 	"slices"
 	"time"
 
@@ -82,7 +83,7 @@ func (t *transaction) CloseOwner(owner, id string, now time.Time) error {
 	if e = t.q.ClearOwnerIdentitySigned(t.ctx, owner); e != nil {
 		return safe(e)
 	}
-	if e = t.q.ClearOwnerEntryDisclosures(t.ctx, owner); e != nil {
+	if e = t.q.ClearOwnerEntryDisclosures(t.ctx, db.ClearOwnerEntryDisclosuresParams{Owner: owner, ClosedNickname: account.ClosedNickname(id)}); e != nil {
 		return safe(e)
 	}
 	return nil

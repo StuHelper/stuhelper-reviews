@@ -245,7 +245,9 @@ func (s *Service) render(ctx context.Context, p Principal, entries []Entry, own 
 			identity.Signed = false
 		}
 		v.Author = Author{Anonymous: !identity.Signed && !slices.ContainsFunc(labels, func(option DisclosureOption) bool { return option.Key == "real_name" }), Handle: identity.Handle, Disclosures: labels}
-		if identity.Signed && !slices.ContainsFunc(labels, func(option DisclosureOption) bool { return option.Key == "real_name" }) {
+		if entry.ClosedNickname != "" {
+			v.Author = Author{Handle: identity.Handle, Profile: &Profile{Name: entry.ClosedNickname}}
+		} else if identity.Signed && !slices.ContainsFunc(labels, func(option DisclosureOption) bool { return option.Key == "real_name" }) {
 			profileIndices[entry.Owner] = append(profileIndices[entry.Owner], len(out))
 		}
 		v.Upvotes = entry.Projection.Upvotes

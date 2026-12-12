@@ -8,7 +8,6 @@ import (
 	"io"
 	"mime"
 	"net/http"
-
 	"strconv"
 	"strings"
 	"time"
@@ -102,6 +101,9 @@ func (h Handler) Routes() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 		defer cancel()
 		tracker.req = r.WithContext(ctx)
+		if transport.WriteRouteProblem(tracker, r, m) {
+			return
+		}
 		m.ServeHTTP(tracker, tracker.req)
 	})
 }
@@ -137,14 +139,24 @@ type errorResponse struct {
 	RetryAt         *time.Time `json:"retry_at,omitempty"`
 }
 
+func respondPrivate(w http.ResponseWriter, r *http.Request, v any, err error) {
+	if err != nil {
+		respond(w, nil, err)
+		return
+	}
+	transport.RespondPrivateJSON(w, r, v)
+}
+
 func respond(w http.ResponseWriter, v any, e error) {
 	if e != nil {
-		w.Header().Set("Content-Type", "application/json")
 		tracker, tracked := w.(*responseTracker)
+		var req *http.Request
+		if tracked {
+			req = tracker.req
+		}
 		if tracked && errors.Is(e, context.Canceled) && errors.Is(tracker.clientCtx.Err(), context.Canceled) {
 			reviews.RecordDiagnosticSpan(tracker.clientCtx, tracker.operationName(), "http", "canceled", "", tracker.start)
-			w.WriteHeader(StatusClientClosedRequest)
-			_ = json.NewEncoder(w).Encode(map[string]string{"code": "canceled"})
+			transport.WriteProblemJSON(w, req, StatusClientClosedRequest, errorResponse{Code: "canceled"})
 			return
 		}
 		status := 503
@@ -169,8 +181,7 @@ func respond(w http.ResponseWriter, v any, e error) {
 			payload.CurrentRevision = detail.CurrentRevision
 			payload.RetryAt = detail.RetryAt
 		}
-		w.WriteHeader(status)
-		_ = json.NewEncoder(w).Encode(payload)
+		transport.WriteProblemJSON(w, req, status, payload)
 		return
 	}
 	writeJSON(w, "application/json", v)
@@ -216,9 +227,7 @@ func (h Handler) principal(w http.ResponseWriter, r *http.Request, required bool
 		return p, false
 	}
 	if required && p.Subject == "" {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(401)
-		_ = json.NewEncoder(w).Encode(map[string]string{"code": "unauthenticated"})
+		respond(w, nil, reviews.ErrUnauthenticated)
 		return p, false
 	}
 	return p, true
@@ -302,47 +311,26 @@ func (h Handler) list(w http.ResponseWriter, r *http.Request) {
 		TermID: q.Get("term_id"), TeacherID: q.Get("teacher_id"), Sort: q.Get("sort"),
 		RootID: root, After: q.Get("after"), Limit: n,
 	}
-	if wantsReviewTextEncoding(r) || filter.HasTeacherReply != nil {
-		v, e := h.Service.CommunityPage(r.Context(), p, p.Subject, filter)
-		if e == nil {
-			v.Items, e = h.publicViews(r.Context(), v.Items)
-		}
-		respondReviewPage(w, r, v, e)
-		return
-	}
-	school, e := h.Service.AuthorizeCommunityRead(r.Context(), p, filter.Kind)
-	if e != nil {
-		w.Header().Add("Vary", reviewTextEncodingHeader)
-		respond(w, nil, e)
-		return
-	}
-	rev, okRev, e := h.Service.CommunityListRevision(r.Context(), school, filter)
-	if e != nil {
-		w.Header().Add("Vary", reviewTextEncodingHeader)
-		respond(w, nil, e)
-		return
-	}
-	if !okRev {
-		v, e := h.Service.CommunityPage(r.Context(), p, p.Subject, filter)
-		if e == nil {
-			v.Items, e = h.publicViews(r.Context(), v.Items)
-		}
-		respondReviewPage(w, r, v, e)
-		return
-	}
-	w.Header().Add("Vary", reviewTextEncodingHeader)
-	scopeVary := "reviews/text:" + p.Subject + ":" + school + ":" + r.URL.Path + ":" + r.URL.RawQuery
-	if err := transport.RespondConditionalRevision(w, r, scopeVary, rev, false, func() (any, error) {
+	load := func() (reviews.Page, error) {
 		v, err := h.Service.CommunityPage(r.Context(), p, p.Subject, filter)
-		if err != nil {
-			return nil, err
+		if err == nil {
+			v.Items, err = h.publicViews(r.Context(), v.Items)
 		}
-		v.Items, err = h.publicViews(r.Context(), v.Items)
 		return v, err
-	}); err != nil {
-		respond(w, nil, err)
 	}
+	if wantsReviewTextEncoding(r) {
+		v, err := load()
+		respondReviewPage(w, r, v, err)
+		return
+	}
+	h.respondCommunityJSON(w, r, p, filter.Kind, func(school string) (string, bool, error) {
+		if filter.HasTeacherReply != nil {
+			return "", false, nil
+		}
+		return h.Service.CommunityListRevision(r.Context(), school, filter)
+	}, func() (any, error) { return load() })
 }
+
 func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.communityReader(w, r)
 	if !ok {
@@ -374,26 +362,9 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 		h.respondEntryView(w, r, v, e)
 		return
 	}
-	school, e := h.Service.AuthorizeCommunityRead(r.Context(), p, "")
-	if e != nil {
-		w.Header().Add("Vary", reviewTextEncodingHeader)
-		respond(w, nil, e)
-		return
-	}
-	rev, okRev, e := h.Service.EntryRevision(r.Context(), p, school, id)
-	if e != nil {
-		w.Header().Add("Vary", reviewTextEncodingHeader)
-		respond(w, nil, e)
-		return
-	}
-	if !okRev {
-		v, e := h.Service.GetWithOptions(r.Context(), p, id, opts)
-		h.respondEntryView(w, r, v, e)
-		return
-	}
-	w.Header().Add("Vary", reviewTextEncodingHeader)
-	scopeVary := "reviews/text:" + p.Subject + ":" + school + ":" + r.URL.Path + ":" + r.URL.RawQuery
-	if err := transport.RespondConditionalRevision(w, r, scopeVary, rev, false, func() (any, error) {
+	h.respondCommunityJSON(w, r, p, "", func(school string) (string, bool, error) {
+		return h.Service.EntryRevision(r.Context(), p, school, id)
+	}, func() (any, error) {
 		v, err := h.Service.GetWithOptions(r.Context(), p, id, opts)
 		if err != nil {
 			return nil, err
@@ -403,10 +374,35 @@ func (h Handler) get(w http.ResponseWriter, r *http.Request) {
 			return nil, err
 		}
 		return views[0], nil
-	}); err != nil {
+	})
+}
+
+// Community plaintext may use a lightweight revision. For filters that require
+// a full read, validate and map the visible response before comparing its tag.
+func (h Handler) respondCommunityJSON(w http.ResponseWriter, r *http.Request, p reviews.Principal, kind string,
+	revision func(school string) (string, bool, error), load func() (any, error)) {
+	w.Header().Add("Vary", reviewTextEncodingHeader)
+	school, err := h.Service.AuthorizeCommunityRead(r.Context(), p, kind)
+	if err != nil {
+		respond(w, nil, err)
+		return
+	}
+	rev, ok, err := revision(school)
+	if err != nil {
+		respond(w, nil, err)
+		return
+	}
+	if !ok {
+		v, err := load()
+		respondPrivate(w, r, v, err)
+		return
+	}
+	scopeVary := "reviews/text:" + p.Subject + ":" + school + ":" + r.URL.Path + ":" + r.URL.RawQuery
+	if err := transport.RespondConditionalRevision(w, r, scopeVary, rev, false, load); err != nil {
 		respond(w, nil, err)
 	}
 }
+
 func (h Handler) create(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.principal(w, r, true)
 	if !ok {
