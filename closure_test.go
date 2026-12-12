@@ -3,6 +3,7 @@ package reviews_test
 import (
 	"context"
 	"errors"
+	"github.com/StuHelper/stuhelper-platform/account"
 	r "github.com/StuHelper/stuhelper-reviews"
 	"github.com/StuHelper/stuhelper-reviews/auditquery"
 	"github.com/StuHelper/stuhelper-reviews/postgres"
@@ -72,7 +73,7 @@ func TestClosedOwnerKeepsContentWithoutProfileOrDisclosures(t *testing.T) {
 		}
 	}
 	after, e := f.service.Get(ctx, r.Principal{Subject: "reader"}, entry.ID)
-	if e != nil || after.Body != before.Body || after.Author.Profile != nil || !after.Author.Anonymous || len(after.Author.Disclosures) != 0 {
+	if e != nil || after.Body != before.Body || after.Author.Profile == nil || after.Author.Profile.Name != account.ClosedNickname(id) || after.Author.Profile.Avatar != "" || after.Author.Anonymous || len(after.Author.Disclosures) != 0 {
 		t.Fatal(after, e)
 	}
 	if _, e = f.service.Create(ctx, student, "late", input("other", "autumn", 3)); !errors.Is(e, r.ErrForbidden) {

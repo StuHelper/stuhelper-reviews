@@ -121,6 +121,7 @@ type Append struct {
 	CreatedAt       time.Time `json:"created_at"`
 }
 type Entry struct {
+	ClosedNickname       string      `json:"closed_nickname,omitempty"`
 	EnrollmentStatus     string      `json:"enrollment_status,omitempty"`
 	Appends              []Append    `json:"appends,omitempty"`
 	ActivityTargetID     string      `json:"activity_target_id"`

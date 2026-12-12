@@ -114,8 +114,11 @@ WHERE subject = $1 AND COALESCE((data->>'Signed')::boolean, false);
 
 -- name: ClearOwnerEntryDisclosures :exec
 UPDATE reviews.entries
-SET data = (jsonb_set(data, '{input,signed}', 'false') #- '{input,disclosures}')
-WHERE owner = $1;
+SET data = (jsonb_set(data, '{input,signed}', 'false') #- '{input,disclosures}') ||
+ CASE WHEN data #>> '{input,signed}' = 'true' OR data #> '{input,disclosures}' ? 'real_name'
+      THEN jsonb_build_object('closed_nickname', sqlc.arg(closed_nickname)::text)
+      ELSE '{}'::jsonb END
+WHERE owner = sqlc.arg(owner);
 
 -- name: MarkClosureCompleted :exec
 SELECT reviews.mark_closure_completed($1::text, $2::text, $3::timestamptz);

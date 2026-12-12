@@ -66,12 +66,20 @@ func (q *Queries) CheckRuntime(ctx context.Context, dollar_1 string) (bool, erro
 
 const clearOwnerEntryDisclosures = `-- name: ClearOwnerEntryDisclosures :exec
 UPDATE reviews.entries
-SET data = (jsonb_set(data, '{input,signed}', 'false') #- '{input,disclosures}')
-WHERE owner = $1
+SET data = (jsonb_set(data, '{input,signed}', 'false') #- '{input,disclosures}') ||
+ CASE WHEN data #>> '{input,signed}' = 'true' OR data #> '{input,disclosures}' ? 'real_name'
+      THEN jsonb_build_object('closed_nickname', $1::text)
+      ELSE '{}'::jsonb END
+WHERE owner = $2
 `
 
-func (q *Queries) ClearOwnerEntryDisclosures(ctx context.Context, owner string) error {
-	_, err := q.db.Exec(ctx, clearOwnerEntryDisclosures, owner)
+type ClearOwnerEntryDisclosuresParams struct {
+	ClosedNickname string
+	Owner          string
+}
+
+func (q *Queries) ClearOwnerEntryDisclosures(ctx context.Context, arg ClearOwnerEntryDisclosuresParams) error {
+	_, err := q.db.Exec(ctx, clearOwnerEntryDisclosures, arg.ClosedNickname, arg.Owner)
 	return err
 }
 
