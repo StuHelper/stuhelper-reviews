@@ -59,6 +59,8 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 			req.Header.Add(reviewTextHeader, value)
 		}
 		rec := httptest.NewRecorder()
+		// Hold the request ID constant for byte-for-byte error comparisons.
+		rec.Header().Set("X-Request-ID", "encoding-comparison")
 		handler.ServeHTTP(rec, req)
 		return rec
 	}
@@ -223,7 +225,9 @@ func TestCommunityReviewTextEncodingHTTP(t *testing.T) {
 	} {
 		actor = denied.actor
 		a, b := request(http.MethodGet, api+"/"+rootPublic), request(http.MethodGet, api+"/"+rootPublic, "v1")
-		if a.Code != denied.code || b.Code != denied.code || a.Body.String() != b.Body.String() {
+		if a.Code != denied.code || b.Code != denied.code || a.Body.String() != b.Body.String() ||
+			a.Header().Get("Content-Type") != "application/problem+json" || b.Header().Get("Content-Type") != "application/problem+json" ||
+			!strings.Contains(a.Body.String(), `"request_id":"encoding-comparison"`) {
 			t.Fatalf("encoding changed access decision: %d, %d; want %d", a.Code, b.Code, denied.code)
 		}
 	}

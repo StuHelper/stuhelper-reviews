@@ -15,7 +15,7 @@ func (h Handler) managementRoutes(m *http.ServeMux) {
 			return
 		}
 		v, err := h.Service.AdminRecommendationPolicy(req.Context(), p)
-		respond(w, v, err)
+		respondPrivate(w, req, v, err)
 	})
 	m.HandleFunc("PUT /api/v1/reviews/admin/recommendation-policy", func(w http.ResponseWriter, req *http.Request) {
 		p, ok := h.principal(w, req, true)
@@ -94,7 +94,7 @@ func (h Handler) managementRoutes(m *http.ServeMux) {
 			return
 		}
 		v, e := h.Service.ReadPresentation(req.Context(), p, req.URL.Query().Get("school_id"))
-		respond(w, v, e)
+		respondPrivate(w, req, v, e)
 	})
 	m.HandleFunc("GET /api/v1/reviews/admin/presentation", func(w http.ResponseWriter, req *http.Request) {
 		p, ok := h.principal(w, req, true)
@@ -102,7 +102,7 @@ func (h Handler) managementRoutes(m *http.ServeMux) {
 			return
 		}
 		v, e := h.Service.AdminPresentation(req.Context(), p, req.URL.Query().Get("school_id"))
-		respond(w, v, e)
+		respondPrivate(w, req, v, e)
 	})
 	m.HandleFunc("PUT /api/v1/reviews/admin/presentation", func(w http.ResponseWriter, req *http.Request) {
 		p, ok := h.principal(w, req, true)

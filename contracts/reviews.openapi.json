@@ -39,7 +39,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -56,7 +59,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -76,7 +82,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -86,7 +92,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -96,7 +102,7 @@
           "403": {
             "description": "当前账号没有读取此内容的资格。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -106,7 +112,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -116,7 +122,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -126,12 +132,16 @@
           "429": {
             "description": "Guard 的读取额度已用尽。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "code"
+                    "code",
+                    "type",
+                    "title",
+                    "status",
+                    "request_id"
                   ],
                   "properties": {
                     "code": {
@@ -139,6 +149,24 @@
                       "enum": [
                         "rate_limited"
                       ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "format": "uri-reference"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
                     }
                   }
                 }
@@ -158,7 +186,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -346,7 +374,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -356,7 +384,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -366,7 +394,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -376,7 +404,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -386,7 +414,7 @@
           "409": {
             "description": "Revision or idempotency conflict 课程评价需先确认当前 FAQ 时，返回 code=conflict、subcode=review_faq_confirmation_required。确认后使用相同幂等键重试。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -396,7 +424,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -654,7 +682,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -671,7 +702,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -691,7 +725,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -701,7 +735,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -711,7 +745,7 @@
           "403": {
             "description": "当前账号没有读取此内容的资格。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -721,7 +755,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -731,7 +765,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -741,12 +775,16 @@
           "429": {
             "description": "Guard 的读取额度已用尽。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "code"
+                    "code",
+                    "type",
+                    "title",
+                    "status",
+                    "request_id"
                   ],
                   "properties": {
                     "code": {
@@ -754,6 +792,24 @@
                       "enum": [
                         "rate_limited"
                       ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "format": "uri-reference"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
                     }
                   }
                 }
@@ -773,7 +829,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -945,7 +1001,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -955,7 +1011,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -965,7 +1021,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -975,7 +1031,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -985,7 +1041,7 @@
           "409": {
             "description": "修订号、幂等键或当前状态冲突。课程评价的首次发布修改窗口内提交追评时，返回 code=conflict、subcode=append_window_not_open、field=action 及可重试时间 retry_at。 课程评价需先确认当前 FAQ 时，返回 code=conflict、subcode=review_faq_confirmation_required。确认后使用相同幂等键重试。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -995,7 +1051,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1058,7 +1114,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1068,7 +1124,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1078,7 +1134,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1088,7 +1144,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1098,7 +1154,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1108,7 +1164,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1171,7 +1227,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -1194,7 +1253,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -1214,7 +1276,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1224,7 +1286,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1234,7 +1296,7 @@
           "403": {
             "description": "当前账号没有读取此内容的资格。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1244,7 +1306,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1254,7 +1316,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1264,12 +1326,16 @@
           "429": {
             "description": "Guard 的读取额度已用尽。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "code"
+                    "code",
+                    "type",
+                    "title",
+                    "status",
+                    "request_id"
                   ],
                   "properties": {
                     "code": {
@@ -1277,6 +1343,24 @@
                       "enum": [
                         "rate_limited"
                       ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "format": "uri-reference"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
                     }
                   }
                 }
@@ -1296,7 +1380,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1494,7 +1578,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1504,7 +1588,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1514,7 +1598,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1524,7 +1608,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1534,7 +1618,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1544,7 +1628,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1729,7 +1813,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1739,7 +1823,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1749,7 +1833,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1759,7 +1843,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1769,7 +1853,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1779,7 +1863,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1829,7 +1913,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1839,7 +1923,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1849,7 +1933,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1859,7 +1943,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1869,7 +1953,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1879,7 +1963,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1934,7 +2018,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1944,7 +2028,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1954,7 +2038,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1964,7 +2048,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1974,7 +2058,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -1984,7 +2068,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2066,7 +2150,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2076,7 +2160,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2086,7 +2170,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2096,7 +2180,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2106,7 +2190,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2116,7 +2200,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2151,7 +2235,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2161,7 +2245,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2171,7 +2255,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2181,7 +2265,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2191,7 +2275,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2201,7 +2285,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2276,7 +2360,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2286,7 +2370,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2296,7 +2380,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2306,7 +2390,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2316,7 +2400,7 @@
           "409": {
             "description": "Revision or idempotency conflict 课程评价需先确认当前 FAQ 时，返回 code=conflict、subcode=review_faq_confirmation_required。确认后使用相同幂等键重试。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2326,7 +2410,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2435,7 +2519,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2445,7 +2529,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2455,7 +2539,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2465,7 +2549,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2475,7 +2559,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2485,7 +2569,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2562,7 +2646,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2572,7 +2656,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2582,7 +2666,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2592,7 +2676,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2602,7 +2686,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2612,7 +2696,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2650,7 +2734,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2660,7 +2744,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2670,7 +2754,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2680,7 +2764,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2690,7 +2774,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2700,7 +2784,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2868,7 +2952,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2878,7 +2962,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2888,7 +2972,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2898,7 +2982,7 @@
           "409": {
             "description": "Idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2908,7 +2992,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2941,7 +3025,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2951,7 +3035,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2961,7 +3045,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2971,7 +3055,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2981,7 +3065,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -2991,7 +3075,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3049,12 +3133,24 @@
                   "$ref": "#/components/schemas/PresentationView"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3064,7 +3160,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3074,7 +3170,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3084,7 +3180,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3094,7 +3190,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3104,9 +3200,24 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The authorized representation has not changed.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -3117,6 +3228,14 @@
             "name": "school_id",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3142,12 +3261,24 @@
                   "$ref": "#/components/schemas/HeatWeightSettings"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3157,7 +3288,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3167,7 +3298,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3177,9 +3308,24 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The authorized representation has not changed.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -3194,6 +3340,14 @@
             "schema": {
               "type": "boolean",
               "default": false
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -3220,7 +3374,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3230,7 +3384,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3240,7 +3394,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3250,7 +3404,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3260,7 +3414,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3308,12 +3462,24 @@
                   "$ref": "#/components/schemas/RecommendationPolicySettings"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3323,7 +3489,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3333,7 +3499,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3343,15 +3509,39 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
               }
             }
+          },
+          "304": {
+            "description": "The authorized representation has not changed.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "description": "Reads the site-wide review recommendation thresholds using the current global reviews.configure permission."
       },
       "put": {
@@ -3375,7 +3565,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3385,7 +3575,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3395,7 +3585,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3405,7 +3595,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3415,7 +3605,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3463,12 +3653,24 @@
                   "$ref": "#/components/schemas/PresentationView"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3478,7 +3680,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3488,7 +3690,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3498,7 +3700,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3508,7 +3710,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3518,9 +3720,24 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The authorized representation has not changed.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -3531,6 +3748,14 @@
             "name": "school_id",
             "in": "query",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3558,7 +3783,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3568,7 +3793,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3578,7 +3803,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3588,7 +3813,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3598,7 +3823,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3608,7 +3833,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3668,7 +3893,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3678,7 +3903,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3688,7 +3913,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3698,7 +3923,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3708,7 +3933,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3718,7 +3943,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3781,7 +4006,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3791,7 +4016,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3801,7 +4026,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3811,7 +4036,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3821,7 +4046,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3831,7 +4056,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3917,7 +4142,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3927,7 +4152,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3937,7 +4162,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3947,7 +4172,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3957,7 +4182,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -3967,7 +4192,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4001,7 +4226,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -4024,7 +4252,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -4044,7 +4275,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4054,7 +4285,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4064,7 +4295,7 @@
           "403": {
             "description": "当前账号没有读取此内容的资格。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4074,7 +4305,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4084,7 +4315,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4094,12 +4325,16 @@
           "429": {
             "description": "Guard 的读取额度已用尽。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "code"
+                    "code",
+                    "type",
+                    "title",
+                    "status",
+                    "request_id"
                   ],
                   "properties": {
                     "code": {
@@ -4107,6 +4342,24 @@
                       "enum": [
                         "rate_limited"
                       ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "format": "uri-reference"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
                     }
                   }
                 }
@@ -4126,7 +4379,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4283,7 +4536,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4293,7 +4546,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4303,7 +4556,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4313,7 +4566,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4323,7 +4576,7 @@
           "409": {
             "description": "Revision or idempotency conflict",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4333,7 +4586,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4380,7 +4633,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -4403,7 +4659,10 @@
               "Cache-Control": {
                 "description": "Private conditional revalidation directive (private, no-cache) or no-store when uncacheable.",
                 "schema": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "private, no-cache"
+                  ]
                 }
               },
               "ETag": {
@@ -4423,7 +4682,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4433,7 +4692,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4443,7 +4702,7 @@
           "403": {
             "description": "当前账号没有读取此内容的资格。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4453,7 +4712,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4463,12 +4722,16 @@
           "429": {
             "description": "Guard 的读取额度已用尽。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "code"
+                    "code",
+                    "type",
+                    "title",
+                    "status",
+                    "request_id"
                   ],
                   "properties": {
                     "code": {
@@ -4476,6 +4739,24 @@
                       "enum": [
                         "rate_limited"
                       ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "format": "uri-reference"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 400,
+                      "maximum": 599
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
                     }
                   }
                 }
@@ -4495,7 +4776,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4565,7 +4846,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4575,7 +4856,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4585,7 +4866,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4595,7 +4876,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4605,7 +4886,7 @@
           "409": {
             "description": "修订号或幂等键发生冲突。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4615,7 +4896,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4669,7 +4950,7 @@
           "400": {
             "description": "Invalid input",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4679,7 +4960,7 @@
           "401": {
             "description": "Authentication required",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4689,7 +4970,7 @@
           "403": {
             "description": "Not permitted",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4699,7 +4980,7 @@
           "404": {
             "description": "Not found",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4709,7 +4990,7 @@
           "409": {
             "description": "修订号或幂等键发生冲突。",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4719,7 +5000,7 @@
           "503": {
             "description": "Required dependency unavailable",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
@@ -4818,10 +5099,32 @@
             "type": "string",
             "format": "date-time",
             "description": "subcode=append_window_not_open 时返回。使用 RFC 3339 UTC 表示首次公开发布修改窗口结束的时间，到达该时间即可尝试追评。"
+          },
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
           }
         },
         "required": [
-          "code"
+          "code",
+          "type",
+          "title",
+          "status",
+          "request_id"
         ]
       },
       "Input": {

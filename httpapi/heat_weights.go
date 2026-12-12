@@ -27,7 +27,7 @@ func (h Handler) heatWeightRoutes(m *http.ServeMux) {
 			read = h.Service.AdminHeatWeightsWithWindow
 		}
 		out, err := read(req.Context(), p)
-		respond(w, out, err)
+		respondPrivate(w, req, out, err)
 	})
 	m.HandleFunc("PUT /api/v1/reviews/admin/heat-weights", func(w http.ResponseWriter, req *http.Request) {
 		p, ok := h.principal(w, req, true)

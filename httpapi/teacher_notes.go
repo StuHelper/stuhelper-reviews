@@ -24,7 +24,7 @@ func (h Handler) listTeacherNotes(w http.ResponseWriter, req *http.Request) {
 		}
 	}
 	out, err := h.Service.ListTeacherNotes(req.Context(), p, req.PathValue("course_id"), q.Get("after"), n)
-	respond(w, out, err)
+	respondPrivate(w, req, out, err)
 }
 
 func (h Handler) saveTeacherNote(w http.ResponseWriter, req *http.Request) {

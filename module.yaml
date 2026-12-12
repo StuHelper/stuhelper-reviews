@@ -132,6 +132,7 @@ scenario_tests:
     - closure_test.go#TestPublicAuditPrivacyRuntimePrivilegesAndFullAccountClosure
     - contract_test.go#TestOpenAPISchemasHTTPContractAndDecisionParity
   ACAD-04:
+    - http_cache_policy_test.go#TestReviewHTTPProblemsRetainDetails
     - integration_test.go#TestHTTPWriteOriginAndJSON
     - integration_test.go#TestContentAdmissionAndCurrentAccessCannotLeakIdentity
   ACAD-05:
@@ -262,5 +263,6 @@ scenario_tests:
   SQL-SAFETY-01:
     - postgres/standards_test.go#TestReviewsSquirrelSQLSafetyInjection
   CACHE-L3-ETAG-01:
+    - http_cache_policy_test.go#TestReviewNotesConditionalReadsRecheckDisclosure
     - cache_etag_test.go#TestReviewsL3CacheAndConditionalETag304
     - cache_etag_test.go#TestCommunityRevisionUsesPublicFilterValues
