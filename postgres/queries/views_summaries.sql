@@ -255,13 +255,8 @@ ON CONFLICT(school_id, course_id, owner) DO UPDATE SET
   deleted = excluded.deleted;
 
 -- name: GetCommunityListRevision :one
-SELECT
-  count(*)::bigint AS count,
-  COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
-  COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
-  COALESCE((SELECT count(*) FROM reviews.votes), 0)::bigint AS vote_count,
-  COALESCE((SELECT bit_xor(hashtextextended(v.id || ':' || v.subject || ':' || v.value::text, 0)) FROM reviews.votes v), 0)::bigint AS vote_digest,
-  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', '') || ':' || COALESCE((data->'appends')::text, '[]'), 0)), 0)::bigint AS digest
+WITH matching AS MATERIALIZED (
+  SELECT id, state, data, upvotes
 FROM reviews.entries
 WHERE school_id = $1::text
   AND (
@@ -283,7 +278,19 @@ WHERE school_id = $1::text
         )
       )
     )
-  );
+  )
+), scoped_votes AS MATERIALIZED (
+  SELECT v.id, v.subject, v.value
+  FROM matching m JOIN reviews.votes v ON v.id = m.id
+)
+SELECT
+  count(*)::bigint AS count,
+  COALESCE(sum(COALESCE((data->>'revision')::bigint, 0)), 0)::bigint AS revision_sum,
+  COALESCE(sum(upvotes), 0)::bigint AS upvote_sum,
+  COALESCE((SELECT count(*) FROM scoped_votes), 0)::bigint AS vote_count,
+  COALESCE((SELECT bit_xor(hashtextextended(v.id || ':' || v.subject || ':' || v.value::text, 0)) FROM scoped_votes v), 0)::bigint AS vote_digest,
+  COALESCE(bit_xor(hashtextextended(id || ':' || state || ':' || COALESCE(data->>'revision', '0') || ':' || COALESCE(data->>'updated_at', '') || ':' || COALESCE((data->'appends')::text, '[]'), 0)), 0)::bigint AS digest
+FROM matching;
 
 -- name: GetEntryRevision :one
 SELECT

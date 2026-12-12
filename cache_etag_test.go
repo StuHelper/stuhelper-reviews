@@ -168,3 +168,12 @@ func TestReviewsConditionalErrorsAndCrossInstanceStatsRevision(t *testing.T) {
 		})
 	}
 }
+
+func TestCommunityRevisionUsesPublicFilterValues(t *testing.T) {
+	f, _ := uiReviewFixture(t)
+	for _, filter := range []r.Filter{{Kind: "mentor", Limit: 10}, {Kind: "course", Sort: "upvotes", Limit: 10}} {
+		if _, ok, err := f.service.CommunityListRevision(t.Context(), "school", filter); err != nil || !ok {
+			t.Errorf("missing revision for %s/%s: %v", filter.Kind, filter.Sort, err)
+		}
+	}
+}

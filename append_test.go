@@ -374,3 +374,14 @@ func TestAppendsAreModeratedIndependentlyUnderSchoolPolicy(t *testing.T) {
 		t.Fatal("individual approval", err)
 	}
 }
+
+func TestClosedOwnerCannotSaveDraft(t *testing.T) {
+	f := fixture(t)
+	ctx := t.Context()
+	if err := f.service.AnonymizeOwner(ctx, student.Subject, "00000000-0000-4000-8000-000000000031"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.SaveDraft(ctx, student, "", "draft-after-close", input("course", "autumn", 3), 0); !errors.Is(err, r.ErrForbidden) {
+		t.Fatalf("closed draft: %v", err)
+	}
+}

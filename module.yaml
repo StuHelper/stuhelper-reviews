@@ -154,6 +154,7 @@ scenario_tests:
   ACAD-08:
     - community_test.go#TestDraftPublicationIsAtomicAndRecoverable
     - community_test.go#TestChronologicalPaginationTeacherFilterAndPrivateDetails
+    - append_test.go#TestClosedOwnerCannotSaveDraft
     - append_test.go#TestPostWindowAppendPreservesAttributionSamplesAndModeration
     - append_test.go#TestAppendsAreModeratedIndependentlyUnderSchoolPolicy
     - append_test.go#TestAppendLimitMatchesContract
@@ -262,3 +263,4 @@ scenario_tests:
     - postgres/standards_test.go#TestReviewsSquirrelSQLSafetyInjection
   CACHE-L3-ETAG-01:
     - cache_etag_test.go#TestReviewsL3CacheAndConditionalETag304
+    - cache_etag_test.go#TestCommunityRevisionUsesPublicFilterValues

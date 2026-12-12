@@ -116,22 +116,26 @@ func (s *Service) CommunityListRevision(ctx context.Context, school string, f Fi
 	if !ok {
 		return "", false, nil
 	}
-	if f.Limit < 1 || f.Limit > 100 || f.After != "" || f.TeacherID != "" || f.TermID != "" || f.RatingGroup != "" || (f.Sort != "" && f.Sort != "newest" && f.Sort != "oldest" && f.Sort != "helpful" && f.Sort != "recommended") {
+	if f.Limit < 1 || f.Limit > 100 || f.After != "" || f.TeacherID != "" || f.TermID != "" || f.RatingGroup != "" || (f.Sort != "" && f.Sort != "newest" && f.Sort != "oldest" && f.Sort != "upvotes" && f.Sort != "id" && f.Sort != "recommended") {
 		return "", false, nil
 	}
-	if f.Kind != "" && f.Kind != "course" && f.Kind != "teacher" && f.Kind != "reply" {
+	if f.Kind != "" && f.Kind != "course" && f.Kind != "mentor" && f.Kind != "reply" {
 		return "", false, nil
 	}
 	var targets []string
 	if f.TargetID != "" {
-		if f.Kind != "course" && f.Kind != "teacher" {
+		if f.Kind != "course" && f.Kind != "mentor" {
 			return "", false, nil
 		}
-		target, err := s.catalogTarget(ctx, f.Kind, f.TargetID)
+		kind := f.Kind
+		if kind == "mentor" {
+			kind = "teacher"
+		}
+		target, err := s.catalogTarget(ctx, kind, f.TargetID)
 		if err != nil || target.SchoolID != school {
 			return "", false, nil
 		}
-		ids, err := s.equivalentIDs(ctx, f.Kind, target.ID)
+		ids, err := s.equivalentIDs(ctx, kind, target.ID)
 		if err != nil {
 			return "", false, nil
 		}
@@ -146,10 +150,11 @@ func (s *Service) CommunityListRevision(ctx context.Context, school string, f Fi
 	if err != nil {
 		return "", false, err
 	}
-	pres, err := s.ReadPresentation(ctx, Principal{Subject: "system"}, school)
-	if err == nil {
-		rev += ":" + hash(pres)
+	pres, err := s.Presentation(ctx, school)
+	if err != nil {
+		return "", false, err
 	}
+	rev += ":" + hash(pres)
 	return rev, true, nil
 }
 
@@ -189,7 +194,7 @@ func (s *Service) ReadStatsPageEncoded(ctx context.Context, p Principal, kind, t
 		return transport.EncodedPayload{}, e
 	}
 	rev := ""
-	q := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, From: from, Until: until, Now: s.now()}
+	q := SummaryQuery{Kind: kind, SchoolID: school, Targets: targets, ExpandedTargets: targets, From: from, Until: until, Now: s.now()}
 	if err := s.Repo.Transaction(ctx, func(t Transaction) error {
 		if sr, ok := t.(SummaryStampTransaction); ok {
 			stamp, err := sr.SummaryStamp(q)
